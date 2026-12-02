@@ -842,7 +842,19 @@ The complete Chromium, WebKit and API regression suite completed with 104 report
 
 Based on the verified known defect behaviour, the expected breakdown is 99 conventional passes and five expected failures.
 
-The complete configured suite includes an additional ten Firefox UI test executions. Validation of the expanded 114-execution suite in GitHub Actions is pending.
+The complete configured suite includes an additional ten Firefox UI test executions.
+
+The expanded regression suite has been successfully validated in GitHub Actions, with 114 test executions completed in 45.9 seconds using a single worker.
+
+The results comprise:
+
+- 109 conventional passes.
+- 5 documented expected failures associated with #12 and #19.
+- 0 unexpected failures.
+- 0 flaky tests.
+- 0 skipped tests.
+
+The generated Playwright HTML report was reviewed to verify expected failure outcomes, defect traceability and successful temporary customer cleanup following both an expected failure and an account lockout scenario.
 
 ## Continuous Integration
 
