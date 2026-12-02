@@ -9,6 +9,10 @@
   },
   "include": [
     "playwright.config.ts",
+    "api/**/*.ts",
+    "fixtures/**/*.ts",
+    "helpers/**/*.ts",
+    "pages/**/*.ts",
     "tests/**/*.ts"
   ]
 }

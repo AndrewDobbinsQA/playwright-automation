@@ -14,13 +14,14 @@ An independently developed test automation framework using Playwright and TypeSc
 
 The project builds upon commercial test automation experience and demonstrates a practical approach to designing, developing and maintaining reliable, scalable and maintainable automated test suites.
 
-The framework is being developed incrementally, with an emphasis on test reliability, reusable components, cross-browser coverage, reproducible test environments and continuous integration.
+The framework is being developed incrementally, with an emphasis on test reliability, reusable components, test isolation, automated test data management, cross-browser coverage, reproducible test environments and continuous integration.
 
 ### Project Objectives
 
 - Develop a maintainable and extensible test automation framework.
 - Implement meaningful UI and API test coverage.
 - Validate application functionality across multiple browser engines.
+- Support independent test execution through isolated test data and automated resource management.
 - Establish a reproducible Docker-based test environment.
 - Integrate automated testing into a continuous integration pipeline.
 - Provide meaningful test reporting and failure diagnostics.
@@ -45,7 +46,7 @@ The test environment uses a pinned revision of the Sprint 5 application to provi
 
 | Technology | Purpose |
 | --- | --- |
-| Playwright Test | Test automation and execution |
+| Playwright Test | Test automation, fixture management and execution |
 | TypeScript | Strongly typed test and framework development |
 | Node.js | JavaScript runtime |
 | npm | Dependency management |
@@ -65,16 +66,118 @@ Reusable assertion helpers encapsulate common validation logic, reducing duplica
 
 Parameterised test scenarios separate test data from execution logic, allowing multiple inputs and expected outcomes to be validated using a consistent test implementation.
 
+Custom Playwright fixtures encapsulate reusable API clients, environment-specific credentials, temporary customer provisioning, authentication setup and test data cleanup.
+
 ### REST API Testing Architecture
 
 The API layer uses Playwright's native `APIRequestContext` through a dedicated, browser-independent `api` project. API requests use a separate base URL and a centrally configured `Accept: application/json` header.
 
-- `ProductsApi` encapsulates catalogue, detail, related product and search requests, including reusable pagination retrieval.
-- TypeScript interfaces model endpoint-specific responses, shared product properties, generic pagination and nullable fields.
-- Reusable assertions validate HTTP status codes, JSON content types, pagination metadata and product structures at runtime. TypeScript interfaces alone do not validate runtime responses.
+#### API Clients
+
+| Client | Responsibility |
+| --- | --- |
+| `ProductsApi` | Catalogue, detail, related product and search requests, including reusable pagination retrieval |
+| `AuthApi` | Login, token refresh and logout requests |
+| `UsersApi` | User profile retrieval, temporary customer registration, administrator user retrieval and customer deletion |
+
+API clients receive Playwright's `APIRequestContext` through constructor dependency injection.
+
+Authentication tokens are supplied explicitly to individual requests rather than being maintained as mutable client state. This supports independent authentication scenarios, including missing, malformed, tampered and invalidated token requests.
+
+#### Response Models and Assertions
+
+- TypeScript interfaces model endpoint-specific responses, shared product properties, generic pagination, authentication tokens, user profiles and nullable fields.
+- Reusable assertions validate HTTP status codes, JSON content types, pagination metadata, product structures, authentication token responses and user profile structures at runtime.
+- TypeScript interfaces alone do not validate runtime responses.
+- Customer and administrator profile assertions validate role-dependent attributes and the absence of sensitive response data.
+- JWT structure assertions and a reusable signature tampering utility support positive and negative authentication scenarios.
+
+#### Product Catalogue Validation
+
 - Product, category and brand identifiers are resolved dynamically from seeded data rather than hardcoded.
-- Cross-endpoint comparisons validate product relationships, result completeness and uniqueness. Search validation includes both standard and rental catalogues.
+- Cross-endpoint comparisons validate product relationships, result completeness and uniqueness.
+- Search validation includes both standard and rental catalogues.
 - Focused spec files and parameterised scenarios keep functional coverage maintainable.
+
+#### Authentication Validation
+
+- Positive and negative login scenarios validate authentication responses and error handling.
+- Stateful account lockout scenarios validate failed login attempt counters, account locking and successful login reset behaviour.
+- Customer and administrator profile scenarios validate role-dependent response attributes and cross-endpoint data consistency.
+- Token refresh scenarios validate token rotation, original token invalidation and rejection of invalid authentication tokens.
+- Logout scenarios validate successful token invalidation and subsequent rejection of profile, refresh and repeated logout requests.
+- Tampered token scenarios verify that unsuccessful requests do not invalidate the original legitimate authentication token.
+
+### Custom Fixtures and Test Data Management
+
+Authentication API tests use custom, test-scoped Playwright fixtures defined in `fixtures/auth.fixture.ts`.
+
+Fixtures are resolved through Playwright's dependency injection mechanism and are initialised only when required by a test or another fixture.
+
+| Fixture | Responsibility |
+| --- | --- |
+| `authApi` | Provides an instance of the authentication API client |
+| `usersApi` | Provides an instance of the user management API client |
+| `customerCredentials` | Supplies seeded customer credentials from environment variables |
+| `adminCredentials` | Supplies seeded administrator credentials from environment variables |
+| `temporaryCustomer` | Provisions an isolated customer account and manages its cleanup |
+| `authenticatedCustomer` | Extends temporary customer provisioning with validated authentication setup |
+
+#### Temporary Customer Lifecycle
+
+Stateful authentication tests use dynamically generated customer accounts rather than modifying the seeded customer account.
+
+The temporary customer fixture follows this lifecycle:
+
+1. Generate unique customer credentials using UUID-based test data.
+2. Verify administrator authentication before provisioning test data.
+3. Register a temporary customer through the application API.
+4. Validate the registration response and obtain the customer identifier.
+5. Provide the customer identifier, credentials and registration profile to the test.
+6. Execute the test scenario.
+7. Obtain a fresh administrator authentication token during fixture teardown.
+8. Delete the temporary customer and assert successful HTTP 204 cleanup.
+
+The fixture uses a `try/finally` structure to attempt cleanup following test execution, including when test assertions fail.
+
+Cleanup failures are explicitly reported. Cleanup cannot be guaranteed if the application becomes unavailable, execution is interrupted or registration does not provide a usable customer identifier.
+
+#### Fixture Composition
+
+The `authenticatedCustomer` fixture depends on `temporaryCustomer` and `authApi`.
+
+It authenticates the provisioned customer, validates the initial token response and exposes the authentication token alongside the existing customer data.
+
+```text
+authApi + usersApi + adminCredentials
+                 |
+                 v
+         temporaryCustomer
+                 |
+                 v
+       authenticatedCustomer
+                 |
+                 v
+           Test execution
+                 |
+                 v
+      Temporary customer cleanup
+```
+
+Profile, token refresh and logout tests consume the authenticated customer fixture where authentication is a test prerequisite rather than the behaviour under test.
+
+Login and account lockout scenarios retain explicit control over authentication requests and use the underlying temporary customer fixture directly where required.
+
+This approach centralises repeated authentication setup whilst preserving test independence, explicit behavioural assertions and control over stateful authentication scenarios.
+
+#### Test Isolation
+
+- Temporary customer accounts use unique credentials to avoid shared account state conflicts.
+- Stateful login and account lockout scenarios do not modify the seeded customer account.
+- Token refresh and logout scenarios operate on independently provisioned customer accounts.
+- Authentication tokens are managed explicitly within individual tests.
+- Test-scoped fixtures support parallel execution without requiring shared mutable customer state.
+- Seeded administrator credentials are used for administrative validation and test data cleanup.
 
 ### Repository Structure
 
@@ -86,11 +189,21 @@ playwright-automation/
 ├── api/
 │   ├── assertions/
 │   │   ├── api.assertions.ts
-│   │   └── product.assertions.ts
+│   │   ├── auth.assertions.ts
+│   │   ├── product.assertions.ts
+│   │   └── user.assertions.ts
 │   ├── clients/
-│   │   └── ProductsApi.ts
-│   └── types/
-│       └── product.types.ts
+│   │   ├── AuthApi.ts
+│   │   ├── ProductsApi.ts
+│   │   └── UsersApi.ts
+│   ├── types/
+│   │   ├── auth.types.ts
+│   │   ├── product.types.ts
+│   │   └── user.types.ts
+│   └── utils/
+│       └── jwt.utils.ts
+├── fixtures/
+│   └── auth.fixture.ts
 ├── helpers/
 │   └── assertions.ts
 ├── pages/
@@ -98,6 +211,12 @@ playwright-automation/
 │   └── ProductsPage.ts
 ├── tests/
 │   ├── api/
+│   │   ├── auth/
+│   │   │   ├── login.spec.ts
+│   │   │   ├── account-lockout.spec.ts
+│   │   │   ├── profile.spec.ts
+│   │   │   ├── refresh.spec.ts
+│   │   │   └── logout.spec.ts
 │   │   └── products/
 │   │       ├── catalogue.spec.ts
 │   │       ├── filtering.spec.ts
@@ -136,6 +255,10 @@ UI and API specifications are discovered independently by their respective Playw
 - Environment-specific configuration separated from test logic.
 - Strict TypeScript type checking.
 - Runtime response validation and cross-endpoint data consistency checks.
+- Explicit authentication token management.
+- Test isolation through independently provisioned customer accounts.
+- Fixture composition to separate reusable test prerequisites from behavioural assertions.
+- Automated test data cleanup with explicit failure reporting.
 - Explicit defect traceability for known expected failures.
 - Incremental abstraction driven by genuine reuse requirements.
 
@@ -177,6 +300,8 @@ On supported Linux environments, browser system dependencies can also be install
 npx playwright install --with-deps chromium firefox webkit
 ```
 
+Browser installation is not required when executing only the browser-independent API project.
+
 ## Environment Configuration
 
 Create a local environment configuration file using the supplied template:
@@ -191,33 +316,59 @@ Configure the following environment variables:
 | --- | --- |
 | `BASE_URL` | Base URL of the Toolshop frontend. Optional; defaults to `http://localhost:4200`. |
 | `API_BASE_URL` | Base URL of the Toolshop REST API. Optional; defaults to `http://localhost:8091`. |
-| `TEST_USER_EMAIL` | Email address of a valid test user. |
-| `TEST_USER_PASSWORD` | Password of the test user. |
+| `TEST_USER_EMAIL` | Email address of a valid test customer. |
+| `TEST_USER_PASSWORD` | Password of the test customer. |
+| `TEST_ADMIN_EMAIL` | Email address of a valid test administrator. |
+| `TEST_ADMIN_PASSWORD` | Password of the test administrator. |
 
 Example configuration:
 
 ```dotenv
+# Application URLs (optional - defaults defined in playwright.config.ts)
 BASE_URL=http://localhost:4200
 API_BASE_URL=http://localhost:8091
+
+# Test user credentials
 TEST_USER_EMAIL=your-test-email@example.com
 TEST_USER_PASSWORD=your-test-password
+
+# Test administrator credentials
+TEST_ADMIN_EMAIL=your-admin-email@example.com
+TEST_ADMIN_PASSWORD=your-admin-password
 ```
 
-### Test User Credentials
+### Test Account Credentials
 
-The Toolshop application provides predefined test user accounts.
+The Toolshop application provides predefined customer and administrator accounts.
 
 Available test users and their credentials are documented in the [Practice Software Testing documentation](https://testsmith-io.github.io/practice-software-testing/#/).
 
-Select a suitable test user and configure the corresponding email address and password in your local `.env` file.
+Select suitable customer and administrator accounts and configure the corresponding email addresses and passwords in your local `.env` file.
 
-The supplied credentials must correspond to a valid account in the target application environment. When using a locally provisioned Toolshop instance, ensure the database has been seeded before executing authentication tests.
+The supplied credentials must correspond to valid accounts in the target application environment. When using a locally provisioned Toolshop instance, ensure the database has been seeded before executing authentication tests.
+
+Administrator credentials are required for administrator profile validation, account lockout counter verification and temporary customer provisioning and cleanup workflows.
+
+### Execution Requirements
+
+| Test coverage | Customer credentials | Administrator credentials |
+| --- | --- | --- |
+| Complete test suite | Required | Required |
+| Complete UI suite | Required | Not required |
+| Product catalogue API suite | Not required | Not required |
+| Authentication API suite | Required | Required |
+
+Authentication fixtures validate required environment variables when consumed and provide explicit error messages when configuration is missing.
+
+Individual scenarios may require fewer credentials than the complete suite.
 
 ### Credential Management
 
 Local environment files are excluded from version control. CI credentials are supplied through GitHub Actions secrets.
 
 Credentials should not be hardcoded in test specifications or committed to the repository.
+
+Temporary customer credentials are generated dynamically during test execution.
 
 ## Test Environment
 
@@ -226,6 +377,8 @@ The framework targets a locally running Toolshop application by default.
 A dedicated application environment provides a consistent application baseline, predictable seeded test data, reduced reliance on external services and isolation from other users of the publicly hosted application.
 
 Both local development and continuous integration use the same pinned revision of the Sprint 5 application.
+
+Authentication API tests include stateful operations such as customer registration, account lockout, token invalidation and customer deletion. Execute these tests against a dedicated test environment rather than a production system or shared public application.
 
 ### Application Architecture
 
@@ -415,7 +568,7 @@ Repeat the frontend and API readiness checks described above before running test
 
 The provisioning sequence above follows the implementation validated by GitHub Actions on Ubuntu.
 
-Local test execution has also been validated against a Docker-based Toolshop environment on macOS using Chromium and WebKit. The existing macOS environment uses a simplified Nginx configuration that does not require phpMyAdmin.
+Local test execution has also been validated against a Docker-based Toolshop environment on macOS using Chromium, WebKit and the browser-independent API project. The existing macOS environment uses a simplified Nginx configuration that does not require phpMyAdmin.
 
 The exact initial provisioning sequence documented above has not yet been independently validated from a fresh installation on macOS. Host-specific Docker configuration and filesystem permissions may require adjustments depending on the operating system.
 
@@ -447,7 +600,25 @@ npx playwright test --project=chromium --project=firefox --project=webkit
 npx playwright test --project=api
 ```
 
-The current read-only product API tests do not require browser installation or test user credentials. The target API must be running.
+API tests do not require browser installation. The target API must be running, and customer and administrator credentials must be configured when executing the complete API suite.
+
+### Execute Product Catalogue API Tests
+
+```bash
+npx playwright test tests/api/products/ --project=api
+```
+
+Product catalogue API tests are read-only and do not require test account credentials.
+
+### Execute Authentication API Tests
+
+```bash
+npx playwright test tests/api/auth/ --project=api
+```
+
+The complete authentication API suite requires valid customer and administrator credentials.
+
+Temporary customer accounts are provisioned and removed automatically by the relevant fixtures.
 
 ### Execute Tests Against a Specific Browser
 
@@ -463,16 +634,30 @@ npx playwright test --project=webkit
 npx playwright test --project=chromium --project=webkit
 ```
 
+### Execute UI and API Tests Against Selected Projects
+
+```bash
+npx playwright test --project=chromium --project=webkit --project=api
+```
+
+This command executes the Chromium and WebKit UI projects alongside the complete API project. It is useful when local Firefox compatibility prevents execution of the complete configured suite.
+
 ### Execute a Specific Test File
 
 ```bash
 npx playwright test tests/ui/auth.spec.ts
 ```
 
-To execute a specific API spec file:
+To execute a specific product catalogue API spec file:
 
 ```bash
-npx playwright test --project=api tests/api/products/search.spec.ts
+npx playwright test tests/api/products/search.spec.ts --project=api
+```
+
+To execute a specific authentication API spec file:
+
+```bash
+npx playwright test tests/api/auth/refresh.spec.ts --project=api
 ```
 
 ### Execute Tests in Headed Mode
@@ -499,6 +684,8 @@ npx playwright test --debug
 npx tsc --noEmit
 ```
 
+TypeScript compilation includes the Playwright configuration, API clients, response models, assertion helpers, utilities, fixtures, page objects and test specifications.
+
 ## Cross-Browser Testing
 
 The framework currently supports three desktop browser projects.
@@ -519,13 +706,13 @@ The GitHub Actions workflow is configured to execute all three UI browser projec
 
 ## Current Test Coverage
 
-### Homepage
+### UI – Homepage
 
 | Scenario | Validation |
 | --- | --- |
 | Homepage loads successfully | Expected URL and application branding are displayed. |
 
-### Authentication
+### UI – Authentication
 
 | Scenario | Validation |
 | --- | --- |
@@ -533,7 +720,7 @@ The GitHub Actions workflow is configured to execute all three UI browser projec
 | Login with empty required fields | Required field validation messages are displayed. |
 | Login with valid credentials | The user is redirected to the account page and the expected heading is displayed. |
 
-### Product Search
+### UI – Product Search
 
 | Scenario | Validation |
 | --- | --- |
@@ -544,7 +731,7 @@ The GitHub Actions workflow is configured to execute all three UI browser projec
 
 All product search scenarios also validate the search confirmation, result count and clearing of the search input following submission.
 
-### Category Filtering
+### UI – Category Filtering
 
 | Scenario | Validation |
 | --- | --- |
@@ -570,21 +757,104 @@ Expected product data is based on the seeded dataset provided by the pinned Tool
 | GET /products/search | `search.spec.ts` | 14 | Exact and partial matches, case, whitespace, empty results, pagination and completeness across standard and rental catalogues |
 | **Total** | | **53** | |
 
-The API suite validates status codes, JSON content types, response structures and expected seeded product data as appropriate to each scenario.
+The product catalogue API suite validates status codes, JSON content types, response structures and expected seeded product data as appropriate to each scenario.
+
+### REST API – Authentication
+
+| Endpoint / functional area | Spec file | Scenarios | Validation |
+| --- | --- | ---: | --- |
+| POST /users/login – Login | `login.spec.ts` | 12 | Customer and administrator authentication, token responses, invalid credentials, missing and empty required attributes, and malformed email input |
+| POST /users/login – Account lockout | `account-lockout.spec.ts` | 3 | Failed login attempt counters, account locking and successful login reset behaviour |
+| GET /users/me – User profile | `profile.spec.ts` | 5 | Customer and administrator profile structures, role-dependent attributes, sensitive attribute exclusion and invalid token rejection |
+| GET /users/refresh – Token refresh | `refresh.spec.ts` | 5 | Token rotation, original token invalidation, repeated refresh rejection and missing, malformed and tampered token handling (three expected failures) |
+| GET /users/logout – Logout | `logout.spec.ts` | 6 | Successful logout, token invalidation, subsequent profile and refresh rejection, repeated logout and invalid token handling |
+| **Total** | | **31** | |
+
+Authentication API scenarios validate HTTP status codes, JSON content types, token response structures, role-dependent profile attributes, account state transitions and authentication lifecycle behaviour.
+
+#### Account Lockout Validation
+
+Account lockout tests use independently provisioned temporary customer accounts.
+
+The scenarios validate:
+
+- Failed login attempt counters increasing following unsuccessful authentication.
+- Customer account locking after three failed login attempts.
+- HTTP 423 rejection of valid credentials when the account is locked.
+- Resetting the failed login attempt counter following successful authentication before the lockout threshold is reached.
+- Subsequent failed login attempts starting from the reset counter.
+
+Account state is verified through administrator-authorised user retrieval requests rather than direct database access.
+
+#### Authentication Token Lifecycle
+
+Token lifecycle scenarios validate:
+
+- Successful authentication returning a structurally valid JWT.
+- Authenticated profile access using a valid token.
+- Token refresh returning a distinct authentication token.
+- Continued profile access using the refreshed token.
+- Rejection of the original token following successful refresh.
+- Successful logout invalidating the supplied token.
+- Rejection of subsequent profile, refresh and logout requests using an invalidated token.
+- Rejection of missing, malformed and tampered authentication tokens.
+- Preservation of the original legitimate token following unsuccessful requests using a tampered token.
+
+JWT assertions validate token structure and observed application behaviour. They do not independently perform cryptographic signature verification.
+
+#### Supporting API Operations
+
+Customer registration, administrator-authorised user retrieval and customer deletion support test data management and account state validation.
+
+These operations are not currently counted as independently implemented registration or general user management regression coverage.
+
+Natural token expiry, expired token refresh eligibility, password management and Time-based One-Time Password (TOTP) authentication are outside the current automated authentication coverage.
 
 ### Coverage Summary
 
 | Metric | Current Coverage |
 | --- | ---: |
 | UI test scenarios | 10 |
-| API test scenarios | 53 |
-| Total distinct test scenarios | 63 |
+| Product catalogue API scenarios | 53 |
+| Authentication API scenarios | 31 |
+| Total API test scenarios | 84 |
+| Total distinct test scenarios | 94 |
 | Browser engines | 3 |
 | UI test executions | 30 |
-| API test executions | 53 |
-| Total configured test executions | 83 |
+| API test executions | 84 |
+| Total configured test executions | 114 |
 
-The configured execution count excludes retries. The API suite includes two expected failures associated with known defect [#12](https://github.com/AndrewDobbinsQA/playwright-automation/issues/12). The latest local API regression completed with 51 conventional passes and two expected failures, with no unexpected failures.
+The configured execution count excludes retries.
+
+The API suite includes five expected failures associated with known defects [#12](https://github.com/AndrewDobbinsQA/playwright-automation/issues/12) and [#19](https://github.com/AndrewDobbinsQA/playwright-automation/issues/19).
+
+### Latest Local Regression
+
+The complete Chromium, WebKit and API regression suite completed with 104 reported passes in 10.4 seconds using five workers, with no reported unexpected failures.
+
+| Coverage | Test Executions |
+| --- | ---: |
+| Chromium UI | 10 |
+| WebKit UI | 10 |
+| Product catalogue API | 53 |
+| Authentication API | 31 |
+| **Total** | **104** |
+
+Based on the verified known defect behaviour, the expected breakdown is 99 conventional passes and five expected failures.
+
+The complete configured suite includes an additional ten Firefox UI test executions.
+
+The expanded regression suite has been successfully validated in GitHub Actions, with 114 test executions completed in 45.9 seconds using a single worker.
+
+The results comprise:
+
+- 109 conventional passes.
+- 5 documented expected failures associated with #12 and #19.
+- 0 unexpected failures.
+- 0 flaky tests.
+- 0 skipped tests.
+
+The generated Playwright HTML report was reviewed to verify expected failure outcomes, defect traceability and successful temporary customer cleanup following both an expected failure and an account lockout scenario.
 
 ## Continuous Integration
 
@@ -637,14 +907,18 @@ If application provisioning fails, diagnostic information is collected to suppor
 
 Using a dedicated, seeded application environment reduces external dependencies and improves test execution repeatability.
 
+Authentication API fixtures provision and remove temporary customer accounts within this dedicated application environment.
+
 ### GitHub Actions Secrets
 
 The workflow uses the following repository secrets to supply authentication credentials:
 
 | Secret | Purpose |
 | --- | --- |
-| `TEST_USER_EMAIL` | Email address of a valid test user |
-| `TEST_USER_PASSWORD` | Password of the test user |
+| `TEST_USER_EMAIL` | Email address of a valid test customer |
+| `TEST_USER_PASSWORD` | Password of the test customer |
+| `TEST_ADMIN_EMAIL` | Email address of a valid test administrator |
+| `TEST_ADMIN_PASSWORD` | Password of the test administrator |
 
 These secrets are passed to the test execution environment without exposing credentials in the workflow configuration.
 
@@ -672,6 +946,22 @@ To access a CI report:
 4. Extract the downloaded archive.
 5. Open the extracted report using Playwright's report viewer.
 
+### Structured Test Steps
+
+Stateful authentication scenarios use descriptive `test.step()` blocks to separate meaningful stages of test execution.
+
+These include:
+
+- Authentication token validity checks.
+- Failed login attempt and account state validation.
+- Token refresh and rotation.
+- Token invalidation and subsequent request rejection.
+- JWT signature tampering and original token verification.
+
+Structured steps improve report readability and help identify the stage at which an unexpected application response occurs.
+
+Fixture setup and teardown are also visible within the Playwright HTML report, supporting investigation of authentication prerequisites and temporary customer cleanup.
+
 ### Trace Collection
 
 Playwright is configured to collect a trace on the first retry of a failed test.
@@ -688,13 +978,54 @@ Retries are enabled in CI. Local execution uses zero retries by default.
 
 ### Expected Failures and Defect Traceability
 
-The related products endpoint currently returns HTTP 500 instead of the documented HTTP 404 for nonexistent and malformed product identifiers ([#12](https://github.com/AndrewDobbinsQA/playwright-automation/issues/12)).
+Known application defects are tracked through GitHub Issues and represented by conditional Playwright `test.fail()` annotations where automated regression coverage has been implemented.
 
-The two negative regression scenarios retain assertions for the documented HTTP 404 response and error body. Before applying a conditional `test.fail()` annotation, they verify the JSON content type and, for HTTP 500, the known error message. The annotation links directly to the defect in the HTML report.
+| Issue | Functional Area | Expected Failures |
+| --- | --- | ---: |
+| [#12](https://github.com/AndrewDobbinsQA/playwright-automation/issues/12) | Related product retrieval using invalid identifiers | 2 |
+| [#19](https://github.com/AndrewDobbinsQA/playwright-automation/issues/19) | Token refresh using invalid authentication tokens | 3 |
+| **Total** | | **5** |
 
-This approach keeps the known failure visible without blocking unrelated regression coverage. Unexpected statuses or failures before the annotation are not treated as the known defect. If the endpoint starts returning the correct response, the conditional annotation is not applied and the test can pass normally; the annotation should then be reviewed and removed as part of defect resolution.
+#### Related Product Retrieval – #12
+
+The related products endpoint currently returns HTTP 500 instead of the documented HTTP 404 for nonexistent and malformed product identifiers.
+
+The two negative regression scenarios retain assertions for the documented HTTP 404 response and error body.
+
+Before applying a conditional `test.fail()` annotation, they verify the JSON content type and, for HTTP 500, the known error message.
+
+#### Invalid Token Refresh – #19
+
+The token refresh endpoint currently returns HTTP 500 for missing, malformed and tampered authentication tokens rather than an appropriate client error response.
+
+Three dedicated regression scenarios retain assertions for the expected client error statuses.
+
+The regression coverage distinguishes between two known exception signatures:
+
+| Scenario | Exception | Message |
+| --- | --- | --- |
+| Missing or malformed token | `Tymon\JWTAuth\Exceptions\JWTException` | `Token could not be parsed from the request.` |
+| Tampered token | `Tymon\JWTAuth\Exceptions\TokenInvalidException` | `Token Signature could not be verified.` |
+
+The JSON content type and applicable exception signature are validated before applying the conditional expected failure annotation.
+
+The tampered token scenario also verifies that the original legitimate authentication token remains valid following the unsuccessful refresh request, before applying the expected failure annotation.
+
+When an appropriate client error response is returned, additional assertions validate the response message and the absence of internal exception details and authentication tokens.
+
+#### Expected Failure Strategy
+
+Conditional expected failure annotations link directly to the associated GitHub defect within the Playwright HTML report.
+
+This approach keeps known failures visible without blocking unrelated regression coverage.
+
+Unexpected statuses, mismatched defect signatures or failures occurring before the annotation are not treated as the known defect.
+
+If an endpoint starts returning the correct response, the conditional annotation is not applied and the test can pass normally. The annotation should then be reviewed and removed as part of defect resolution.
 
 Expected failures are included in Playwright's successful outcome count and should not be interpreted as conventional passes.
+
+Fixture teardown results should also be reviewed for expected failure scenarios involving temporary test data, as the expected failure outcome alone does not establish that cleanup completed successfully.
 
 ### Application Diagnostics
 
@@ -711,7 +1042,11 @@ These diagnostics help distinguish application provisioning failures from automa
 
 ## Exploratory Testing and Defect Management
 
-Exploratory testing using Swagger UI, browser interactions and command-line HTTP requests informed the automated coverage. Findings are tracked separately from framework implementation, with documented evidence, impact, acceptance criteria and severity for bugs.
+Exploratory testing using Swagger UI, browser interactions and command-line HTTP requests informed the automated coverage.
+
+Product catalogue and authentication API exploration established observed application behaviour, identified negative and boundary scenarios, and informed the design of reusable clients, response models, assertions and test data management.
+
+Findings are tracked separately from framework implementation, with documented evidence, impact, acceptance criteria and severity for bugs.
 
 | Issue | Finding | Classification |
 | --- | --- | --- |
@@ -721,8 +1056,16 @@ Exploratory testing using Swagger UI, browser interactions and command-line HTTP
 | [#15](https://github.com/AndrewDobbinsQA/playwright-automation/issues/15) | Hammer search excludes Sledgehammer | Bug – Medium |
 | [#16](https://github.com/AndrewDobbinsQA/playwright-automation/issues/16) | Rental filtering documentation clarification | Task |
 | [#17](https://github.com/AndrewDobbinsQA/playwright-automation/issues/17) | Response schema and example alignment | Task |
+| [#19](https://github.com/AndrewDobbinsQA/playwright-automation/issues/19) | Token refresh returns HTTP 500 for missing, malformed and tampered authentication tokens | Bug – Medium |
+| [#21](https://github.com/AndrewDobbinsQA/playwright-automation/issues/21) | Authentication API documentation alignment | Task |
 
-Regression coverage for #12 asserts the documented contract. Further regression scenarios for other findings are deferred until intended behaviour is established, avoiding assertions that encode unsupported assumptions. Documentation tasks distinguish observed response differences from confirmed formal schema violations.
+Regression coverage for #12 asserts the documented contract. Regression coverage for #19 asserts appropriate client error responses and distinguishes between the observed exception signatures.
+
+Further regression scenarios for other findings are deferred until intended behaviour is established, avoiding assertions that encode unsupported assumptions.
+
+Documentation tasks distinguish observed response differences from confirmed formal schema violations.
+
+Additional findings identified during automated regression implementation are recorded against the associated issues, maintaining traceability between exploratory testing, defect investigation and automated coverage.
 
 ## Development Workflow
 
@@ -739,6 +1082,8 @@ Development follows a structured, issue-driven workflow:
 
 The project uses GitHub Issues and GitHub Projects to track development progress and planned enhancements.
 
+Exploratory testing findings are tracked separately from implementation issues, allowing application defects and documentation tasks to remain visible without preventing the delivery of meaningful automated regression coverage.
+
 ## Development Roadmap
 
 The framework is under active development.
@@ -749,7 +1094,7 @@ The framework is under active development.
 - [x] Page Object Model
 - [x] Environment variable configuration
 - [x] Homepage smoke test
-- [x] Positive and negative authentication tests
+- [x] Positive and negative UI authentication tests
 - [x] Product search and filtering tests
 - [x] Parameterised UI test scenarios
 - [x] Reusable assertion helpers
@@ -761,21 +1106,27 @@ The framework is under active development.
 - [x] HTML reporting and trace configuration
 - [x] Initial project documentation
 - [x] Dedicated REST API project and environment configuration
-- [x] Reusable API client, typed response models and layered assertions
+- [x] Reusable API clients, typed response models and layered assertions
 - [x] Product catalogue, detail, related product and search API coverage
 - [x] Cross-endpoint data consistency validation
 - [x] Expected failure handling and defect traceability
+- [x] Authentication API test coverage
+- [x] Account lockout and failed login attempt reset validation
+- [x] Customer and administrator profile validation
+- [x] JWT lifecycle, token refresh and logout validation
+- [x] Reusable fixtures and automated test data management
+- [x] Fixture composition and reusable authentication setup
+- [x] Isolated temporary customer provisioning and cleanup
 
 ### Planned
 
-- [ ] Authentication API test coverage
 - [ ] Payment API test coverage
 - [ ] Combined UI and API test scenarios
 - [ ] Database validation using MariaDB
 - [ ] Shopping cart functionality tests
 - [ ] End-to-end checkout scenarios
-- [ ] Reusable fixtures and test data management
-- [ ] Framework refinement and reusable components
+- [ ] Time-based One-Time Password (TOTP) authentication coverage
+- [ ] Continued framework refinement and reusable components
 - [ ] Enhanced reporting and failure diagnostics
 - [ ] Accessibility and performance testing exploration
 
