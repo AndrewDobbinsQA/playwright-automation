@@ -1,5 +1,4 @@
-import { test, expect } from '@playwright/test';
-import { ProductsApi } from '../../../api/clients/ProductsApi';
+import { test, expect } from '../../../fixtures/api.fixture';
 import {
   expectJsonResponse,
   expectPagination,
@@ -42,8 +41,7 @@ test.describe('Product combined filtering API', () => {
   ];
 
   for (const scenario of combinedScenarios) {
-    test(`should apply ${scenario.description}`, async ({ request }) => {
-      const productsApi = new ProductsApi(request);
+    test(`should apply ${scenario.description}`, async ({ productsApi }) => {
       const catalogue = await productsApi.getAllProducts();
 
       const category = catalogue.find(

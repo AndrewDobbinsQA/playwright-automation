@@ -1,5 +1,4 @@
-import { test, expect } from '@playwright/test';
-import { ProductsApi } from '../../../api/clients/ProductsApi';
+import { test, expect } from '../../../fixtures/api.fixture';
 import {
   expectJsonResponse,
   expectPagination,
@@ -78,8 +77,7 @@ test.describe('Product search API', () => {
     ];
 
     for (const scenario of searchScenarios) {
-      test(`should return matching products for ${scenario.description}`, async ({ request }) => {
-        const productsApi = new ProductsApi(request);
+      test(`should return matching products for ${scenario.description}`, async ({ productsApi }) => {
 
         const response = await productsApi.searchProducts(
           scenario.query,
@@ -140,8 +138,7 @@ test.describe('Product search API', () => {
     ];
 
     for (const scenario of emptySearchScenarios) {
-      test(`should return no products for ${scenario.description}`, async ({ request }) => {
-        const productsApi = new ProductsApi(request);
+      test(`should return no products for ${scenario.description}`, async ({ productsApi }) => {
 
         const response = await productsApi.searchProducts(
           scenario.query,
@@ -165,8 +162,7 @@ test.describe('Product search API', () => {
   });
 
   test.describe('Search result pagination', () => {
-    test('should return matching search results across multiple pages', async ({ request }) => {
-      const productsApi = new ProductsApi(request);
+    test('should return matching search results across multiple pages', async ({ productsApi }) => {
 
       const catalogue = await productsApi.getAllProducts();
 
@@ -230,8 +226,7 @@ test.describe('Product search API', () => {
       expect(actualIds.sort()).toEqual(expectedIds.sort());
     });
 
-    test('should handle search pagination boundaries', async ({ request }) => {
-      const productsApi = new ProductsApi(request);
+    test('should handle search pagination boundaries', async ({ productsApi }) => {
 
       await test.step('Validate a page beyond the last page', async () => {
         const response = await productsApi.searchProducts(

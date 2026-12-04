@@ -1,5 +1,4 @@
-import { test, expect } from '@playwright/test';
-import { ProductsApi } from '../../../api/clients/ProductsApi';
+import { test, expect } from '../../../fixtures/api.fixture';
 import {
   expectJsonResponse,
   expectPagination,
@@ -38,8 +37,7 @@ test.describe('Product rental filtering API', () => {
     ];
 
     for (const scenario of rentalScenarios) {
-      test(`should retrieve rental products using a ${scenario.description}`, async ({ request }) => {
-        const productsApi = new ProductsApi(request);
+      test(`should retrieve rental products using a ${scenario.description}`, async ({ productsApi }) => {
 
         const response = await productsApi.getProducts({
           is_rental: scenario.value,
@@ -105,8 +103,7 @@ test.describe('Product rental filtering API', () => {
     ];
 
     for (const scenario of categoryScenarios) {
-      test(`should return ${scenario.description}`, async ({ request }) => {
-        const productsApi = new ProductsApi(request);
+      test(`should return ${scenario.description}`, async ({ productsApi }) => {
         const catalogue = await productsApi.getAllProducts();
 
         const category = catalogue.find(

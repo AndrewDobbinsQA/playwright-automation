@@ -22,7 +22,7 @@ export default defineConfig({
   },
 
   projects: [
-    // UI testing
+    // Standalone UI testing
     {
       name: 'chromium',
       testMatch: '**/ui/**/*.spec.ts',
@@ -45,15 +45,32 @@ export default defineConfig({
       },
     },
 
-    // API testing
+    // Standalone API testing
     {
       name: 'api',
       testMatch: '**/api/**/*.spec.ts',
+    },
+
+    // Combined UI and API testing
+    {
+      name: 'combined-chromium',
+      testMatch: '**/combined/**/*.spec.ts',
       use: {
-        baseURL: process.env.API_BASE_URL || 'http://localhost:8091',
-        extraHTTPHeaders: {
-          Accept: 'application/json',
-        },
+        ...devices['Desktop Chrome'],
+      },
+    },
+    {
+      name: 'combined-firefox',
+      testMatch: '**/combined/**/*.spec.ts',
+      use: {
+        ...devices['Desktop Firefox'],
+      },
+    },
+    {
+      name: 'combined-webkit',
+      testMatch: '**/combined/**/*.spec.ts',
+      use: {
+        ...devices['Desktop Safari'],
       },
     },
   ],
