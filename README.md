@@ -202,6 +202,8 @@ playwright-automation/
 ├── .github/
 │   └── workflows/
 │       └── playwright.yml
+├── .vscode/
+│   └── tasks.json
 ├── api/
 │   ├── assertions/
 │   │   ├── api.assertions.ts
@@ -732,6 +734,19 @@ npx tsc --noEmit
 
 TypeScript compilation includes the Playwright configuration, API clients, response models, assertion helpers, utilities, fixtures, page objects and test specifications.
 
+### VS Code Development Tasks
+
+The repository includes reusable VS Code tasks defined in `.vscode/tasks.json` to simplify common development activities.
+
+| Task | Purpose |
+| --- | --- |
+| `TypeScript: Type Check` | Executes TypeScript validation without emitting compiled files. |
+| `Playwright: Show Report` | Opens the latest generated Playwright HTML report. |
+
+These tasks can be executed through the VS Code Command Palette using `Tasks: Run Task`.
+
+Developers can optionally configure personal keyboard shortcuts for frequently used tasks.
+
 ## Cross-Browser Testing
 
 The framework supports three desktop browser engines across six browser projects.
@@ -906,11 +921,41 @@ The Chromium, WebKit, API and combined regression suite completed with 112 repor
 
 The results comprise 105 conventional passes and seven documented expected failures associated with #12, #19 and #24. Defect traceability was verified in the HTML report. Temporary customer cleanup following the combined expected failure was also verified in Chromium and WebKit.
 
-### CI Regression Status
+### Latest CI Regression
 
-The preceding UI and API regression baseline was successfully validated in GitHub Actions with 114 executions in 45.9 seconds using a single worker (109 conventional passes and five expected failures).
+The complete configured regression suite has been successfully validated in GitHub Actions, with 126 test executions completed in 1.5 minutes using a single worker.
 
-The expanded suite is configured for 126 executions, including the additional Firefox UI and combined executions not included in the latest local regression. Validation of the expanded suite in CI is pending.
+The overall CI job completed in 7 minutes and 34 seconds, including application provisioning, dependency installation, TypeScript validation, browser installation, test execution and report upload.
+
+| Coverage | Test Executions |
+| --- | ---: |
+| Chromium UI | 10 |
+| Firefox UI | 10 |
+| WebKit UI | 10 |
+| Product catalogue API | 53 |
+| Authentication API | 31 |
+| Chromium combined UI/API | 4 |
+| Firefox combined UI/API | 4 |
+| WebKit combined UI/API | 4 |
+| **Total** | **126** |
+
+The results comprise:
+
+- 118 conventional passes.
+- 8 documented expected failures associated with #12, #19 and #24.
+- 0 unexpected failures.
+- 0 flaky tests.
+- 0 skipped tests.
+
+All four combined UI and API scenarios achieved their expected outcomes across Chromium, Firefox and WebKit.
+
+The generated Playwright HTML report was reviewed to verify expected failure outcomes, defect traceability and successful temporary customer cleanup.
+
+The customer profile preservation scenarios confirmed that intended profile changes were successfully persisted and all other customer attributes covered by the preservation assertions remained unchanged, with the exception of the known house number data loss defect (#24).
+
+The defect was reproduced consistently across all three browser engines, with successful temporary customer cleanup verified following each expected failure.
+
+The successful cross-browser regression also provides further validation of the condition-based profile form synchronisation introduced during combined test development.
 
 ## Continuous Integration
 
@@ -1085,7 +1130,7 @@ Updating a customer profile through the UI omits the existing house number from 
 
 The combined regression scenario verifies the intended phone and city changes and other unchanged customer attributes before applying the conditional expected failure annotation for the known house number loss. The final assertion retains the expected original house number.
 
-The expected failure and successful temporary customer cleanup have been verified in Chromium and WebKit.
+The expected failure and successful temporary customer cleanup have been verified across Chromium, Firefox and WebKit through GitHub Actions.
 
 #### Expected Failure Strategy
 
