@@ -10,7 +10,7 @@
 
 ## Overview
 
-An independently developed test automation framework using Playwright and TypeScript, targeting the Practice Software Testing Toolshop application through browser-based UI and REST API testing.
+An independently developed test automation framework using Playwright and TypeScript, targeting the Practice Software Testing Toolshop application through standalone browser-based UI testing, REST API testing and combined UI/API scenarios.
 
 The project builds upon commercial test automation experience and demonstrates a practical approach to designing, developing and maintaining reliable, scalable and maintainable automated test suites.
 
@@ -19,7 +19,7 @@ The framework is being developed incrementally, with an emphasis on test reliabi
 ### Project Objectives
 
 - Develop a maintainable and extensible test automation framework.
-- Implement meaningful UI and API test coverage.
+- Implement meaningful standalone UI, REST API and combined UI/API test coverage.
 - Validate application functionality across multiple browser engines.
 - Support independent test execution through isolated test data and automated resource management.
 - Establish a reproducible Docker-based test environment.
@@ -70,7 +70,7 @@ Custom Playwright fixtures encapsulate reusable API clients, environment-specifi
 
 ### REST API Testing Architecture
 
-The API layer uses Playwright's native `APIRequestContext` through a dedicated, browser-independent `api` project. API requests use a separate base URL and a centrally configured `Accept: application/json` header.
+The API layer uses Playwright's native `APIRequestContext` through a shared, test-scoped API fixture consumed by the browser-independent `api` project and combined browser projects. API requests use a separate base URL and a centrally configured `Accept: application/json` header, independently of the frontend base URL.
 
 #### API Clients
 
@@ -108,14 +108,28 @@ Authentication tokens are supplied explicitly to individual requests rather than
 - Logout scenarios validate successful token invalidation and subsequent rejection of profile, refresh and repeated logout requests.
 - Tampered token scenarios verify that unsuccessful requests do not invalidate the original legitimate authentication token.
 
+### Combined UI and API Testing Architecture
+
+Combined scenarios reuse the existing page objects, API clients, typed response models, runtime assertions and composable fixtures. They execute through dedicated browser projects without introducing API dependencies into the standalone UI suite.
+
+- API-driven customer provisioning establishes isolated test prerequisites for browser scenarios.
+- Product details retrieved through the REST API provide expected values for browser validation.
+- Independent API requests verify persisted customer state following UI profile changes.
+- API-derived baseline values synchronise profile form interactions with completion of asynchronous application data loading.
+- Temporary customer accounts are removed through fixture teardown.
+
+The standalone UI, REST API and combined suites remain independently executable.
+
 ### Custom Fixtures and Test Data Management
 
-Authentication API tests use custom, test-scoped Playwright fixtures defined in `fixtures/auth.fixture.ts`.
+Shared API fixtures are defined in `fixtures/api.fixture.ts`. Authentication fixtures in `fixtures/auth.fixture.ts` extend this base fixture layer. Both standalone API and combined tests consume the appropriate fixture layer. The API request context is disposed of during teardown.
 
 Fixtures are resolved through Playwright's dependency injection mechanism and are initialised only when required by a test or another fixture.
 
 | Fixture | Responsibility |
 | --- | --- |
+| `apiRequest` | Creates and disposes of an independent API request context |
+| `productsApi` | Provides an instance of the product API client |
 | `authApi` | Provides an instance of the authentication API client |
 | `usersApi` | Provides an instance of the user management API client |
 | `customerCredentials` | Supplies seeded customer credentials from environment variables |
@@ -125,7 +139,7 @@ Fixtures are resolved through Playwright's dependency injection mechanism and ar
 
 #### Temporary Customer Lifecycle
 
-Stateful authentication tests use dynamically generated customer accounts rather than modifying the seeded customer account.
+Stateful authentication and combined customer tests use dynamically generated customer accounts rather than modifying the seeded customer account.
 
 The temporary customer fixture follows this lifecycle:
 
@@ -143,6 +157,8 @@ The fixture uses a `try/finally` structure to attempt cleanup following test exe
 Cleanup failures are explicitly reported. Cleanup cannot be guaranteed if the application becomes unavailable, execution is interrupted or registration does not provide a usable customer identifier.
 
 #### Fixture Composition
+
+The shared `apiRequest` fixture supplies the API clients. The authentication fixture layer extends the shared API fixture layer rather than recreating the clients.
 
 The `authenticatedCustomer` fixture depends on `temporaryCustomer` and `authApi`.
 
@@ -186,6 +202,8 @@ playwright-automation/
 ├── .github/
 │   └── workflows/
 │       └── playwright.yml
+├── .vscode/
+│   └── tasks.json
 ├── api/
 │   ├── assertions/
 │   │   ├── api.assertions.ts
@@ -203,11 +221,15 @@ playwright-automation/
 │   └── utils/
 │       └── jwt.utils.ts
 ├── fixtures/
+│   ├── api.fixture.ts
 │   └── auth.fixture.ts
 ├── helpers/
 │   └── assertions.ts
 ├── pages/
+│   ├── AccountPage.ts
 │   ├── LoginPage.ts
+│   ├── ProductDetailsPage.ts
+│   ├── ProfilePage.ts
 │   └── ProductsPage.ts
 ├── tests/
 │   ├── api/
@@ -227,6 +249,12 @@ playwright-automation/
 │   │       ├── details.spec.ts
 │   │       ├── related.spec.ts
 │   │       └── search.spec.ts
+│   ├── combined/
+│   │   ├── customer/
+│   │   │   ├── account.spec.ts
+│   │   │   └── profile.spec.ts
+│   │   └── products/
+│   │       └── details.spec.ts
 │   └── ui/
 │       ├── auth.spec.ts
 │       ├── homepage.spec.ts
@@ -240,7 +268,7 @@ playwright-automation/
 └── README.md
 ```
 
-UI and API specifications are discovered independently by their respective Playwright projects.
+UI, API and combined specifications are discovered independently by their respective Playwright projects.
 
 ### Design Principles
 
@@ -324,7 +352,7 @@ Configure the following environment variables:
 Example configuration:
 
 ```dotenv
-# Application URLs (optional - defaults defined in playwright.config.ts)
+# Application URLs (optional - defaults defined in configuration and API fixture)
 BASE_URL=http://localhost:4200
 API_BASE_URL=http://localhost:8091
 
@@ -357,6 +385,7 @@ Administrator credentials are required for administrator profile validation, acc
 | Complete UI suite | Required | Not required |
 | Product catalogue API suite | Not required | Not required |
 | Authentication API suite | Required | Required |
+| Combined UI/API suite | Not required | Required |
 
 Authentication fixtures validate required environment variables when consumed and provide explicit error messages when configuration is missing.
 
@@ -378,7 +407,7 @@ A dedicated application environment provides a consistent application baseline, 
 
 Both local development and continuous integration use the same pinned revision of the Sprint 5 application.
 
-Authentication API tests include stateful operations such as customer registration, account lockout, token invalidation and customer deletion. Execute these tests against a dedicated test environment rather than a production system or shared public application.
+Authentication API and combined customer tests include stateful operations such as customer registration, account lockout, token invalidation and customer deletion. Execute these tests against a dedicated test environment rather than a production system or shared public application.
 
 ### Application Architecture
 
@@ -568,7 +597,7 @@ Repeat the frontend and API readiness checks described above before running test
 
 The provisioning sequence above follows the implementation validated by GitHub Actions on Ubuntu.
 
-Local test execution has also been validated against a Docker-based Toolshop environment on macOS using Chromium, WebKit and the browser-independent API project. The existing macOS environment uses a simplified Nginx configuration that does not require phpMyAdmin.
+Local test execution has also been validated against a Docker-based Toolshop environment on macOS using Chromium and WebKit for standalone UI and combined testing, alongside the browser-independent API project. The existing macOS environment uses a simplified Nginx configuration that does not require phpMyAdmin.
 
 The exact initial provisioning sequence documented above has not yet been independently validated from a fresh installation on macOS. Host-specific Docker configuration and filesystem permissions may require adjustments depending on the operating system.
 
@@ -586,7 +615,7 @@ All commands in this section should be executed from the automation repository.
 npx playwright test
 ```
 
-The complete suite includes all three UI browser projects and the dedicated API project.
+The complete suite includes three standalone UI browser projects, three combined UI/API browser projects and the dedicated API project.
 
 ### Execute UI Tests Only
 
@@ -601,6 +630,14 @@ npx playwright test --project=api
 ```
 
 API tests do not require browser installation. The target API must be running, and customer and administrator credentials must be configured when executing the complete API suite.
+
+### Execute Combined UI and API Tests Only
+
+```bash
+npx playwright test --project=combined-chromium --project=combined-firefox --project=combined-webkit
+```
+
+Combined customer scenarios require administrator credentials for temporary customer provisioning and cleanup. The product details scenario does not require account credentials.
 
 ### Execute Product Catalogue API Tests
 
@@ -634,13 +671,18 @@ npx playwright test --project=webkit
 npx playwright test --project=chromium --project=webkit
 ```
 
-### Execute UI and API Tests Against Selected Projects
+### Execute Local Regression Without Firefox
 
 ```bash
-npx playwright test --project=chromium --project=webkit --project=api
+npx playwright test \
+  --project=chromium \
+  --project=webkit \
+  --project=api \
+  --project=combined-chromium \
+  --project=combined-webkit
 ```
 
-This command executes the Chromium and WebKit UI projects alongside the complete API project. It is useful when local Firefox compatibility prevents execution of the complete configured suite.
+This command executes the Chromium and WebKit standalone UI and combined projects alongside the complete API project. It is useful when local Firefox compatibility prevents execution of the complete configured suite.
 
 ### Execute a Specific Test File
 
@@ -658,6 +700,12 @@ To execute a specific authentication API spec file:
 
 ```bash
 npx playwright test tests/api/auth/refresh.spec.ts --project=api
+```
+
+To execute a specific combined spec file:
+
+```bash
+npx playwright test tests/combined/customer/profile.spec.ts --project=combined-chromium
 ```
 
 ### Execute Tests in Headed Mode
@@ -686,23 +734,34 @@ npx tsc --noEmit
 
 TypeScript compilation includes the Playwright configuration, API clients, response models, assertion helpers, utilities, fixtures, page objects and test specifications.
 
+### VS Code Development Tasks
+
+The repository includes reusable VS Code tasks defined in `.vscode/tasks.json` to simplify common development activities.
+
+| Task | Purpose |
+| --- | --- |
+| `TypeScript: Type Check` | Executes TypeScript validation without emitting compiled files. |
+| `Playwright: Show Report` | Opens the latest generated Playwright HTML report. |
+
+These tasks can be executed through the VS Code Command Palette using `Tasks: Run Task`.
+
+Developers can optionally configure personal keyboard shortcuts for frequently used tasks.
+
 ## Cross-Browser Testing
 
-The framework currently supports three desktop browser projects.
+The framework supports three desktop browser engines across six browser projects.
 
-| Browser Engine | Playwright Project |
-| --- | --- |
-| Chromium | `chromium` |
-| Firefox | `firefox` |
-| WebKit | `webkit` |
+| Browser Engine | Standalone UI Project | Combined UI/API Project |
+| --- | --- | --- |
+| Chromium | `chromium` | `combined-chromium` |
+| Firefox | `firefox` | `combined-firefox` |
+| WebKit | `webkit` | `combined-webkit` |
 
-Each implemented UI test scenario is executed against all three browser engines by default.
-
-This provides coverage across the major browser engines without requiring separate browser-specific test implementations.
+Each implemented UI and combined scenario is configured to execute against all three browser engines without separate browser-specific test implementations.
 
 Local browser compatibility may vary depending on the host operating system and Playwright version. Individual browser projects can be executed independently when required.
 
-The GitHub Actions workflow is configured to execute all three UI browser projects and the browser-independent API project. API scenarios are executed once per suite rather than once per browser.
+The GitHub Actions workflow executes the complete configured suite. API-only scenarios are executed once per suite rather than once per browser.
 
 ## Current Test Coverage
 
@@ -810,6 +869,24 @@ These operations are not currently counted as independently implemented registra
 
 Natural token expiry, expired token refresh eligibility, password management and Time-based One-Time Password (TOTP) authentication are outside the current automated authentication coverage.
 
+### Combined UI and API
+
+| Scenario | Spec file | Validation |
+| --- | --- | --- |
+| Authenticate an API-provisioned customer through the UI | `customer/account.spec.ts` | Successful login, account identity and profile values compared with API registration data |
+| Validate product details against the REST API | `products/details.spec.ts` | Browser product details compared with dynamically retrieved API data |
+| Persist customer profile changes made through the UI | `customer/profile.spec.ts` | Modified phone number and city independently verified through the API |
+| Preserve unmodified customer attributes following a UI profile update | `customer/profile.spec.ts` | Intended changes and unchanged attributes verified against the API baseline, including house number preservation (expected failure #24) |
+| **Total** | | **4 scenarios** |
+
+#### Profile Form Synchronisation
+
+During implementation, intermittent failures occurred when the profile form was edited before its asynchronous data population completed. Playwright traces showed the phone field being filled before the existing profile data arrived, followed by the original phone number appearing in the form and outgoing update payload.
+
+Inspection of the Angular profile component identified asynchronous profile retrieval followed by `profileForm.patchValue(profile)`. URL and heading assertions alone did not establish that the form was ready for interaction.
+
+Condition-based assertions against the original API-derived profile values establish form readiness before editing, rather than relying on fixed delays. Following this change, ten consecutive Chromium executions of the profile persistence scenario passed with one worker and tracing disabled.
+
 ### Coverage Summary
 
 | Metric | Current Coverage |
@@ -818,19 +895,19 @@ Natural token expiry, expired token refresh eligibility, password management and
 | Product catalogue API scenarios | 53 |
 | Authentication API scenarios | 31 |
 | Total API test scenarios | 84 |
-| Total distinct test scenarios | 94 |
+| Combined UI/API scenarios | 4 |
+| Total distinct test scenarios | 98 |
 | Browser engines | 3 |
 | UI test executions | 30 |
 | API test executions | 84 |
-| Total configured test executions | 114 |
+| Combined UI/API test executions | 12 |
+| Total configured test executions | 126 |
 
-The configured execution count excludes retries.
-
-The API suite includes five expected failures associated with known defects [#12](https://github.com/AndrewDobbinsQA/playwright-automation/issues/12) and [#19](https://github.com/AndrewDobbinsQA/playwright-automation/issues/19).
+The configured execution count excludes retries. Five API scenarios and one combined scenario represent documented expected failures. The combined expected failure executes once per browser, giving eight expected failures across the complete configured suite.
 
 ### Latest Local Regression
 
-The complete Chromium, WebKit and API regression suite completed with 104 reported passes in 10.4 seconds using five workers, with no reported unexpected failures.
+The Chromium, WebKit, API and combined regression suite completed with 112 reported passes in 13.8 seconds using five workers, with no reported unexpected failures.
 
 | Coverage | Test Executions |
 | --- | ---: |
@@ -838,23 +915,47 @@ The complete Chromium, WebKit and API regression suite completed with 104 report
 | WebKit UI | 10 |
 | Product catalogue API | 53 |
 | Authentication API | 31 |
-| **Total** | **104** |
+| Chromium combined UI/API | 4 |
+| WebKit combined UI/API | 4 |
+| **Total** | **112** |
 
-Based on the verified known defect behaviour, the expected breakdown is 99 conventional passes and five expected failures.
+The results comprise 105 conventional passes and seven documented expected failures associated with #12, #19 and #24. Defect traceability was verified in the HTML report. Temporary customer cleanup following the combined expected failure was also verified in Chromium and WebKit.
 
-The complete configured suite includes an additional ten Firefox UI test executions.
+### Latest CI Regression
 
-The expanded regression suite has been successfully validated in GitHub Actions, with 114 test executions completed in 45.9 seconds using a single worker.
+The complete configured regression suite has been successfully validated in GitHub Actions, with 126 test executions completed in 1.5 minutes using a single worker.
+
+The overall CI job completed in 7 minutes and 34 seconds, including application provisioning, dependency installation, TypeScript validation, browser installation, test execution and report upload.
+
+| Coverage | Test Executions |
+| --- | ---: |
+| Chromium UI | 10 |
+| Firefox UI | 10 |
+| WebKit UI | 10 |
+| Product catalogue API | 53 |
+| Authentication API | 31 |
+| Chromium combined UI/API | 4 |
+| Firefox combined UI/API | 4 |
+| WebKit combined UI/API | 4 |
+| **Total** | **126** |
 
 The results comprise:
 
-- 109 conventional passes.
-- 5 documented expected failures associated with #12 and #19.
+- 118 conventional passes.
+- 8 documented expected failures associated with #12, #19 and #24.
 - 0 unexpected failures.
 - 0 flaky tests.
 - 0 skipped tests.
 
-The generated Playwright HTML report was reviewed to verify expected failure outcomes, defect traceability and successful temporary customer cleanup following both an expected failure and an account lockout scenario.
+All four combined UI and API scenarios achieved their expected outcomes across Chromium, Firefox and WebKit.
+
+The generated Playwright HTML report was reviewed to verify expected failure outcomes, defect traceability and successful temporary customer cleanup.
+
+The customer profile preservation scenarios confirmed that intended profile changes were successfully persisted and all other customer attributes covered by the preservation assertions remained unchanged, with the exception of the known house number data loss defect (#24).
+
+The defect was reproduced consistently across all three browser engines, with successful temporary customer cleanup verified following each expected failure.
+
+The successful cross-browser regression also provides further validation of the condition-based profile form synchronisation introduced during combined test development.
 
 ## Continuous Integration
 
@@ -879,7 +980,7 @@ The complete workflow configuration is available in [playwright.yml](.github/wor
 11. Configure Node.js and install automation dependencies.
 12. Perform TypeScript type checking.
 13. Install Playwright browsers and system dependencies.
-14. Execute the UI and API test projects.
+14. Execute the standalone UI, API and combined test projects.
 15. Upload the Playwright HTML report.
 
 ### CI Configuration
@@ -907,7 +1008,7 @@ If application provisioning fails, diagnostic information is collected to suppor
 
 Using a dedicated, seeded application environment reduces external dependencies and improves test execution repeatability.
 
-Authentication API fixtures provision and remove temporary customer accounts within this dedicated application environment.
+Authentication fixtures used by API and combined scenarios provision and remove temporary customer accounts within this dedicated application environment.
 
 ### GitHub Actions Secrets
 
@@ -948,7 +1049,7 @@ To access a CI report:
 
 ### Structured Test Steps
 
-Stateful authentication scenarios use descriptive `test.step()` blocks to separate meaningful stages of test execution.
+Stateful authentication and combined scenarios use descriptive `test.step()` blocks to separate meaningful stages of test execution.
 
 These include:
 
@@ -957,6 +1058,7 @@ These include:
 - Token refresh and rotation.
 - Token invalidation and subsequent request rejection.
 - JWT signature tampering and original token verification.
+- API-driven test prerequisites, browser interactions and independent API verification of application state.
 
 Structured steps improve report readability and help identify the stage at which an unexpected application response occurs.
 
@@ -976,6 +1078,14 @@ Traces support failure investigation through information including:
 
 Retries are enabled in CI. Local execution uses zero retries by default.
 
+To collect traces explicitly during local investigation:
+
+```bash
+npx playwright test tests/combined/customer/profile.spec.ts --project=combined-chromium --trace on
+```
+
+Trace Viewer can be opened from the HTML report or using `npx playwright show-trace` with the relevant trace archive. Traces may contain credentials, authentication tokens and other sensitive test data; review them before sharing.
+
 ### Expected Failures and Defect Traceability
 
 Known application defects are tracked through GitHub Issues and represented by conditional Playwright `test.fail()` annotations where automated regression coverage has been implemented.
@@ -984,7 +1094,8 @@ Known application defects are tracked through GitHub Issues and represented by c
 | --- | --- | ---: |
 | [#12](https://github.com/AndrewDobbinsQA/playwright-automation/issues/12) | Related product retrieval using invalid identifiers | 2 |
 | [#19](https://github.com/AndrewDobbinsQA/playwright-automation/issues/19) | Token refresh using invalid authentication tokens | 3 |
-| **Total** | | **5** |
+| [#24](https://github.com/AndrewDobbinsQA/playwright-automation/issues/24) | House number preservation following UI profile update | 1 per browser |
+| **Total configured executions** | | **8** |
 
 #### Related Product Retrieval – #12
 
@@ -1013,6 +1124,14 @@ The tampered token scenario also verifies that the original legitimate authentic
 
 When an appropriate client error response is returned, additional assertions validate the response message and the absence of internal exception details and authentication tokens.
 
+#### Customer Profile House Number Preservation – #24
+
+Updating a customer profile through the UI omits the existing house number from the update payload. Independent API retrieval confirms that the previously populated house number becomes `null` despite a successful UI update.
+
+The combined regression scenario verifies the intended phone and city changes and other unchanged customer attributes before applying the conditional expected failure annotation for the known house number loss. The final assertion retains the expected original house number.
+
+The expected failure and successful temporary customer cleanup have been verified across Chromium, Firefox and WebKit through GitHub Actions.
+
 #### Expected Failure Strategy
 
 Conditional expected failure annotations link directly to the associated GitHub defect within the Playwright HTML report.
@@ -1021,7 +1140,7 @@ This approach keeps known failures visible without blocking unrelated regression
 
 Unexpected statuses, mismatched defect signatures or failures occurring before the annotation are not treated as the known defect.
 
-If an endpoint starts returning the correct response, the conditional annotation is not applied and the test can pass normally. The annotation should then be reviewed and removed as part of defect resolution.
+If the application starts returning the correct response or preserving the expected state, the conditional annotation is not applied and the test can pass normally. The annotation should then be reviewed and removed as part of defect resolution.
 
 Expected failures are included in Playwright's successful outcome count and should not be interpreted as conventional passes.
 
@@ -1042,7 +1161,7 @@ These diagnostics help distinguish application provisioning failures from automa
 
 ## Exploratory Testing and Defect Management
 
-Exploratory testing using Swagger UI, browser interactions and command-line HTTP requests informed the automated coverage.
+Exploratory testing using Swagger UI, browser interactions, network inspection and command-line HTTP requests informed the automated coverage.
 
 Product catalogue and authentication API exploration established observed application behaviour, identified negative and boundary scenarios, and informed the design of reusable clients, response models, assertions and test data management.
 
@@ -1058,8 +1177,9 @@ Findings are tracked separately from framework implementation, with documented e
 | [#17](https://github.com/AndrewDobbinsQA/playwright-automation/issues/17) | Response schema and example alignment | Task |
 | [#19](https://github.com/AndrewDobbinsQA/playwright-automation/issues/19) | Token refresh returns HTTP 500 for missing, malformed and tampered authentication tokens | Bug – Medium |
 | [#21](https://github.com/AndrewDobbinsQA/playwright-automation/issues/21) | Authentication API documentation alignment | Task |
+| [#24](https://github.com/AndrewDobbinsQA/playwright-automation/issues/24) | Updating customer profile through UI removes existing house number | Bug – Medium |
 
-Regression coverage for #12 asserts the documented contract. Regression coverage for #19 asserts appropriate client error responses and distinguishes between the observed exception signatures.
+Regression coverage for #12 asserts the documented contract. Regression coverage for #19 asserts appropriate client error responses and distinguishes between the observed exception signatures. Regression coverage for #24 verifies preservation of existing customer data following a UI profile update.
 
 Further regression scenarios for other findings are deferred until intended behaviour is established, avoiding assertions that encode unsupported assumptions.
 
@@ -1117,11 +1237,14 @@ The framework is under active development.
 - [x] Reusable fixtures and automated test data management
 - [x] Fixture composition and reusable authentication setup
 - [x] Isolated temporary customer provisioning and cleanup
+- [x] Shared API fixture layer and independent combined browser projects
+- [x] Combined UI and API test scenarios
+- [x] API-driven UI validation and independent verification of persisted profile changes
+- [x] Condition-based synchronisation of asynchronously populated profile forms
 
 ### Planned
 
 - [ ] Payment API test coverage
-- [ ] Combined UI and API test scenarios
 - [ ] Database validation using MariaDB
 - [ ] Shopping cart functionality tests
 - [ ] End-to-end checkout scenarios

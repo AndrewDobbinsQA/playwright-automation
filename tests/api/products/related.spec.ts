@@ -1,5 +1,4 @@
-import { test, expect } from '@playwright/test';
-import { ProductsApi } from '../../../api/clients/ProductsApi';
+import { test, expect } from '../../../fixtures/api.fixture';
 import { expectJsonResponse } from '../../../api/assertions/api.assertions';
 import { expectBaseProductStructure } from '../../../api/assertions/product.assertions';
 import type {
@@ -35,8 +34,7 @@ test.describe('Related products API', () => {
     ];
 
     for (const scenario of relatedProductScenarios) {
-      test(`should retrieve related products for ${scenario.productName}`, async ({ request }) => {
-        const productsApi = new ProductsApi(request);
+      test(`should retrieve related products for ${scenario.productName}`, async ({ productsApi }) => {
         const catalogue = await productsApi.getAllProducts();
 
         const sourceProduct = catalogue.find(
@@ -109,8 +107,7 @@ test.describe('Related products API', () => {
     ];
 
     for (const scenario of invalidProductScenarios) {
-      test(`should return HTTP 404 for ${scenario.description}`, async ({ request }) => {
-        const productsApi = new ProductsApi(request);
+      test(`should return HTTP 404 for ${scenario.description}`, async ({ productsApi }) => {
 
         const response = await productsApi.getRelatedProducts(
           scenario.productId,

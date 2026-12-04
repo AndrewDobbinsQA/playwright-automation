@@ -1,7 +1,5 @@
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect } from './api.fixture';
 import { randomUUID } from 'node:crypto';
-import { AuthApi } from '../api/clients/AuthApi';
-import { UsersApi } from '../api/clients/UsersApi';
 import { expectJsonResponse } from '../api/assertions/api.assertions';
 import { expectTokenResponse } from '../api/assertions/auth.assertions';
 import {
@@ -24,8 +22,6 @@ interface AuthenticatedCustomer extends TemporaryCustomer {
 }
 
 interface AuthFixtures {
-  authApi: AuthApi;
-  usersApi: UsersApi;
   customerCredentials: LoginRequest;
   adminCredentials: LoginRequest;
   temporaryCustomer: TemporaryCustomer;
@@ -43,15 +39,6 @@ function getRequiredEnv(name: string): string {
 }
 
 export const test = base.extend<AuthFixtures>({
-  // API clients
-  authApi: async ({ request }, use) => {
-    await use(new AuthApi(request));
-  },
-
-  usersApi: async ({ request }, use) => {
-    await use(new UsersApi(request));
-  },
-
   // Seeded account credentials
   customerCredentials: async ({}, use) => {
     await use({
@@ -142,7 +129,7 @@ export const test = base.extend<AuthFixtures>({
 
       expect(
         deletionResponse.status(),
-        `Cleanup failed for temporary customer ${profile.id}`,
+        `Temporary customer cleanup status: ${profile.id}`
       ).toBe(204);
     }
   },
@@ -169,4 +156,4 @@ export const test = base.extend<AuthFixtures>({
   },
 });
 
-export { expect } from '@playwright/test';
+export { expect } from './api.fixture';

@@ -1,5 +1,4 @@
-import { test, expect } from '@playwright/test';
-import { ProductsApi } from '../../../api/clients/ProductsApi';
+import { test, expect } from '../../../fixtures/api.fixture';
 import {
   expectJsonResponse,
   expectPagination,
@@ -11,8 +10,7 @@ import type {
 } from '../../../api/types/product.types';
 
 test.describe('Product catalogue API', () => {
-  test('should retrieve the product catalogue', async ({ request }) => {
-    const productsApi = new ProductsApi(request);
+  test('should retrieve the product catalogue', async ({ productsApi }) => {
     const response = await productsApi.getProducts();
 
     expectJsonResponse(response);
@@ -76,8 +74,7 @@ test.describe('Product catalogue API', () => {
   ];
 
   for (const scenario of paginationScenarios) {
-    test(`should handle pagination for ${scenario.description}`, async ({ request }) => {
-      const productsApi = new ProductsApi(request);
+    test(`should handle pagination for ${scenario.description}`, async ({ productsApi }) => {
 
       const response = await productsApi.getProducts({
         page: scenario.page,
@@ -98,8 +95,7 @@ test.describe('Product catalogue API', () => {
     });
   }
 
-  test('should return unique products across catalogue pages', async ({ request }) => {
-    const productsApi = new ProductsApi(request);
+  test('should return unique products across catalogue pages', async ({ productsApi }) => {
     const productIds: string[] = [];
 
     for (let page = 1; page <= 6; page++) {

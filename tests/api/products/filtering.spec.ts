@@ -1,5 +1,4 @@
-import { test, expect } from '@playwright/test';
-import { ProductsApi } from '../../../api/clients/ProductsApi';
+import { test, expect } from '../../../fixtures/api.fixture';
 import {
   expectJsonResponse,
   expectPagination,
@@ -38,8 +37,7 @@ test.describe('Product filtering API', () => {
     ];
 
     for (const scenario of categoryScenarios) {
-      test(`should filter products by '${scenario.name}' category`, async ({ request }) => {
-        const productsApi = new ProductsApi(request);
+      test(`should filter products by '${scenario.name}' category`, async ({ productsApi }) => {
         const catalogue = await productsApi.getAllProducts();
 
         const category = catalogue.find(
@@ -81,8 +79,7 @@ test.describe('Product filtering API', () => {
       });
     }
 
-    test('should return no products for a nonexistent category', async ({ request }) => {
-      const productsApi = new ProductsApi(request);
+    test('should return no products for a nonexistent category', async ({ productsApi }) => {
 
       const response = await productsApi.getProducts({
         by_category: 'nonexistent-category',
@@ -118,8 +115,7 @@ test.describe('Product filtering API', () => {
     ];
 
     for (const scenario of brandScenarios) {
-      test(`should filter products by '${scenario.name}' brand`, async ({ request }) => {
-        const productsApi = new ProductsApi(request);
+      test(`should filter products by '${scenario.name}' brand`, async ({ productsApi }) => {
         const catalogue = await productsApi.getAllProducts();
 
         const brand = catalogue.find(
@@ -172,8 +168,7 @@ test.describe('Product filtering API', () => {
       });
     }
 
-    test('should return no products for a nonexistent brand', async ({ request }) => {
-      const productsApi = new ProductsApi(request);
+    test('should return no products for a nonexistent brand', async ({ productsApi }) => {
 
       const response = await productsApi.getProducts({
         by_brand: 'nonexistent-brand',

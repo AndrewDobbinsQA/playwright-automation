@@ -1,5 +1,4 @@
-import { test, expect } from '@playwright/test';
-import { ProductsApi } from '../../../api/clients/ProductsApi';
+import { test, expect } from '../../../fixtures/api.fixture';
 import {
   expectJsonResponse,
   expectPagination,
@@ -11,8 +10,7 @@ import type {
 } from '../../../api/types/product.types';
 
 test.describe('Product price filtering API', () => {
-  test('should filter products within a price range across multiple pages', async ({ request }) => {
-    const productsApi = new ProductsApi(request);
+  test('should filter products within a price range across multiple pages', async ({ productsApi }) => {
     const catalogue = await productsApi.getAllProducts();
     const filteredProducts: Product[] = [];
 
@@ -106,8 +104,7 @@ test.describe('Product price filtering API', () => {
     ];
 
     for (const scenario of boundaryScenarios) {
-      test(`should handle ${scenario.description}`, async ({ request }) => {
-        const productsApi = new ProductsApi(request);
+      test(`should handle ${scenario.description}`, async ({ productsApi }) => {
 
         const response = await productsApi.getProducts({
           between: `price,${scenario.minimumPrice},${scenario.maximumPrice}`,
@@ -157,8 +154,7 @@ test.describe('Product price filtering API', () => {
     ];
 
     for (const scenario of invalidRangeScenarios) {
-      test(`should return no products for ${scenario.description}`, async ({ request }) => {
-        const productsApi = new ProductsApi(request);
+      test(`should return no products for ${scenario.description}`, async ({ productsApi }) => {
 
         const response = await productsApi.getProducts({
           between: scenario.between,

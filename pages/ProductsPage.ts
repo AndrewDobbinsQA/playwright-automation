@@ -32,6 +32,18 @@ export class ProductsPage {
     await this.searchButton.click();
   }
 
+    getProductCard(productName: string): Locator {
+    return this.productCards.filter({
+      has: this.page.getByTestId('product-name').and(
+        this.page.getByText(productName, { exact: true }),
+      ),
+    });
+  }
+
+  async selectProduct(productName: string) {
+    await this.getProductCard(productName).click();
+  }
+
   getCategoryCheckbox(categoryName: string): Locator {
     return this.page.getByRole('checkbox', {
       name: categoryName,
