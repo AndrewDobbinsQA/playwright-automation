@@ -261,6 +261,7 @@ playwright-automation/
 │       └── products.spec.ts
 ├── .env.example
 ├── .gitignore
+├── LICENSE
 ├── package.json
 ├── package-lock.json
 ├── playwright.config.ts
@@ -1254,6 +1255,13 @@ The framework is under active development.
 - [ ] Accessibility and performance testing exploration
 
 The roadmap prioritises meaningful test coverage and maintainability over test volume.
+
+## Licence
+
+This project is licensed under the [MIT Licence](LICENSE).
+
+The Toolshop application and third-party dependencies remain subject to
+their respective licences.
 
 ## Author
 
