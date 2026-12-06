@@ -1,0 +1,46 @@
+# Framework
+framework: playwright
+
+# Build identification
+projectName: Playwright Automation Portfolio
+buildName: Toolshop BrowserStack Integration
+
+# Remote execution platforms
+platforms:
+  - os: Windows
+    osVersion: 11
+    browserName: chrome
+    browserVersion: latest
+    playwrightConfigOptions:
+      name: browserstack-chrome-windows
+
+  - os: Windows
+    osVersion: 11
+    browserName: edge
+    browserVersion: latest
+    playwrightConfigOptions:
+      name: browserstack-edge-windows
+
+  - os: Windows
+    osVersion: 11
+    browserName: playwright-firefox
+    playwrightConfigOptions:
+      name: browserstack-firefox-windows
+
+# Execution control
+parallelsPerPlatform: 1
+
+# BrowserStack Local
+browserstackLocal: true
+
+# Diagnostics
+debug: true
+video: true
+networkLogs: true
+consoleLogs: info
+
+# Optional features
+selfHeal: false
+percy: false
+accessibility: false
+testObservability: false

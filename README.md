@@ -16,6 +16,8 @@ The project builds upon commercial test automation experience and demonstrates a
 
 The framework is being developed incrementally, with an emphasis on test reliability, reusable components, test isolation, automated test data management, cross-browser coverage, reproducible test environments and continuous integration.
 
+Selected UI and combined UI/API scenarios also support remote execution through BrowserStack Automate and Local, from both a developer workstation and a dedicated GitHub Actions workflow.
+
 ### Project Objectives
 
 - Develop a maintainable and extensible test automation framework.
@@ -24,6 +26,7 @@ The framework is being developed incrementally, with an emphasis on test reliabi
 - Support independent test execution through isolated test data and automated resource management.
 - Establish a reproducible Docker-based test environment.
 - Integrate automated testing into a continuous integration pipeline.
+- Support controlled cloud browser execution against privately provisioned application environments.
 - Provide meaningful test reporting and failure diagnostics.
 - Follow structured software development and version control practices.
 
@@ -53,7 +56,10 @@ The test environment uses a pinned revision of the Sprint 5 application to provi
 | dotenv | Environment variable configuration |
 | Docker | Containerised application environment |
 | Docker Compose | Application service orchestration |
-| GitHub Actions | Continuous integration |
+| GitHub Actions | Continuous integration and manually initiated cloud execution |
+| BrowserStack Automate | Remote browser execution and session diagnostics |
+| BrowserStack Local | Connectivity between remote browsers and privately hosted test environments |
+| BrowserStack Node SDK | Playwright integration and remote session orchestration |
 | Git | Version control |
 
 ## Framework Architecture
@@ -201,6 +207,7 @@ This approach centralises repeated authentication setup whilst preserving test i
 playwright-automation/
 ├── .github/
 │   └── workflows/
+│       ├── browserstack.yml
 │       └── playwright.yml
 ├── .vscode/
 │   └── tasks.json
@@ -264,6 +271,8 @@ playwright-automation/
 ├── LICENSE
 ├── package.json
 ├── package-lock.json
+├── browserstack.yml
+├── playwright.browserstack.config.ts
 ├── playwright.config.ts
 ├── tsconfig.json
 └── README.md
@@ -349,6 +358,8 @@ Configure the following environment variables:
 | `TEST_USER_PASSWORD` | Password of the test customer. |
 | `TEST_ADMIN_EMAIL` | Email address of a valid test administrator. |
 | `TEST_ADMIN_PASSWORD` | Password of the test administrator. |
+| `BROWSERSTACK_USERNAME` | BrowserStack account username; required for cloud execution only. |
+| `BROWSERSTACK_ACCESS_KEY` | BrowserStack access key; required for cloud execution only. |
 
 Example configuration:
 
@@ -364,6 +375,10 @@ TEST_USER_PASSWORD=your-test-password
 # Test administrator credentials
 TEST_ADMIN_EMAIL=your-admin-email@example.com
 TEST_ADMIN_PASSWORD=your-admin-password
+
+# BrowserStack credentials (cloud execution only)
+BROWSERSTACK_USERNAME=your_browserstack_username
+BROWSERSTACK_ACCESS_KEY=your_browserstack_access_key
 ```
 
 ### Test Account Credentials
@@ -764,6 +779,158 @@ Local browser compatibility may vary depending on the host operating system and 
 
 The GitHub Actions workflow executes the complete configured suite. API-only scenarios are executed once per suite rather than once per browser.
 
+## BrowserStack Cloud Execution
+
+BrowserStack integration extends the existing framework without duplicating test specifications or replacing the standard local and CI regression projects. Cloud execution is opt-in and uses a dedicated Playwright configuration and BrowserStack SDK configuration.
+
+### Execution Architecture
+
+```mermaid
+flowchart LR
+    R[Developer workstation or GitHub Actions runner] --> S[BrowserStack Node SDK]
+    S --> B[BrowserStack Automate remote browser]
+    B --> L[BrowserStack Local tunnel]
+    L --> F[Toolshop frontend :4200]
+    L --> A[Toolshop REST API :8091]
+    R -->|Runner-side API fixtures| A
+    F -->|Browser API requests| A
+    A --> D[(MariaDB)]
+```
+
+The Toolshop application runs in Docker on the execution host. BrowserStack Local enables the remote browser to access the frontend and its API without requiring a publicly deployed application.
+
+Standalone REST API tests remain runner-side. Combined tests reuse the existing API fixtures to provision test data, retrieve baseline state, execute browser interactions remotely, independently verify persisted changes through the REST API and remove temporary customer accounts. Runner-side API requests do not need to traverse the BrowserStack Local tunnel.
+
+### Remote Browser Matrix
+
+The active cloud configuration contains three Windows 11 projects:
+
+| Remote platform | Project | Workstation UI | Workstation combined | CI UI | CI combined |
+| --- | --- | --- | --- | --- | --- |
+| Chrome / Windows 11 | `browserstack-chrome-windows` | Passed | Passed | Passed | Passed |
+| Edge / Windows 11 | `browserstack-edge-windows` | Passed | Passed | Not yet tested | Not yet tested |
+| Playwright Firefox / Windows 11 | `browserstack-firefox-windows` | Passed | Passed | Not yet tested | Not yet tested |
+
+Results refer to the selected homepage and customer profile persistence scenarios validated during integration, not the full regression suite. Chrome and Edge request the latest available browser version. Remote WebKit on macOS Tahoe was investigated but is excluded from the active matrix pending resolution of rendering failures.
+
+### BrowserStack Configuration
+
+| File | Responsibility |
+| --- | --- |
+| [`browserstack.yml`](browserstack.yml) | Remote platforms, project and build naming, Local connectivity and diagnostic options |
+| [`playwright.browserstack.config.ts`](playwright.browserstack.config.ts) | UI and combined test discovery, shared browser settings, execution controls and separate report output |
+| [`.github/workflows/browserstack.yml`](.github/workflows/browserstack.yml) | Manually initiated CI execution, environment provisioning, secret injection and teardown |
+
+The integration was validated using BrowserStack Node SDK 1.81.3 and Playwright 1.65.1. Dependencies are installed through the existing lockfile using `npm ci`. The cloud configuration uses one worker, zero retries and one parallel session per platform. Explicit project and scenario selection limits consumption of Automate minutes.
+
+Configure `BROWSERSTACK_USERNAME` and `BROWSERSTACK_ACCESS_KEY` in the ignored local `.env` file or as repository secrets for CI. A BrowserStack account with available Automate execution capacity is required. Standard local and regression CI execution do not require BrowserStack credentials.
+
+### Local Cloud Execution
+
+Start the local Toolshop environment and confirm frontend and API readiness as described in [Test Environment](#test-environment). Run the following commands from the automation repository root.
+
+Execute the homepage smoke test on remote Chrome:
+
+```bash
+(
+  export NODE_OPTIONS="--require=dotenv/config"
+  npx --no-install browserstack-node-sdk playwright test \
+    --config=playwright.browserstack.config.ts \
+    --project=browserstack-chrome-windows \
+    tests/ui/homepage.spec.ts \
+    --grep="homepage loads successfully" \
+    --workers=1 \
+    --retries=0
+)
+```
+
+Execute the combined customer profile persistence scenario:
+
+```bash
+(
+  export NODE_OPTIONS="--require=dotenv/config"
+  npx --no-install browserstack-node-sdk playwright test \
+    --config=playwright.browserstack.config.ts \
+    --project=browserstack-chrome-windows \
+    tests/combined/customer/profile.spec.ts \
+    --grep="should persist customer profile changes made through the UI" \
+    --workers=1 \
+    --retries=0
+)
+```
+
+The combined scenario requires valid administrator credentials for temporary customer management. Substitute the Edge or Firefox project name from the matrix to execute the same scenario on another validated remote platform. Avoid unfiltered cloud runs unless their scope and resource consumption are intentional.
+
+### GitHub Actions Cloud Execution
+
+The dedicated **BrowserStack Tests** workflow uses `workflow_dispatch` rather than automatic push or pull request triggers. It is independent of the existing **Playwright Tests** regression workflow.
+
+Configure the existing test account secrets and the two BrowserStack secrets under **Settings → Secrets and variables → Actions**. Once the workflow is available on the default branch, navigate to **Actions → BrowserStack Tests → Run workflow**, select the branch, browser and scenario, and initiate execution.
+
+| Input | Available selections |
+| --- | --- |
+| Browser | `chrome` (default), `edge`, `firefox` |
+| Scenario | `homepage` (default), `customer-profile-persistence` |
+
+The workflow provisions the pinned Toolshop revision on Ubuntu, migrates and seeds the database, checks application readiness, installs dependencies, performs TypeScript validation and executes the selected remote test. It uses a shared concurrency group to prevent simultaneous execution of this workflow and a 60-minute job timeout. The BrowserStack build identifier includes the GitHub Actions run ID for cross-platform traceability.
+
+The following results were observed during integration using temporary feature-branch push triggers, which have since been removed:
+
+| Metric | Homepage | Customer profile persistence |
+| --- | --- | --- |
+| GitHub Actions result | Passed | Passed |
+| BrowserStack quality gate | Passed | Passed |
+| Tests passed | 1/1 | 1/1 |
+| Playwright execution | 11.2s | 14.9s |
+| Individual test duration | 3.0s | 5.8s |
+| GitHub Actions run ID | `47689477523` | `47694759487` |
+| HTML report artifact | Published | Intentionally withheld |
+
+These are observed execution timings, not performance benchmarks. Manual dispatch itself remains to be validated after merging.
+
+### Reporting and Resource Management
+
+Cloud runs produce a separate Playwright HTML report in `playwright-report-browserstack/` and test results in `test-results-browserstack/`, leaving standard regression output independent.
+
+```bash
+npx playwright show-report playwright-report-browserstack
+```
+
+BrowserStack provides session status, execution timelines and configured video, network and console diagnostics where available. The SDK manages remote session and Local lifecycle. CI additionally checks for matching BrowserStack processes after execution and attempts explicit termination if necessary, failing the job if such intervention is required. Docker cleanup runs even after a test failure and removes the application containers, Compose network and associated volumes.
+
+The corrected Linux process check completed without warnings during combined CI execution. It matches command lines containing the configured `BrowserStackLocal` or `binary-linuxstatic-x64` executable names; it does not independently establish that every possible Local executable name is covered. SDK shutdown and historical dashboard Local indicators should not be treated as equivalent evidence.
+
+CI publishes the cloud HTML report only for the homepage scenario, with 30-day retention. Combined reports may contain dynamically generated customer credentials and are deliberately withheld from artifact publication. Raw logs, videos, reports and screenshots should be reviewed and sanitised before external sharing. GitHub secret masking does not guarantee removal of dynamically generated credentials or all sensitive diagnostic data.
+
+### Apple Silicon Compatibility
+
+During integration on an Apple Silicon Mac, the SDK encountered an incompatible cached x86_64 BrowserStack Local executable, resulting in a process spawn error (`-86`). The native SDK CLI was already ARM64-compatible.
+
+The issue was resolved by obtaining the native ARM64 Local binary from the [BrowserStack Local downloads page](https://www.browserstack.com/docs/local-testing/releases-and-downloads), verifying its architecture and signature, backing up the incompatible cached executable and replacing it with the verified native binary. Subsequent remote execution succeeded without installing Rosetta or downgrading Playwright.
+
+On macOS, inspect the cached binary if similar errors occur:
+
+```bash
+uname -m
+file "$HOME/.browserstack/BrowserStackLocal"
+codesign --verify --verbose "$HOME/.browserstack/BrowserStackLocal"
+```
+
+This is an observed environment-specific workaround, not a general installation requirement. Confirm the actual cache path and binary architecture before making changes. SDK error output exposed an access key during the initial investigation; the key was regenerated and local credentials updated. Never share unreviewed SDK logs.
+
+### Known Limitations
+
+| Observation | Current handling |
+| --- | --- |
+| Remote catalogue and search requests using the HTTP `QUERY` method | Local browser and direct API requests succeeded, but captured remote server logs showed preflight requests without the corresponding actual `QUERY` requests. Support request submitted; root cause unconfirmed. Product search-dependent cloud scenarios are not included in the manual workflow. |
+| Remote WebKit on macOS Tahoe | Document navigation succeeded, but frontend resource connection failures left the Angular application root empty. Equivalent local WebKit diagnostics passed. Support request submitted; WebKit excluded from the active cloud matrix. |
+| Expected-failure reporting | In an observed known-defect scenario (#24), Playwright counted the expected failure as passed whilst BrowserStack marked the remote session failed. Expected-failure scenarios are not included in the manual workflow. |
+| Diagnostic availability | Network logs, console logs and video coverage have varied between sessions despite diagnostic options being enabled. |
+| Linux process verification | The command-line check avoids Linux process-name truncation, but coverage of the actual Local executable name has not been independently established. |
+| SDK and CI warnings | Non-blocking accessibility and SDK shutdown metadata warnings were observed; GitHub Actions also reported action runtime deprecation warnings. |
+
+The outstanding support investigations do not prevent execution of the validated homepage and customer profile persistence scenarios. The standard local and CI browser projects remain independent of the cloud configuration.
+
 ## Current Test Coverage
 
 ### UI – Homepage
@@ -960,6 +1127,8 @@ The successful cross-browser regression also provides further validation of the 
 
 ## Continuous Integration
 
+The standard regression workflow is independent of the dedicated, manually initiated [BrowserStack cloud workflow](#github-actions-cloud-execution).
+
 The framework uses GitHub Actions to automatically execute the test suite on pushes to `main` and pull requests targeting `main`.
 
 The CI workflow provisions a dedicated application environment rather than relying on the publicly hosted Toolshop application.
@@ -1027,6 +1196,8 @@ These secrets are passed to the test execution environment without exposing cred
 Anyone configuring CI in their own copy of the repository should create the corresponding secrets under **Settings → Secrets and variables → Actions**.
 
 ## Reporting and Failure Diagnostics
+
+BrowserStack execution uses separate output directories and selective artifact publication, as described in [Reporting and Resource Management](#reporting-and-resource-management).
 
 ### HTML Reports
 
@@ -1243,7 +1414,15 @@ The framework is under active development.
 - [x] API-driven UI validation and independent verification of persisted profile changes
 - [x] Condition-based synchronisation of asynchronously populated profile forms
 
+- [x] BrowserStack Automate and Local integration
+- [x] Selected remote UI and combined UI/API execution on Chrome, Edge and Firefox
+- [x] Dedicated BrowserStack GitHub Actions workflow and CI execution validation
+- [x] Controlled cloud report publication and infrastructure cleanup
+
 ### Planned
+
+- [ ] Validate manual BrowserStack workflow dispatch after merge
+- [ ] Investigate outstanding remote QUERY and WebKit compatibility findings with BrowserStack Support
 
 - [ ] Payment API test coverage
 - [ ] Database validation using MariaDB
@@ -1255,6 +1434,12 @@ The framework is under active development.
 - [ ] Accessibility and performance testing exploration
 
 The roadmap prioritises meaningful test coverage and maintainability over test volume.
+
+## Acknowledgements
+
+This project is tested with BrowserStack.
+
+[BrowserStack](https://www.browserstack.com/) provides the cloud browser testing platform used for the remote execution scenarios described above.
 
 ## Licence
 
