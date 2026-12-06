@@ -14,6 +14,19 @@ platforms:
     playwrightConfigOptions:
       name: browserstack-chrome-windows
 
+  - os: Windows
+    osVersion: 11
+    browserName: edge
+    browserVersion: latest
+    playwrightConfigOptions:
+      name: browserstack-edge-windows
+
+  - os: Windows
+    osVersion: 11
+    browserName: playwright-firefox
+    playwrightConfigOptions:
+      name: browserstack-firefox-windows
+
 # Execution control
 parallelsPerPlatform: 1
 
