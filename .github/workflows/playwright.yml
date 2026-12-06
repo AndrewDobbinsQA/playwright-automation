@@ -51,7 +51,7 @@ jobs:
               echo "MariaDB is responding"
               exit 0
             fi
-            echo "Waiting for MariaDB..."
+            echo "Waiting for MariaDB... ($attempt/30)"
             sleep 2
           done
           echo "MariaDB did not become ready"
