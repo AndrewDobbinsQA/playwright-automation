@@ -37,7 +37,7 @@ concurrency:
 
 jobs:
   test:
-    name: BrowserStack - ${{ inputs.browser || 'chrome' }} - ${{ inputs.scenario || 'homepage' }}
+    name: BrowserStack - ${{ inputs.browser || 'chrome' }} - ${{ inputs.scenario || 'customer-profile-persistence' }}
     timeout-minutes: 60
     runs-on: ubuntu-latest
 
@@ -153,7 +153,7 @@ jobs:
           BASE_URL: http://localhost:4200
           API_BASE_URL: http://localhost:8091
           SELECTED_BROWSER: ${{ inputs.browser || 'chrome' }}
-          SELECTED_SCENARIO: ${{ inputs.scenario || 'homepage' }}
+          SELECTED_SCENARIO: ${{ inputs.scenario || 'customer-profile-persistence' }}
         run: |
           if [[ -z "$BROWSERSTACK_USERNAME" || -z "$BROWSERSTACK_ACCESS_KEY" ]]; then
             echo "::error::BrowserStack credentials are not configured"
@@ -202,30 +202,33 @@ jobs:
             --workers=1 \
             --retries=0
 
-      - name: Check BrowserStack Local termination
+      - name: Check BrowserStack process termination
         if: ${{ always() }}
         run: |
-          if pgrep -x BrowserStackLocal > /dev/null; then
-            echo "::warning::BrowserStack Local is still running"
-            pkill -TERM -x BrowserStackLocal || true
+          PATTERN='(^|/)(BrowserStackLocal|binary-linuxstatic-x64)([[:space:]]|$)'
+
+          if pgrep -f "$PATTERN" > /dev/null; then
+            echo "::warning::BrowserStack processes are still running"
+
+            pkill -TERM -f "$PATTERN" || true
             sleep 3
 
-            if pgrep -x BrowserStackLocal > /dev/null; then
-              echo "::error::BrowserStack Local did not terminate"
+            if pgrep -f "$PATTERN" > /dev/null; then
+              echo "::error::BrowserStack processes did not terminate"
               exit 1
             fi
 
-            echo "BrowserStack Local required explicit cleanup"
+            echo "::error::BrowserStack processes required explicit cleanup"
             exit 1
           fi
 
-          echo "No BrowserStackLocal process remains"
+          echo "No matching BrowserStack processes remain"
 
       - name: Upload BrowserStack Playwright report
-        if: ${{ !cancelled() && (inputs.scenario || 'homepage') == 'homepage' }}
+        if: ${{ !cancelled() && (inputs.scenario || 'customer-profile-persistence') == 'homepage' }}
         uses: actions/upload-artifact@v4
         with:
-          name: browserstack-report-${{ inputs.browser || 'chrome' }}-${{ inputs.scenario || 'homepage' }}
+          name: browserstack-report-${{ inputs.browser || 'chrome' }}-${{ inputs.scenario || 'customer-profile-persistence' }}
           path: playwright-report-browserstack/
           retention-days: 30
 
