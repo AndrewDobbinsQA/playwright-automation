@@ -1,12 +1,6 @@
 name: BrowserStack Tests
 
 on:
-  push:
-    branches:
-      - feature/28-browserstack-integration
-    paths:
-      - '.github/workflows/browserstack.yml'
-
   workflow_dispatch:
     inputs:
       browser:
