@@ -1,12 +1,40 @@
 # Playwright Automation Framework
 
 [![Playwright Tests](https://github.com/AndrewDobbinsQA/playwright-automation/actions/workflows/playwright.yml/badge.svg?branch=main)](https://github.com/AndrewDobbinsQA/playwright-automation/actions/workflows/playwright.yml)
+[![BrowserStack Tests](https://github.com/AndrewDobbinsQA/playwright-automation/actions/workflows/browserstack.yml/badge.svg?branch=main)](https://github.com/AndrewDobbinsQA/playwright-automation/actions/workflows/browserstack.yml)
 
 ![Playwright](https://raw.githubusercontent.com/AndrewDobbinsQA/AndrewDobbinsQA/main/assets/badges/playwright.svg)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat&logo=nodedotjs&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat&logo=docker&logoColor=white)
 ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?style=flat&logo=githubactions&logoColor=white)
+![BrowserStack](https://img.shields.io/badge/BrowserStack-F28C28?style=flat)
+
+## Contents
+
+- [Overview](#overview)
+- [Project Highlights](#project-highlights)
+- [Recommended Starting Points](#recommended-starting-points)
+- [Framework at a Glance](#framework-at-a-glance)
+- [Project Objectives](#project-objectives)
+- [Application Under Test](#application-under-test)
+- [Technology Stack](#technology-stack)
+- [Framework Architecture](#framework-architecture)
+- [Getting Started](#getting-started)
+- [Environment Configuration](#environment-configuration)
+- [Test Environment](#test-environment)
+- [Running Tests](#running-tests)
+- [Cross-Browser Testing](#cross-browser-testing)
+- [BrowserStack Cloud Execution](#browserstack-cloud-execution)
+- [Current Test Coverage](#current-test-coverage)
+- [Continuous Integration](#continuous-integration)
+- [Reporting and Failure Diagnostics](#reporting-and-failure-diagnostics)
+- [Exploratory Testing and Defect Management](#exploratory-testing-and-defect-management)
+- [Development Workflow](#development-workflow)
+- [Development Roadmap](#development-roadmap)
+- [Acknowledgements](#acknowledgements)
+- [Licence](#licence)
+- [Author](#author)
 
 ## Overview
 
@@ -18,7 +46,78 @@ The framework is being developed incrementally, with an emphasis on test reliabi
 
 Selected UI and combined UI/API scenarios also support remote execution through BrowserStack Automate and Local, from both a developer workstation and a dedicated GitHub Actions workflow.
 
-### Project Objectives
+## Project Highlights
+
+### Test Coverage & Execution
+
+| Metric | Coverage |
+| --- | ---: |
+| Distinct automated test scenarios | 98 |
+| Standalone UI scenarios | 10 |
+| REST API scenarios | 84 |
+| Combined UI/API scenarios | 4 |
+| Configured standard regression executions | 126 |
+| Supported browser engines | 3 |
+| Validated cloud browsers | 3 |
+
+The latest reviewed standard CI regression completed with **118 conventional passes, 8 documented expected failures and zero unexpected failures**.
+
+Selected BrowserStack scenarios have been validated across Chrome, Edge and Firefox on Windows 11, with successful cloud execution from both a local workstation and GitHub Actions. These executions are additional to the standard regression totals.
+
+### Key Engineering Capabilities
+
+- **Framework architecture:** Reusable page objects, typed REST API clients, response models and assertion helpers.
+- **Combined UI/API automation:** Independent API verification of application state following UI-driven changes.
+- **Test isolation:** Composable fixtures supporting automated customer provisioning, authentication and cleanup.
+- **Test reliability:** Condition-based synchronisation, runtime response validation and trace-driven failure investigation.
+- **Reproducible environments:** Docker-based application provisioning using a pinned Toolshop revision.
+- **Continuous integration:** Automated regression execution, TypeScript validation and test reporting through GitHub Actions.
+- **Cloud execution:** On-demand remote browser testing through BrowserStack Automate and Local, reusing existing test specifications.
+- **Quality engineering:** Exploratory testing, structured defect reporting, documented expected failures and regression traceability.
+- **Development practices:** Issue-driven development, defined acceptance criteria and structured pull request validation.
+
+## Recommended Starting Points
+
+The following examples provide a guided introduction to the framework's technical implementation.
+
+| Implementation | Demonstrates |
+| --- | --- |
+| [Combined customer profile tests](tests/combined/customer/profile.spec.ts) | API-driven prerequisites, UI interactions and independent API verification |
+| [Authentication fixtures](fixtures/auth.fixture.ts) | Fixture composition, isolated test data and automated cleanup |
+| [Page objects](pages/) | Encapsulation of reusable browser interactions |
+| [REST API clients](api/clients/) | Reusable HTTP request abstraction and explicit token handling |
+| [Typed models](api/types/) | TypeScript request and response structures |
+| [Runtime assertions](api/assertions/) | Reusable response and behavioural validation |
+| [Account lockout tests](tests/api/auth/account-lockout.spec.ts) | Stateful authentication and account state verification |
+| [Standard CI workflow](.github/workflows/playwright.yml) | Automated environment provisioning and regression execution |
+| [BrowserStack workflow](.github/workflows/browserstack.yml) | Controlled remote browser execution and resource management |
+| [Defect #24](https://github.com/AndrewDobbinsQA/playwright-automation/issues/24) | Data integrity defect discovery and regression traceability |
+| [Pull request #29](https://github.com/AndrewDobbinsQA/playwright-automation/pull/29) | Structured delivery of BrowserStack integration |
+
+## Framework at a Glance
+
+```mermaid
+flowchart TD
+    UI[UI specifications] --> PO[Page objects]
+    Combined[Combined UI/API specifications] --> PO
+    Combined --> Clients[REST API clients]
+    API[API specifications] --> Clients
+    Combined --> Fixtures[Composable fixtures]
+    API --> Fixtures
+    Fixtures --> Clients
+    Clients -.-> Models[Typed request and response models]
+    API --> Assertions[Reusable assertion helpers]
+    Combined --> Assertions
+    PO --> Browser[Standard or remote browser]
+    Browser --> Frontend[Toolshop frontend]
+    Browser --> Backend[Laravel REST API]
+    Clients --> Backend
+    Backend --> DB[(MariaDB)]
+```
+
+The diagram illustrates component responsibilities and principal dependencies rather than a literal call graph. Fixtures manage test prerequisites and cleanup; API clients issue runner-side requests independently of the browser. See [BrowserStack Cloud Execution](#browserstack-cloud-execution) for the remote connectivity architecture.
+
+## Project Objectives
 
 - Develop a maintainable and extensible test automation framework.
 - Implement meaningful standalone UI, REST API and combined UI/API test coverage.
@@ -886,7 +985,25 @@ The following results were observed during integration using temporary feature-b
 | GitHub Actions run ID | `47689477523` | `47694759487` |
 | HTML report artifact | Published | Intentionally withheld |
 
-These are observed execution timings, not performance benchmarks. Manual dispatch itself remains to be validated after merging.
+These are observed execution timings, not performance benchmarks.
+
+**Post-merge manual dispatch validation (10 December 2026):**
+
+| Metric | Customer profile persistence |
+| --- | --- |
+| Branch | `main` |
+| Remote browser | Chrome on Windows 11 |
+| GitHub Actions result | Passed |
+| BrowserStack quality gate | Passed |
+| Tests passed | 1/1 |
+| Overall CI job duration | 5m 35s |
+| BrowserStack test step duration | 32s |
+| Playwright execution | 15.0s |
+| Individual test duration | 6.2s |
+| GitHub Actions run | [48540204466](https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/48540204466) |
+| HTML report artifact | Intentionally withheld |
+
+The same customer profile persistence scenario also passed when initiated from a local MacBook against the locally hosted Docker environment using BrowserStack Chrome on Windows 11. This validates both execution paths for the selected scenario without implying full cloud regression coverage.
 
 ### Reporting and Resource Management
 
@@ -1418,10 +1535,10 @@ The framework is under active development.
 - [x] Selected remote UI and combined UI/API execution on Chrome, Edge and Firefox
 - [x] Dedicated BrowserStack GitHub Actions workflow and CI execution validation
 - [x] Controlled cloud report publication and infrastructure cleanup
+- [x] Post-merge manual BrowserStack workflow dispatch validation
 
 ### Planned
 
-- [ ] Validate manual BrowserStack workflow dispatch after merge
 - [ ] Investigate outstanding remote QUERY and WebKit compatibility findings with BrowserStack Support
 
 - [ ] Payment API test coverage
