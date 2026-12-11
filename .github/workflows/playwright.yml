@@ -63,6 +63,30 @@ jobs:
           docker compose exec -T laravel-api php artisan migrate --force
           docker compose exec -T laravel-api php artisan db:seed --force
 
+      - name: Configure Playwright database connection
+        working-directory: toolshop
+        run: |
+          DB_NAME=$(docker compose exec -T mariadb printenv MYSQL_DATABASE)
+          DB_USER=$(docker compose exec -T mariadb printenv MYSQL_USER)
+          DB_PASSWORD=$(docker compose exec -T mariadb printenv MYSQL_PASSWORD)
+
+          if [[ -z "$DB_NAME" || -z "$DB_USER" || -z "$DB_PASSWORD" ]]; then
+            echo "::error::MariaDB connection configuration is incomplete"
+            exit 1
+          fi
+
+          echo "::add-mask::$DB_PASSWORD"
+
+          {
+            echo "DB_HOST=127.0.0.1"
+            echo "DB_PORT=3306"
+            echo "DB_NAME=$DB_NAME"
+            echo "DB_USER=$DB_USER"
+            echo "DB_PASSWORD=$DB_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+          echo "Playwright database connection configured"
+
       - name: Start Toolshop frontend and web server
         working-directory: toolshop
         run: |
@@ -111,6 +135,35 @@ jobs:
 
       - name: TypeScript type-check
         run: npx tsc --noEmit
+
+      - name: Verify Playwright database connectivity
+        run: |
+          node <<'NODE'
+          const mariadb = require('mariadb');
+
+          async function verifyConnection() {
+            const connection = await mariadb.createConnection({
+              host: process.env.DB_HOST,
+              port: Number(process.env.DB_PORT),
+              database: process.env.DB_NAME,
+              user: process.env.DB_USER,
+              password: process.env.DB_PASSWORD,
+              connectTimeout: 5000,
+            });
+
+            try {
+              await connection.query('SELECT 1');
+              console.log('Authenticated MariaDB connectivity verified');
+            } finally {
+              await connection.end();
+            }
+          }
+
+          verifyConnection().catch((error) => {
+            console.error(`Database connectivity check failed: ${error.code || 'UNKNOWN_ERROR'}`);
+            process.exitCode = 1;
+          });
+          NODE
 
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium firefox webkit

@@ -11,6 +11,7 @@
     "playwright.config.ts",
     "playwright.browserstack.config.ts",
     "api/**/*.ts",
+    "database/**/*.ts",
     "fixtures/**/*.ts",
     "helpers/**/*.ts",
     "pages/**/*.ts",

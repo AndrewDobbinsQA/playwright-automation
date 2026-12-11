@@ -51,6 +51,12 @@ export default defineConfig({
       testMatch: '**/api/**/*.spec.ts',
     },
 
+    // Standalone database testing
+    {
+      name: 'database',
+      testMatch: '**/database/**/*.spec.ts',
+    },
+
     // Combined UI and API testing
     {
       name: 'combined-chromium',

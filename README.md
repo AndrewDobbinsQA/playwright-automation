@@ -7,6 +7,7 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat&logo=nodedotjs&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat&logo=docker&logoColor=white)
+![MariaDB](https://img.shields.io/badge/MariaDB-003545?style=flat&logo=mariadb&logoColor=white)
 ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?style=flat&logo=githubactions&logoColor=white)
 ![BrowserStack](https://raw.githubusercontent.com/AndrewDobbinsQA/AndrewDobbinsQA/main/assets/badges/browserstack.svg)
 
@@ -38,7 +39,7 @@
 
 ## Overview
 
-An independently developed test automation framework using Playwright and TypeScript, targeting the Practice Software Testing Toolshop application through standalone browser-based UI testing, REST API testing and combined UI/API scenarios.
+An independently developed test automation framework using Playwright and TypeScript, targeting the Practice Software Testing Toolshop application through standalone browser-based UI testing, REST API testing, combined UI/API scenarios and direct MariaDB database validation.
 
 The project builds upon commercial test automation experience and demonstrates a practical approach to designing, developing and maintaining reliable, scalable and maintainable automated test suites.
 
@@ -52,22 +53,27 @@ Selected UI and combined UI/API scenarios also support remote execution through 
 
 | Metric | Coverage |
 | --- | ---: |
-| Distinct automated test scenarios | 98 |
+| Distinct automated test scenarios | 103 |
 | Standalone UI scenarios | 10 |
 | REST API scenarios | 84 |
 | Combined UI/API scenarios | 4 |
-| Configured standard regression executions | 126 |
+| Database validation scenarios | 5 |
+| Configured standard regression executions | 131 |
+| Standard Playwright projects | 8 |
 | Supported browser engines | 3 |
 | Validated cloud browsers | 3 |
 
-The latest reviewed standard CI regression completed with **118 conventional passes, 8 documented expected failures and zero unexpected failures**.
+The latest reviewed standard CI regression, prior to the introduction of database validation, completed with **118 conventional passes, 8 documented expected failures and zero unexpected failures**.
+
+The five database validation scenarios have been executed locally. Integration into the standard CI workflow has been implemented, with CI execution validation pending.
 
 Selected BrowserStack scenarios have been validated across Chrome, Edge and Firefox on Windows 11, with successful cloud execution from both a local workstation and GitHub Actions. These executions are additional to the standard regression totals.
 
 ### Key Engineering Capabilities
 
-- **Framework architecture:** Reusable page objects, typed REST API clients, response models and assertion helpers.
+- **Framework architecture:** Reusable page objects, typed REST API clients, response models, assertion helpers and a dedicated database access layer.
 - **Combined UI/API automation:** Independent API verification of application state following UI-driven changes.
+- **Database validation:** Direct, read-only MariaDB catalogue integrity checks using typed query results, parameterised query support and worker-scoped connection pooling.
 - **Test isolation:** Composable fixtures supporting automated customer provisioning, authentication and cleanup.
 - **Test reliability:** Condition-based synchronisation, runtime response validation and trace-driven failure investigation.
 - **Reproducible environments:** Docker-based application provisioning using a pinned Toolshop revision.
@@ -86,6 +92,9 @@ The following examples provide a guided introduction to the framework's technica
 | [Authentication fixtures](fixtures/auth.fixture.ts) | Fixture composition, isolated test data and automated cleanup |
 | [Page objects](pages/) | Encapsulation of reusable browser interactions |
 | [REST API clients](api/clients/) | Reusable HTTP request abstraction and explicit token handling |
+| [Database client](database/clients/DatabaseClient.ts) | Reusable database access, typed query results and parameterised query support |
+| [Database fixture](fixtures/database.fixture.ts) | Worker-scoped connection pooling and automated resource cleanup |
+| [Database catalogue integrity tests](tests/database/products/catalogue-integrity.spec.ts) | Direct SQL-based data integrity validation |
 | [Typed models](api/types/) | TypeScript request and response structures |
 | [Runtime assertions](api/assertions/) | Reusable response and behavioural validation |
 | [Account lockout tests](tests/api/auth/account-lockout.spec.ts) | Stateful authentication and account state verification |
@@ -113,14 +122,20 @@ flowchart TD
     Browser --> Backend[Laravel REST API]
     Clients --> Backend
     Backend --> DB[(MariaDB)]
+    DBTests[Database specifications] --> DBFixture[Worker-scoped database fixture]
+    DBFixture --> DBClient[Database client and pool]
+    DBClient -.-> DBConfig[Database configuration]
+    DBTests -.-> DBTypes[Typed query results]
+    DBClient --> DB
 ```
 
-The diagram illustrates component responsibilities and principal dependencies rather than a literal call graph. Fixtures manage test prerequisites and cleanup; API clients issue runner-side requests independently of the browser. See [BrowserStack Cloud Execution](#browserstack-cloud-execution) for the remote connectivity architecture.
+The diagram illustrates component responsibilities and principal dependencies rather than a literal call graph. Fixtures manage test prerequisites and cleanup; API clients issue runner-side requests independently of the browser. Database specifications query MariaDB directly through a runner-side connection pool, independently of the browser and REST API. See [BrowserStack Cloud Execution](#browserstack-cloud-execution) for the remote connectivity architecture.
 
 ## Project Objectives
 
 - Develop a maintainable and extensible test automation framework.
-- Implement meaningful standalone UI, REST API and combined UI/API test coverage.
+- Implement meaningful standalone UI, REST API, combined UI/API and database test coverage.
+- Validate application data integrity through direct, read-only database queries.
 - Validate application functionality across multiple browser engines.
 - Support independent test execution through isolated test data and automated resource management.
 - Establish a reproducible Docker-based test environment.
@@ -155,6 +170,8 @@ The test environment uses a pinned revision of the Sprint 5 application to provi
 | dotenv | Environment variable configuration |
 | Docker | Containerised application environment |
 | Docker Compose | Application service orchestration |
+| MariaDB | Relational database and direct application data integrity validation |
+| MariaDB Connector/Node.js (`mariadb`) | Database connectivity, connection pooling and parameterised SQL execution |
 | GitHub Actions | Continuous integration and manually initiated cloud execution |
 | BrowserStack Automate | Remote browser execution and session diagnostics |
 | BrowserStack Local | Connectivity between remote browsers and privately hosted test environments |
@@ -223,7 +240,25 @@ Combined scenarios reuse the existing page objects, API clients, typed response 
 - API-derived baseline values synchronise profile form interactions with completion of asynchronous application data loading.
 - Temporary customer accounts are removed through fixture teardown.
 
-The standalone UI, REST API and combined suites remain independently executable.
+The standalone UI, REST API, combined and database suites remain independently executable.
+
+### Database Testing Architecture
+
+The browser-independent `database` project validates persisted catalogue data directly in MariaDB without relying on frontend or API responses.
+
+| Component | Responsibility |
+| --- | --- |
+| `database/config/database.config.ts` | Resolves connection settings from environment variables and validates required credentials and port |
+| `database/clients/DatabaseClient.ts` | Encapsulates a MariaDB connection pool, generic query execution and pool shutdown |
+| `database/types/product.types.ts` | Models catalogue query results using TypeScript interfaces |
+| `fixtures/database.fixture.ts` | Provides a worker-scoped database client and closes its pool during teardown |
+| `tests/database/products/catalogue-integrity.spec.ts` | Executes independent catalogue integrity checks |
+
+The database fixture is initialised only when consumed. Each worker has its own pool with a connection limit of two; teardown attempts to close the pool even when a test fails. Configuration is resolved when the client is created, so unrelated projects do not require database credentials.
+
+The client supports parameterised queries to keep values separate from SQL statements. Generic result types provide compile-time assistance rather than runtime schema validation. MariaDB count results are represented as `bigint`.
+
+The initial suite uses read-only `SELECT` queries against seeded catalogue data and does not depend on fixed product identifiers or a hardcoded catalogue count. The client itself does not enforce read-only SQL or least-privilege access. Database writes and combined UI/API/database scenarios remain outside the current scope.
 
 ### Custom Fixtures and Test Data Management
 
@@ -241,6 +276,7 @@ Fixtures are resolved through Playwright's dependency injection mechanism and ar
 | `adminCredentials` | Supplies seeded administrator credentials from environment variables |
 | `temporaryCustomer` | Provisions an isolated customer account and manages its cleanup |
 | `authenticatedCustomer` | Extends temporary customer provisioning with validated authentication setup |
+| `databaseClient` | Provides a worker-scoped MariaDB connection pool and manages its shutdown |
 
 #### Temporary Customer Lifecycle
 
@@ -326,9 +362,17 @@ playwright-automation/
 │   │   └── user.types.ts
 │   └── utils/
 │       └── jwt.utils.ts
+├── database/
+│   ├── clients/
+│   │   └── DatabaseClient.ts
+│   ├── config/
+│   │   └── database.config.ts
+│   └── types/
+│       └── product.types.ts
 ├── fixtures/
 │   ├── api.fixture.ts
-│   └── auth.fixture.ts
+│   ├── auth.fixture.ts
+│   └── database.fixture.ts
 ├── helpers/
 │   └── assertions.ts
 ├── pages/
@@ -361,6 +405,9 @@ playwright-automation/
 │   │   │   └── profile.spec.ts
 │   │   └── products/
 │   │       └── details.spec.ts
+│   ├── database/
+│   │   └── products/
+│   │       └── catalogue-integrity.spec.ts
 │   └── ui/
 │       ├── auth.spec.ts
 │       ├── homepage.spec.ts
@@ -377,7 +424,7 @@ playwright-automation/
 └── README.md
 ```
 
-UI, API and combined specifications are discovered independently by their respective Playwright projects.
+UI, API, combined and database specifications are discovered independently by their respective Playwright projects.
 
 ### Design Principles
 
@@ -437,7 +484,7 @@ On supported Linux environments, browser system dependencies can also be install
 npx playwright install --with-deps chromium firefox webkit
 ```
 
-Browser installation is not required when executing only the browser-independent API project.
+Browser installation is not required when executing only the browser-independent API or database projects.
 
 ## Environment Configuration
 
@@ -457,6 +504,11 @@ Configure the following environment variables:
 | `TEST_USER_PASSWORD` | Password of the test customer. |
 | `TEST_ADMIN_EMAIL` | Email address of a valid test administrator. |
 | `TEST_ADMIN_PASSWORD` | Password of the test administrator. |
+| `DB_HOST` | Database host; defaults to `127.0.0.1`. |
+| `DB_PORT` | Database TCP port; defaults to `3306`. |
+| `DB_NAME` | Database name; defaults to `toolshop`. |
+| `DB_USER` | Database username; required for database tests. |
+| `DB_PASSWORD` | Database password; required for database tests. |
 | `BROWSERSTACK_USERNAME` | BrowserStack account username; required for cloud execution only. |
 | `BROWSERSTACK_ACCESS_KEY` | BrowserStack access key; required for cloud execution only. |
 
@@ -475,6 +527,13 @@ TEST_USER_PASSWORD=your-test-password
 TEST_ADMIN_EMAIL=your-admin-email@example.com
 TEST_ADMIN_PASSWORD=your-admin-password
 
+# Database connection
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_NAME=toolshop
+DB_USER=your-database-username
+DB_PASSWORD=your-database-password
+
 # BrowserStack credentials (cloud execution only)
 BROWSERSTACK_USERNAME=your_browserstack_username
 BROWSERSTACK_ACCESS_KEY=your_browserstack_access_key
@@ -492,15 +551,20 @@ The supplied credentials must correspond to valid accounts in the target applica
 
 Administrator credentials are required for administrator profile validation, account lockout counter verification and temporary customer provisioning and cleanup workflows.
 
+### Database Credentials
+
+For local execution, configure the database username and password to match the MariaDB service in the pinned Toolshop Docker Compose configuration. Use the application database account rather than the root account. The database port must be accessible from the automation runner. The initial database suite requires a migrated and seeded database but does not require the frontend or REST API to be running during execution.
+
 ### Execution Requirements
 
-| Test coverage | Customer credentials | Administrator credentials |
-| --- | --- | --- |
-| Complete test suite | Required | Required |
-| Complete UI suite | Required | Not required |
-| Product catalogue API suite | Not required | Not required |
-| Authentication API suite | Required | Required |
-| Combined UI/API suite | Not required | Required |
+| Test coverage | Customer credentials | Administrator credentials | Database credentials |
+| --- | --- | --- | --- |
+| Complete test suite | Required | Required | Required |
+| Complete UI suite | Required | Not required | Not required |
+| Product catalogue API suite | Not required | Not required | Not required |
+| Authentication API suite | Required | Required | Not required |
+| Combined UI/API suite | Not required | Required | Not required |
+| Database suite | Not required | Not required | Required |
 
 Authentication fixtures validate required environment variables when consumed and provide explicit error messages when configuration is missing.
 
@@ -508,7 +572,7 @@ Individual scenarios may require fewer credentials than the complete suite.
 
 ### Credential Management
 
-Local environment files are excluded from version control. CI credentials are supplied through GitHub Actions secrets.
+Local environment files are excluded from version control. CI test account credentials are supplied through GitHub Actions secrets. Database connection credentials are obtained from the provisioned MariaDB container, with the password masked before export to the workflow environment.
 
 Credentials should not be hardcoded in test specifications or committed to the repository.
 
@@ -632,6 +696,7 @@ Verify that the frontend and API are accessible:
 | Toolshop frontend | http://localhost:4200 |
 | Toolshop API | http://localhost:8091 |
 | API documentation | http://localhost:8091/api/documentation |
+| MariaDB (TCP) | `127.0.0.1:3306` |
 
 Application readiness can also be checked from the command line:
 
@@ -730,7 +795,7 @@ All commands in this section should be executed from the automation repository.
 npx playwright test
 ```
 
-The complete suite includes three standalone UI browser projects, three combined UI/API browser projects and the dedicated API project.
+The complete suite includes three standalone UI browser projects, three combined UI/API browser projects and the dedicated API and database projects.
 
 ### Execute UI Tests Only
 
@@ -745,6 +810,14 @@ npx playwright test --project=api
 ```
 
 API tests do not require browser installation. The target API must be running, and customer and administrator credentials must be configured when executing the complete API suite.
+
+### Execute Database Tests Only
+
+```bash
+npx playwright test --project=database
+```
+
+Database tests require a reachable, migrated and seeded MariaDB instance and configured database credentials. Browser installation and test account credentials are not required.
 
 ### Execute Combined UI and API Tests Only
 
@@ -793,11 +866,12 @@ npx playwright test \
   --project=chromium \
   --project=webkit \
   --project=api \
+  --project=database \
   --project=combined-chromium \
   --project=combined-webkit
 ```
 
-This command executes the Chromium and WebKit standalone UI and combined projects alongside the complete API project. It is useful when local Firefox compatibility prevents execution of the complete configured suite.
+This command executes the Chromium and WebKit standalone UI and combined projects alongside the complete API and database projects. It is useful when local Firefox compatibility prevents execution of the complete configured suite.
 
 ### Execute a Specific Test File
 
@@ -821,6 +895,12 @@ To execute a specific combined spec file:
 
 ```bash
 npx playwright test tests/combined/customer/profile.spec.ts --project=combined-chromium
+```
+
+To execute the catalogue integrity database spec:
+
+```bash
+npx playwright test tests/database/products/catalogue-integrity.spec.ts --project=database
 ```
 
 ### Execute Tests in Headed Mode
@@ -847,7 +927,7 @@ npx playwright test --debug
 npx tsc --noEmit
 ```
 
-TypeScript compilation includes the Playwright configuration, API clients, response models, assertion helpers, utilities, fixtures, page objects and test specifications.
+TypeScript compilation includes the Playwright configuration, API clients, response models, assertion helpers, utilities, database configuration, clients and types, fixtures, page objects and test specifications.
 
 ### VS Code Development Tasks
 
@@ -876,7 +956,7 @@ Each implemented UI and combined scenario is configured to execute against all t
 
 Local browser compatibility may vary depending on the host operating system and Playwright version. Individual browser projects can be executed independently when required.
 
-The GitHub Actions workflow executes the complete configured suite. API-only scenarios are executed once per suite rather than once per browser.
+The GitHub Actions workflow executes the complete configured suite. API and database scenarios are executed once per suite rather than once per browser.
 
 ## BrowserStack Cloud Execution
 
@@ -898,7 +978,7 @@ flowchart LR
 
 The Toolshop application runs in Docker on the execution host. BrowserStack Local enables the remote browser to access the frontend and its API without requiring a publicly deployed application.
 
-Standalone REST API tests remain runner-side. Combined tests reuse the existing API fixtures to provision test data, retrieve baseline state, execute browser interactions remotely, independently verify persisted changes through the REST API and remove temporary customer accounts. Runner-side API requests do not need to traverse the BrowserStack Local tunnel.
+Standalone REST API and database tests remain runner-side and are excluded from the dedicated BrowserStack test discovery configuration. Combined tests reuse the existing API fixtures to provision test data, retrieve baseline state, execute browser interactions remotely, independently verify persisted changes through the REST API and remove temporary customer accounts. Runner-side API requests do not need to traverse the BrowserStack Local tunnel.
 
 ### Remote Browser Matrix
 
@@ -1172,6 +1252,19 @@ Inspection of the Angular profile component identified asynchronous profile retr
 
 Condition-based assertions against the original API-derived profile values establish form readiness before editing, rather than relying on fixed delays. Following this change, ten consecutive Chromium executions of the profile persistence scenario passed with one worker and tracing disabled.
 
+### Database – Product Catalogue Integrity
+
+| Scenario | Validation |
+| --- | --- |
+| Product catalogue contains products | Product count is greater than zero. |
+| Product names are valid | No empty or space-only names, or names exceeding 120 characters. |
+| Product descriptions respect maximum length | No descriptions exceeding 1,250 characters; null descriptions are permitted. |
+| Product boolean flags contain valid values | Rental and location offer flags contain only 0 or 1. |
+| Products have an assigned image | No products have a null image identifier. |
+| **Total** | **5 scenarios** |
+
+The checks were informed by schema inspection, seeded data exploration and Laravel product validation rules. Image assignment and nonblank names are catalogue expectations informed by creation requirements, not universal guarantees across every update path. Existing foreign key constraints are not duplicated as standalone checks. The suite does not establish comprehensive database integrity or validate database writes.
+
 ### Coverage Summary
 
 | Metric | Current Coverage |
@@ -1181,18 +1274,20 @@ Condition-based assertions against the original API-derived profile values estab
 | Authentication API scenarios | 31 |
 | Total API test scenarios | 84 |
 | Combined UI/API scenarios | 4 |
-| Total distinct test scenarios | 98 |
+| Database validation scenarios | 5 |
+| Total distinct test scenarios | 103 |
 | Browser engines | 3 |
 | UI test executions | 30 |
 | API test executions | 84 |
 | Combined UI/API test executions | 12 |
-| Total configured test executions | 126 |
+| Database test executions | 5 |
+| Total configured test executions | 131 |
 
 The configured execution count excludes retries. Five API scenarios and one combined scenario represent documented expected failures. The combined expected failure executes once per browser, giving eight expected failures across the complete configured suite.
 
 ### Latest Local Regression
 
-The Chromium, WebKit, API and combined regression suite completed with 112 reported passes in 13.8 seconds using five workers, with no reported unexpected failures.
+The latest Chromium, WebKit, API and combined regression run completed with 112 reported passes in 32.0 seconds using one worker, with no reported unexpected failures. The five database scenarios were validated separately; they were not included in this regression run.
 
 | Coverage | Test Executions |
 | --- | ---: |
@@ -1204,11 +1299,11 @@ The Chromium, WebKit, API and combined regression suite completed with 112 repor
 | WebKit combined UI/API | 4 |
 | **Total** | **112** |
 
-The results comprise 105 conventional passes and seven documented expected failures associated with #12, #19 and #24. Defect traceability was verified in the HTML report. Temporary customer cleanup following the combined expected failure was also verified in Chromium and WebKit.
+The results comprise 105 conventional passes and seven documented expected failures associated with #12, #19 and #24. The expected failure locations correspond to the conditional annotations for these known defects. Earlier regression report reviews also verified defect traceability and temporary customer cleanup following the combined expected failure in Chromium and WebKit.
 
 ### Latest CI Regression
 
-The complete configured regression suite has been successfully validated in GitHub Actions, with 126 test executions completed in 1.5 minutes using a single worker.
+Prior to database integration, the complete configured regression suite was successfully validated in GitHub Actions, with 126 test executions completed in 1.5 minutes using a single worker. Validation of the updated 131-execution CI suite is pending.
 
 The overall CI job completed in 7 minutes and 34 seconds, including application provisioning, dependency installation, TypeScript validation, browser installation, test execution and report upload.
 
@@ -1262,13 +1357,15 @@ The complete workflow configuration is available in [playwright.yml](.github/wor
 6. Configure and validate Laravel directory permissions.
 7. Wait for database readiness.
 8. Execute database migrations and seed test data.
-9. Start the phpMyAdmin, frontend and web server containers.
-10. Validate frontend and API readiness.
-11. Configure Node.js and install automation dependencies.
-12. Perform TypeScript type checking.
-13. Install Playwright browsers and system dependencies.
-14. Execute the standalone UI, API and combined test projects.
-15. Upload the Playwright HTML report.
+9. Obtain database connection settings from the MariaDB container, mask the password and export settings through `GITHUB_ENV`.
+10. Start the phpMyAdmin, frontend and web server containers.
+11. Validate frontend and API readiness.
+12. Configure Node.js and install automation dependencies.
+13. Perform TypeScript type checking.
+14. Verify authenticated MariaDB connectivity from the runner using `SELECT 1`.
+15. Install Playwright browsers and system dependencies.
+16. Execute the standalone UI, API, combined and database test projects.
+17. Upload the Playwright HTML report.
 
 ### CI Configuration
 
@@ -1278,6 +1375,7 @@ The complete workflow configuration is available in [playwright.yml](.github/wor
 | Node.js version | 24 |
 | Browser engines | Chromium, Firefox and WebKit |
 | API project | `api` (browser-independent) |
+| Database project | `database` (browser-independent) |
 | Test workers | 1 |
 | Failed test retries | 2 |
 | Job timeout | 60 minutes |
@@ -1289,7 +1387,7 @@ The Toolshop application is provisioned from a pinned upstream revision for each
 
 The database is migrated and seeded before the automated tests are executed, providing a consistent initial application state.
 
-The workflow includes readiness checks for both the frontend and REST API, ensuring the application is available before test execution begins.
+The workflow includes readiness checks for the frontend and REST API. The updated workflow also verifies authenticated runner-side database connectivity before test execution, using the same connection settings as the database suite. CI validation of this addition is pending.
 
 If application provisioning fails, diagnostic information is collected to support investigation.
 
@@ -1309,6 +1407,8 @@ The workflow uses the following repository secrets to supply authentication cred
 | `TEST_ADMIN_PASSWORD` | Password of the test administrator |
 
 These secrets are passed to the test execution environment without exposing credentials in the workflow configuration.
+
+Database credentials do not require additional repository secrets for the pinned Toolshop environment: the standard workflow obtains `MYSQL_DATABASE`, `MYSQL_USER` and `MYSQL_PASSWORD` from the running MariaDB container. The BrowserStack workflow does not require these additional settings.
 
 Anyone configuring CI in their own copy of the repository should create the corresponding secrets under **Settings → Secrets and variables → Actions**.
 
@@ -1470,6 +1570,8 @@ Findings are tracked separately from framework implementation, with documented e
 
 Regression coverage for #12 asserts the documented contract. Regression coverage for #19 asserts appropriate client error responses and distinguishes between the observed exception signatures. Regression coverage for #24 verifies preservation of existing customer data following a UI profile update.
 
+Database exploration included schema and constraint inspection, catalogue relationships, seeded data and Laravel validation rules. Potential rules not established by the available evidence were excluded from the initial automated checks.
+
 Further regression scenarios for other findings are deferred until intended behaviour is established, avoiding assertions that encode unsupported assumptions.
 
 Documentation tasks distinguish observed response differences from confirmed formal schema violations.
@@ -1537,13 +1639,18 @@ The framework is under active development.
 - [x] Controlled cloud report publication and infrastructure cleanup
 - [x] Post-merge manual BrowserStack workflow dispatch validation
 
+- [x] Dedicated MariaDB database project and environment configuration
+- [x] Reusable typed database client and worker-scoped connection pool fixture
+- [x] Read-only product catalogue integrity validation
+- [x] Local database execution and standard CI workflow integration (CI execution validation pending)
+
 ### Planned
 
 The following development opportunities reflect the current direction of the framework. Priorities are reviewed regularly and may evolve as new requirements, technical findings and learning opportunities emerge.
 
 #### Framework Development
 
-- [ ] Database validation using MariaDB
+- [ ] Validate updated database-enabled regression in GitHub Actions
 - [ ] Combined UI, API and database testing
 - [ ] CI quality gates
 - [ ] Accessibility testing
