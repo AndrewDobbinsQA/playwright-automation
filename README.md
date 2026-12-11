@@ -63,9 +63,9 @@ Selected UI and combined UI/API scenarios also support remote execution through 
 | Supported browser engines | 3 |
 | Validated cloud browsers | 3 |
 
-The latest reviewed standard CI regression, prior to the introduction of database validation, completed with **118 conventional passes, 8 documented expected failures and zero unexpected failures**.
+The latest reviewed standard CI regression completed with **123 conventional passes, 8 documented expected failures and zero unexpected failures** across 131 test executions.
 
-The five database validation scenarios have been executed locally. Integration into the standard CI workflow has been implemented, with CI execution validation pending.
+All five database validation scenarios have been successfully executed both locally and within the standard CI workflow, confirming integration of standalone database testing alongside the existing UI, API and combined testing layers.
 
 Selected BrowserStack scenarios have been validated across Chrome, Edge and Firefox on Windows 11, with successful cloud execution from both a local workstation and GitHub Actions. These executions are additional to the standard regression totals.
 
@@ -1303,9 +1303,13 @@ The results comprise 105 conventional passes and seven documented expected failu
 
 ### Latest CI Regression
 
-Prior to database integration, the complete configured regression suite was successfully validated in GitHub Actions, with 126 test executions completed in 1.5 minutes using a single worker. Validation of the updated 131-execution CI suite is pending.
+The complete configured regression suite was successfully validated in GitHub Actions on 11 December 2026, with 131 test executions across eight Playwright projects completed in 1.1 minutes using a single worker.
 
-The overall CI job completed in 7 minutes and 34 seconds, including application provisioning, dependency installation, TypeScript validation, browser installation, test execution and report upload.
+The overall CI job completed in 6 minutes and 8 seconds, including application provisioning, dependency installation, TypeScript validation, authenticated database connectivity verification, browser installation, test execution and report upload.
+
+The total workflow duration was 6 minutes and 11 seconds.
+
+[View GitHub Actions regression run](https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/48898242437).
 
 | Coverage | Test Executions |
 | --- | ---: |
@@ -1317,25 +1321,28 @@ The overall CI job completed in 7 minutes and 34 seconds, including application 
 | Chromium combined UI/API | 4 |
 | Firefox combined UI/API | 4 |
 | WebKit combined UI/API | 4 |
-| **Total** | **126** |
+| Database | 5 |
+| **Total** | **131** |
 
 The results comprise:
 
-- 118 conventional passes.
+- 123 conventional passes.
 - 8 documented expected failures associated with #12, #19 and #24.
 - 0 unexpected failures.
 - 0 flaky tests.
 - 0 skipped tests.
 
+All five standalone database integrity tests passed, confirming successful integration of the MariaDB testing layer within the containerised CI environment.
+
+Database connection settings were retrieved from the MariaDB container and authenticated connectivity was verified before test execution.
+
 All four combined UI and API scenarios achieved their expected outcomes across Chromium, Firefox and WebKit.
 
-The generated Playwright HTML report was reviewed to verify expected failure outcomes, defect traceability and successful temporary customer cleanup.
+The generated Playwright HTML report was reviewed to verify expected failure outcomes and continued reproduction of the documented defects.
 
-The customer profile preservation scenarios confirmed that intended profile changes were successfully persisted and all other customer attributes covered by the preservation assertions remained unchanged, with the exception of the known house number data loss defect (#24).
+The customer profile preservation scenarios continue to track the known house number data loss defect (#24) across all three browser engines.
 
-The defect was reproduced consistently across all three browser engines, with successful temporary customer cleanup verified following each expected failure.
-
-The successful cross-browser regression also provides further validation of the condition-based profile form synchronisation introduced during combined test development.
+The successful regression demonstrates that standalone database validation has been integrated without introducing unexpected failures across the existing UI, API and combined testing layers.
 
 ## Continuous Integration
 
@@ -1387,7 +1394,7 @@ The Toolshop application is provisioned from a pinned upstream revision for each
 
 The database is migrated and seeded before the automated tests are executed, providing a consistent initial application state.
 
-The workflow includes readiness checks for the frontend and REST API. The updated workflow also verifies authenticated runner-side database connectivity before test execution, using the same connection settings as the database suite. CI validation of this addition is pending.
+The workflow includes readiness checks for the frontend and REST API. It also verifies authenticated runner-side database connectivity before test execution, using the same connection settings as the database suite. This connectivity check and all five database validation scenarios have been successfully verified in GitHub Actions.
 
 If application provisioning fails, diagnostic information is collected to support investigation.
 
@@ -1642,7 +1649,7 @@ The framework is under active development.
 - [x] Dedicated MariaDB database project and environment configuration
 - [x] Reusable typed database client and worker-scoped connection pool fixture
 - [x] Read-only product catalogue integrity validation
-- [x] Local database execution and standard CI workflow integration (CI execution validation pending)
+- [x] Local database execution and standard CI workflow integration
 
 ### Planned
 
