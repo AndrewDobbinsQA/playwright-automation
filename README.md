@@ -1539,18 +1539,41 @@ The framework is under active development.
 
 ### Planned
 
-- [ ] Investigate outstanding remote QUERY and WebKit compatibility findings with BrowserStack Support
+The following development opportunities reflect the current direction of the framework. Priorities are reviewed regularly and may evolve as new requirements, technical findings and learning opportunities emerge.
+
+#### Framework Development
+
+- [ ] Database validation using MariaDB
+- [ ] Combined UI, API and database testing
+- [ ] CI quality gates
+- [ ] Accessibility testing
+- [ ] Performance testing
+- [ ] Test management integration
+
+#### Engineering Standards and Collaboration
+
+- [ ] Contributor onboarding documentation
+- [ ] Automation coding standards and best practices
+- [ ] Pull request review guidelines
+- [ ] Responsible AI-assisted development guidelines
+- [ ] Architecture decision records
+
+#### Further Test Coverage
 
 - [ ] Payment API test coverage
-- [ ] Database validation using MariaDB
 - [ ] Shopping cart functionality tests
 - [ ] End-to-end checkout scenarios
 - [ ] Time-based One-Time Password (TOTP) authentication coverage
+- [ ] Behaviour-Driven Development (BDD) with Cucumber exploration
+
+#### Ongoing Investigations and Improvements
+
+- [ ] Investigate remote HTTP QUERY compatibility with BrowserStack Support
+- [ ] Investigate remote WebKit rendering failures with BrowserStack Support
 - [ ] Continued framework refinement and reusable components
 - [ ] Enhanced reporting and failure diagnostics
-- [ ] Accessibility and performance testing exploration
 
-The roadmap prioritises meaningful test coverage and maintainability over test volume.
+The roadmap prioritises meaningful test coverage, maintainability and sustainable engineering practices over test volume.
 
 ## Acknowledgements
 
