@@ -10,10 +10,13 @@
   "type": "commonjs",
   "devDependencies": {
     "@playwright/test": "^1.65.1",
-    "@types/node": "^26.6.6",
-    "browserstack-node-sdk": "1.81.3",
+    "@types/node": "^24.19.5",
+    "browserstack-node-sdk": "1.81.7",
     "dotenv": "^18.0.10",
     "mariadb": "^3.5.5",
     "typescript": "^7.0.2"
+  },
+  "allowScripts": {
+    "protobufjs": false
   }
 }
