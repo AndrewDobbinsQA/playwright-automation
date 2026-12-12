@@ -37,10 +37,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Checkout Toolshop
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: testsmith-io/practice-software-testing
           ref: ae7caecb811dd8952c09d997e69be7cb946ecd44
@@ -125,7 +125,7 @@ jobs:
           exit 1
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -220,7 +220,7 @@ jobs:
 
       - name: Upload BrowserStack Playwright report
         if: ${{ !cancelled() && (inputs.scenario || 'customer-profile-persistence') == 'homepage' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: browserstack-report-${{ inputs.browser || 'chrome' }}-${{ inputs.scenario || 'customer-profile-persistence' }}
           path: playwright-report-browserstack/

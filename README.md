@@ -463,7 +463,7 @@ UI, API, combined and database specifications are discovered independently by th
 
 - Git
 - Node.js 24 (matching the CI environment)
-- npm
+- npm 11 (with support for project-level installation script policies)
 - Docker and Docker Compose for local Toolshop provisioning
 
 Ensure Docker is running before attempting to provision the local application environment.
@@ -482,6 +482,8 @@ Install the project dependencies:
 ```bash
 npm ci
 ```
+
+Dependency versions are managed through the committed lockfile to ensure reproducible installation. Third-party installation scripts are reviewed before approval. The `protobufjs` post-install script is explicitly denied through the project-level `allowScripts` policy because it performs advisory version checks rather than required installation tasks.
 
 Install the supported Playwright browsers:
 
@@ -1011,7 +1013,7 @@ Results refer to the selected homepage and customer profile persistence scenario
 | [`playwright.browserstack.config.ts`](playwright.browserstack.config.ts) | UI and combined test discovery, shared browser settings, execution controls and separate report output |
 | [`.github/workflows/browserstack.yml`](.github/workflows/browserstack.yml) | Manually initiated CI execution, environment provisioning, secret injection and teardown |
 
-The integration was validated using BrowserStack Node SDK 1.81.3 and Playwright 1.65.1. Dependencies are installed through the existing lockfile using `npm ci`. The cloud configuration uses one worker, zero retries and one parallel session per platform. Explicit project and scenario selection limits consumption of Automate minutes.
+The integration uses BrowserStack Node SDK 1.81.7 and Playwright 1.65.1. Dependencies are installed through the committed lockfile using `npm ci`. The cloud configuration uses one worker, zero retries and one parallel session per platform. Explicit project and scenario selection limits consumption of Automate minutes.
 
 Configure `BROWSERSTACK_USERNAME` and `BROWSERSTACK_ACCESS_KEY` in the ignored local `.env` file or as repository secrets for CI. A BrowserStack account with available Automate execution capacity is required. Standard local and regression CI execution do not require BrowserStack credentials.
 
@@ -1135,7 +1137,8 @@ This is an observed environment-specific workaround, not a general installation 
 | Expected-failure reporting | In an observed known-defect scenario (#24), Playwright counted the expected failure as passed whilst BrowserStack marked the remote session failed. Expected-failure scenarios are not included in the manual workflow. |
 | Diagnostic availability | Network logs, console logs and video coverage have varied between sessions despite diagnostic options being enabled. |
 | Linux process verification | The command-line check avoids Linux process-name truncation, but coverage of the actual Local executable name has not been independently established. |
-| SDK and CI warnings | Non-blocking accessibility and SDK shutdown metadata warnings were observed; GitHub Actions also reported action runtime deprecation warnings. |
+| SDK warnings | Non-blocking accessibility and SDK shutdown metadata warnings have been observed. |
+| Upstream dependency warnings | `boolean@3.2.0` and `node-domexception@1.0.0` remain deprecated transitive dependencies of the BrowserStack SDK. Both have been reviewed and retained to preserve upstream compatibility. |
 
 The outstanding support investigations do not prevent execution of the validated homepage and customer profile persistence scenarios. The standard local and CI browser projects remain independent of the cloud configuration.
 
@@ -1391,6 +1394,7 @@ The complete workflow configuration is available in [playwright.yml](.github/wor
 | --- | --- |
 | Runner | Ubuntu |
 | Node.js version | 24 |
+| Node.js type definitions | 24.x (aligned with runtime) |
 | Browser engines | Chromium, Firefox and WebKit |
 | API project | `api` (browser-independent) |
 | Database project | `database` (browser-independent) |
