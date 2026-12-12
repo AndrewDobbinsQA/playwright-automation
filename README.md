@@ -11,6 +11,8 @@
 ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?style=flat&logo=githubactions&logoColor=white)
 ![BrowserStack](https://raw.githubusercontent.com/AndrewDobbinsQA/AndrewDobbinsQA/main/assets/badges/browserstack.svg)
 
+[![Technical Report](https://img.shields.io/badge/Technical_Report-View_PDF-00858A?style=flat&logo=adobeacrobatreader&logoColor=white)](docs/technical-report.pdf)
+
 ## Contents
 
 - [Overview](#overview)
@@ -46,6 +48,12 @@ The project builds upon commercial test automation experience and demonstrates a
 The framework is being developed incrementally, with an emphasis on test reliability, reusable components, test isolation, automated test data management, cross-browser coverage, reproducible test environments and continuous integration.
 
 Selected UI and combined UI/API scenarios also support remote execution through BrowserStack Automate and Local, from both a developer workstation and a dedicated GitHub Actions workflow.
+
+### Technical Engineering Report
+
+The [Technical Engineering Report (PDF)](docs/technical-report.pdf) provides a visual overview of the framework architecture, engineering decisions, BrowserStack cloud integration, database validation, technical investigations and continuous integration strategy.
+
+The report complements this README by documenting the engineering rationale, challenges encountered, solutions implemented and evidence of successful delivery.
 
 ## Project Highlights
 
@@ -84,10 +92,11 @@ Selected BrowserStack scenarios have been validated across Chrome, Edge and Fire
 
 ## Recommended Starting Points
 
-The following examples provide a guided introduction to the framework's technical implementation.
+The following resources provide a guided introduction to the framework's architecture, engineering decisions and technical implementation.
 
 | Implementation | Demonstrates |
 | --- | --- |
+| [Technical Engineering Report (PDF)](docs/technical-report.pdf) | Visual architecture, engineering decisions, technical investigations and validated delivery outcomes |
 | [Combined customer profile tests](tests/combined/customer/profile.spec.ts) | API-driven prerequisites, UI interactions and independent API verification |
 | [Authentication fixtures](fixtures/auth.fixture.ts) | Fixture composition, isolated test data and automated cleanup |
 | [Page objects](pages/) | Encapsulation of reusable browser interactions |
@@ -369,6 +378,8 @@ playwright-automation/
 │   │   └── database.config.ts
 │   └── types/
 │       └── product.types.ts
+├── docs/
+│   └── technical-report.pdf
 ├── fixtures/
 │   ├── api.fixture.ts
 │   ├── auth.fixture.ts
