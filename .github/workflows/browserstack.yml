@@ -21,6 +21,7 @@ on:
         options:
           - homepage
           - customer-profile-persistence
+          - customer-profile-integrity
 
 permissions:
   contents: read
@@ -88,7 +89,7 @@ jobs:
           docker compose exec -T laravel-api php artisan db:seed --force
 
       - name: Configure Playwright database connection
-        if: ${{ inputs.scenario == 'customer-profile-persistence' }}
+        if: ${{ inputs.scenario == 'customer-profile-persistence' || inputs.scenario == 'customer-profile-integrity' }}
         working-directory: toolshop
         run: |
           DB_NAME=$(docker compose exec -T mariadb printenv MYSQL_DATABASE)
@@ -161,8 +162,11 @@ jobs:
       - name: TypeScript type-check
         run: npx tsc --noEmit
 
+      - name: Run framework regression tests
+        run: npm run test:framework
+
       - name: Verify Playwright database connectivity
-        if: ${{ inputs.scenario == 'customer-profile-persistence' }}
+        if: ${{ inputs.scenario == 'customer-profile-persistence' || inputs.scenario == 'customer-profile-integrity' }}
         run: |
           node <<'NODE'
           const mariadb = require('mariadb');
@@ -233,6 +237,10 @@ jobs:
             customer-profile-persistence)
               TEST_FILE="tests/combined/customer/profile.spec.ts"
               TEST_TITLE="should persist customer profile changes made through the UI"
+              ;;
+            customer-profile-integrity)
+              TEST_FILE="tests/combined/customer/profile.spec.ts"
+              TEST_TITLE="should preserve unmodified customer attributes following a UI profile update"
               ;;
             *)
               echo "::error::Unsupported test scenario"

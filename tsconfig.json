@@ -10,11 +10,14 @@
   "include": [
     "playwright.config.ts",
     "playwright.browserstack.config.ts",
+    "playwright.framework.config.ts",
+    "playwright.framework-probe.config.ts",
     "api/**/*.ts",
     "database/**/*.ts",
     "fixtures/**/*.ts",
     "helpers/**/*.ts",
     "pages/**/*.ts",
+    "reporters/**/*.ts",
     "tests/**/*.ts"
   ]
 }

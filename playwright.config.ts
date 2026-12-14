@@ -12,7 +12,11 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
 
   // Reporting
-  reporter: 'html',
+  reporter: [
+    ['list'],
+    ['html'],
+    ['./reporters/expected-failure.reporter.ts'],
+  ],
 
   // Shared test configuration
   use: {

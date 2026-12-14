@@ -136,6 +136,9 @@ jobs:
       - name: TypeScript type-check
         run: npx tsc --noEmit
 
+      - name: Run framework regression tests
+        run: npm run test:framework
+
       - name: Verify Playwright database connectivity
         run: |
           node <<'NODE'

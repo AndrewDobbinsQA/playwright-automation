@@ -22,6 +22,7 @@ export default defineConfig({
       outputFolder: 'playwright-report-browserstack',
       open: 'never',
     }],
+    ['./reporters/expected-failure.reporter.ts'],
   ],
   outputDir: 'test-results-browserstack',
 
