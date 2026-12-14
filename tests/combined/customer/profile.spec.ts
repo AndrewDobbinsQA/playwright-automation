@@ -1,4 +1,5 @@
 import { test, expect } from '../../../fixtures/combined.fixture';
+import { expectKnownFailure } from '../../../helpers/expected-failure';
 import { expectJsonResponse } from '../../../api/assertions/api.assertions';
 import { expectTokenResponse } from '../../../api/assertions/auth.assertions';
 import { expectCustomerProfileStructure } from '../../../api/assertions/user.assertions';
@@ -435,16 +436,17 @@ test.describe('Combined customer profile', () => {
           'API and database house number consistency',
         ).toBe(updatedDatabaseProfile.house_number);
 
-        test.fail(
+        await expectKnownFailure(
           updatedDatabaseProfile.house_number === null &&
             updatedProfile.address.house_number === null,
-          `Known defect: ${KNOWN_DEFECT_URL}`,
+          KNOWN_DEFECT_URL,
+          () => {
+            expect(
+              updatedDatabaseProfile.house_number,
+              'Existing customer house number in the database',
+            ).toBe(originalDatabaseProfile.house_number);
+          },
         );
-
-        expect(
-          updatedDatabaseProfile.house_number,
-          'Existing customer house number in the database',
-        ).toBe(originalDatabaseProfile.house_number);
       },
     );
   });

@@ -1,6 +1,7 @@
 import { test, expect } from '../../../fixtures/api.fixture';
 import { expectJsonResponse } from '../../../api/assertions/api.assertions';
 import { expectBaseProductStructure } from '../../../api/assertions/product.assertions';
+import { expectKnownFailure } from '../../../helpers/expected-failure';
 import type {
   RelatedProduct,
   ApiErrorResponse,
@@ -125,12 +126,13 @@ test.describe('Related products API', () => {
           );
         }
 
-        test.fail(
+        await expectKnownFailure(
           response.status() === 500,
-          'Known defect: https://github.com/AndrewDobbinsQA/playwright-automation/issues/12',
+          'https://github.com/AndrewDobbinsQA/playwright-automation/issues/12',
+          () => {
+            expect(response.status(), 'HTTP status code').toBe(404);
+          },
         );
-
-        expectJsonResponse(response, 404);
 
         expect(body).toEqual({
           message: 'Requested item not found',

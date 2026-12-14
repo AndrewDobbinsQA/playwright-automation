@@ -1,5 +1,6 @@
 import { APIResponse } from '@playwright/test';
 import { test, expect } from '../../../fixtures/auth.fixture';
+import { expectKnownFailure } from '../../../helpers/expected-failure';
 import { expectJsonResponse } from '../../../api/assertions/api.assertions';
 import {
   expectJwtStructure,
@@ -41,15 +42,16 @@ async function expectRefreshRejection(
     expect(body).toMatchObject(knownDefectSignature);
   }
 
-  test.fail(
+  await expectKnownFailure(
     response.status() === 500,
-    `Known defect: ${KNOWN_DEFECT_URL}`,
+    KNOWN_DEFECT_URL,
+    () => {
+      expect(
+        expectedStatuses,
+        'Expected client error status',
+      ).toContain(response.status());
+    },
   );
-
-  expect(
-    expectedStatuses,
-    'Expected client error status',
-  ).toContain(response.status());
 
   expect(body.message).toEqual(expect.any(String));
   expect(body.message.trim()).not.toBe('');
