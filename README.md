@@ -73,7 +73,7 @@ The report reflects the earlier standalone database integration milestone and ha
 | Supported browser engines | 3 |
 | Validated cloud browsers | 3 |
 
-The latest reviewed standard CI regression completed with **123 conventional passes, 8 documented expected failures and zero unexpected failures** across 131 test executions.
+The latest safeguard-enabled standard CI regression completed with **123 conventional passes, 8 documented expected failures and zero unexpected failures** across 131 test executions, with no safeguard violations. All ten independent framework regression scenarios also passed.
 
 All five standalone database validation scenarios have been successfully executed both locally and within the standard CI workflow. Three existing combined scenarios now incorporate direct database validation, with their expected outcomes verified locally across Chromium and WebKit. The enhanced combined suite has also achieved its expected outcomes in standard CI across all three browser engines, and the database-enabled profile persistence scenario has passed on remote Chrome in CI.
 
@@ -1102,7 +1102,7 @@ Configure the existing test account secrets and the two BrowserStack secrets und
 
 The workflow provisions the pinned Toolshop revision on Ubuntu, migrates and seeds the database, checks application readiness, installs dependencies, performs TypeScript validation, runs the independent framework regression suite and executes the selected remote test. It uses a shared concurrency group to prevent simultaneous execution of this workflow and a 60-minute job timeout. The BrowserStack build identifier includes the GitHub Actions run ID for cross-platform traceability.
 
-For either customer profile selection, the workflow now obtains database connection settings from the MariaDB container, masks the password and verifies authenticated runner-side connectivity using `SELECT 1`. Both additional steps are conditional; the homepage scenario skips them. Database connectivity was verified in the earlier enhanced profile persistence CI run. The new integrity selection exercises defect #24; runtime validation of the safeguard-enabled SDK configuration remains pending.
+For either customer profile selection, the workflow now obtains database connection settings from the MariaDB container, masks the password and verifies authenticated runner-side connectivity using `SELECT 1`. Both additional steps are conditional; the homepage scenario skips them. Authenticated database connectivity has been verified for both profile selections in safeguard-enabled CI. The integrity selection exercises defect #24 and validates expected-failure handling through the SDK.
 
 The following historical results were observed during integration using temporary feature-branch push triggers, which have since been removed:
 
@@ -1137,6 +1137,18 @@ These are observed execution timings, not performance benchmarks.
 The same customer profile persistence scenario also passed when initiated from a local MacBook against the locally hosted Docker environment using BrowserStack Chrome on Windows 11. This validates both execution paths for the selected scenario without implying full cloud regression coverage.
 
 **Enhanced database scenario validation (14 December 2026):** Remote Chrome CI passed the database-enabled customer profile persistence scenario ([run 49342254006](https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/49342254006)) and the homepage scenario ([run 49344241399](https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/49344241399)). These runs predate the safeguard changes.
+
+**Expected-failure safeguard validation (14 December 2026):** All three selected scenarios achieved their intended workflow outcomes on remote Chrome on Windows 11 using feature commit `9b3a410`.
+
+| Scenario | Native Playwright outcome | BrowserStack session | Workflow | Evidence |
+| --- | --- | --- | --- | --- |
+| Homepage | Conventional pass | Passed | Passed | [49387859155](https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/49387859155) |
+| Customer profile persistence | Conventional pass | Passed | Passed | [49389760913](https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/49389760913) |
+| Customer profile integrity | Accepted expected failure (#24) | Failed | Passed | [49391506444](https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/49391506444) |
+
+All three runs passed the ten framework regression tests and completed process termination checks and Docker cleanup. Database connectivity was verified for both profile scenarios and skipped for the homepage.
+
+**Controlled negative-path validation:** A temporary branch at commit `f69a6b6` deliberately threw a fixture teardown error after the temporary customer deletion assertion returned HTTP 204. The integrity scenario recorded two errors; the safeguard reported one violation despite the native summary reporting `1 passed`. The SDK invocation returned exit code `1`, and GitHub Actions correctly failed the execution step whilst process termination and Docker cleanup succeeded. All ten framework regression tests passed before remote execution. See [run 49395035550](https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/49395035550). Both temporary branches were deleted without merging the deliberate error.
 
 ### Reporting and Resource Management
 
@@ -1174,7 +1186,7 @@ This is an observed environment-specific workaround, not a general installation 
 | --- | --- |
 | Remote catalogue and search requests using the HTTP `QUERY` method | Local browser and direct API requests succeeded, but captured remote server logs showed preflight requests without the corresponding actual `QUERY` requests. Support request submitted; root cause unconfirmed. Product search-dependent cloud scenarios are not included in the manual workflow. |
 | Remote WebKit on macOS Tahoe | Document navigation succeeded, but frontend resource connection failures left the Angular application root empty. Equivalent local WebKit diagnostics passed. Support request submitted; WebKit excluded from the active cloud matrix. |
-| Expected-failure reporting | In an observed known-defect scenario (#24), Playwright counted the expected failure as passed whilst BrowserStack marked the remote session failed. The new customer profile integrity selection enables investigation of this discrepancy with the safeguard reporter registered. SDK runtime validation and propagation of safeguard-induced exit failures remain pending. |
+| Expected-failure reporting | In an observed known-defect scenario (#24), Playwright counted the expected failure as passed whilst BrowserStack marked the remote session failed. Safeguard-enabled CI confirmed that an accepted expected failure can produce a successful workflow despite a failed remote session. A controlled additional teardown error verified that safeguard violations propagate through the SDK as exit code 1. The remote session classification remains unchanged. |
 | Diagnostic availability | Network logs, console logs and video coverage have varied between sessions despite diagnostic options being enabled. |
 | Linux process verification | The command-line check avoids Linux process-name truncation, but coverage of the actual Local executable name has not been independently established. |
 | SDK warnings | Non-blocking accessibility and SDK shutdown metadata warnings have been observed. |
@@ -1355,15 +1367,15 @@ On 14 December 2026, the Chromium, WebKit, API, database and combined regression
 | WebKit combined | 4 |
 | **Total** | **117** |
 
-The results comprise 110 conventional passes and seven documented expected failures associated with #12, #19 and #24, with zero reported unexpected failures or skipped tests. The safeguard reporter was active, reported no violations and the process exited with code 0. Separately, all ten framework regression scenarios passed in 6.4 seconds with exit code 0. Firefox remains excluded locally due to host compatibility; safeguard-enabled Firefox execution awaits CI validation.
+The results comprise 110 conventional passes and seven documented expected failures associated with #12, #19 and #24, with zero reported unexpected failures or skipped tests. The safeguard reporter was active, reported no violations and the process exited with code 0. Separately, all ten framework regression scenarios passed in 6.4 seconds with exit code 0. Firefox remains excluded locally due to host compatibility; safeguard-enabled Firefox execution has been validated in standard CI.
 
 ### Latest CI Regression
 
-The latest reviewed application regression was completed for the combined database enhancement on 14 December 2026, before the expected-failure safeguard changes. All 131 configured executions achieved their expected outcomes across eight projects in 1.2 minutes using one worker. The workflow completed in 7 minutes and 17 seconds.
+The latest reviewed application regression was completed for the expected-failure safeguard enhancement on 14 December 2026 at commit `9b3a410`. All 131 configured executions achieved their expected outcomes across eight projects in 1.1 minutes using one worker. TypeScript validation passed, all ten independent framework regression scenarios passed in 9.5 seconds, and the safeguard reported no violations.
 
-[View GitHub Actions regression run](https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/49339246981).
+[View GitHub Actions regression run](https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/49385797959).
 
-Safeguard-enabled CI validation remains pending.
+The earlier combined database enhancement regression remains available as [run 49339246981](https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/49339246981).
 
 | Coverage | Test Executions |
 | --- | ---: |
@@ -1392,7 +1404,7 @@ Database connection settings were retrieved from the MariaDB container and authe
 
 All four combined scenarios achieved their expected outcomes across Chromium, Firefox and WebKit, including the three scenarios with direct database validation.
 
-The generated Playwright HTML report was reviewed to verify expected failure outcomes and continued reproduction of the documented defects.
+The Playwright HTML report was published. The reviewed execution logs confirm the expected failure outcomes and continued reproduction of the documented defects.
 
 The customer profile preservation scenarios continue to track the known house number data loss defect (#24) across all three browser engines.
 
@@ -1584,7 +1596,7 @@ Source inspection identified that the Angular profile form omits `house_number`,
 
 The regression verifies intended phone and city changes and other unchanged attributes before applying the conditional expected failure annotation only when both API and database house numbers are null. The final database assertion retains the original house number expectation. A JSON attachment named `house-number-persistence-evidence` records before/after values from both layers.
 
-The enhanced expected failure was verified across all three browser engines in the earlier standard CI run. The safeguard-enabled regression has subsequently accepted the intended assertion failures locally across Chromium and WebKit without additional reported errors; updated CI validation remains pending.
+The safeguard-enabled regression accepted the intended assertion failures locally across Chromium and WebKit and in standard CI across all three browser engines, without additional reported errors or safeguard violations.
 
 #### Expected Failure Strategy
 
@@ -1658,7 +1670,7 @@ Native Playwright reporters may still classify an annotated failure as accepted 
 
 The safeguard relies on errors exposed by Playwright and the assertion error's `matcherResult` structure, which is not a documented public compatibility contract. Independent framework regression tests provide a check against incompatible dependency changes. The implementation cannot detect errors that Playwright does not expose and relies on the author correctly identifying the defect and limiting the callback to its intended assertion.
 
-Reporter-detected violations do not independently initiate retries when the native outcome is considered successful. The reporter is registered in both standard and BrowserStack configurations; SDK runtime compatibility and propagation of safeguard-induced unsuccessful exit statuses remain to be validated separately.
+Reporter-detected violations do not independently initiate retries when the native outcome is considered successful. The reporter is registered in both standard and BrowserStack configurations. Runtime compatibility and safeguard-induced exit code 1 propagation have been verified through the BrowserStack SDK on remote Chrome in CI. BrowserStack session status and native Playwright classification may still differ from the safeguard-enforced overall execution status. This controlled validation does not establish equivalent SDK behaviour across every browser or future SDK version.
 
 ### Application Diagnostics
 
@@ -1770,8 +1782,9 @@ The framework is under active development.
 - [x] Local database execution and standard CI workflow integration
 - [x] Combined UI, API and database validation across three existing scenarios (local and standard CI validation)
 - [x] Database-level defect evidence and conditional BrowserStack database configuration (Chrome CI persistence validation complete)
-- [x] Expected-failure helper, safeguard reporter and ten independent framework regression scenarios (locally validated)
-- [x] Framework regression gates in both CI workflows (configured; runtime validation pending)
+- [x] Expected-failure helper, safeguard reporter and ten independent framework regression scenarios (local and CI validation complete)
+- [x] Framework regression gates in both CI workflows (runtime validation complete)
+- [x] Expected-failure safeguards validated in standard CI and BrowserStack, including controlled SDK exit-status propagation
 
 ### Planned
 
@@ -1779,7 +1792,6 @@ The following development opportunities reflect the current direction of the fra
 
 #### Framework Development
 
-- [ ] Validate expected-failure safeguards in standard CI and BrowserStack
 - [ ] Refresh technical report and README report links/banner
 - [ ] API performance testing with k6 and dedicated CI execution
 - [ ] Automated README metrics and public reporting with GitHub Pages
