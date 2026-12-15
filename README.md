@@ -11,7 +11,7 @@
 ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?style=flat&logo=githubactions&logoColor=white)
 ![BrowserStack](https://raw.githubusercontent.com/AndrewDobbinsQA/AndrewDobbinsQA/main/assets/badges/browserstack.svg)
 
-[![Technical Report](https://img.shields.io/badge/Technical_Report-View_PDF-00858A?style=flat&logo=adobeacrobatreader&logoColor=white)](docs/technical-report.pdf)
+[![View technical report – Test automation & quality engineering](docs/assets/technical-report-banner.png)](docs/technical-report.pdf)
 
 ## Contents
 
@@ -51,9 +51,9 @@ Selected UI and combined scenarios also support remote execution through Browser
 
 ### Technical Engineering Report
 
-The [Technical Engineering Report (PDF)](docs/technical-report.pdf) provides a visual overview of the framework architecture, engineering decisions, BrowserStack cloud integration, database validation, technical investigations and continuous integration strategy.
+The [Technical Engineering Report (PDF)](docs/technical-report.pdf) provides a visual overview of the framework architecture, engineering decisions, BrowserStack cloud integration, standalone database validation, combined UI/API/database testing and continuous integration strategy.
 
-The report reflects the earlier standalone database integration milestone and has not yet been refreshed for the combined database enhancement or expected-failure safeguards. The report complements this README by documenting the engineering rationale, challenges encountered, solutions implemented and evidence of successful delivery.
+The report also documents the expected-failure safeguard architecture, independent framework regression coverage and controlled negative-path validation through standard Playwright and BrowserStack execution. It complements this README by explaining the engineering rationale, challenges encountered, solutions implemented and evidence of successful delivery.
 
 ## Project Highlights
 
@@ -396,6 +396,8 @@ playwright-automation/
 │       ├── customer.types.ts
 │       └── product.types.ts
 ├── docs/
+│   ├── assets/
+│   │   └── technical-report-banner.png
 │   └── technical-report.pdf
 ├── fixtures/
 │   ├── api.fixture.ts
@@ -1785,6 +1787,7 @@ The framework is under active development.
 - [x] Expected-failure helper, safeguard reporter and ten independent framework regression scenarios (local and CI validation complete)
 - [x] Framework regression gates in both CI workflows (runtime validation complete)
 - [x] Expected-failure safeguards validated in standard CI and BrowserStack, including controlled SDK exit-status propagation
+- [x] Refreshed technical report and clickable repository README banner
 
 ### Planned
 
@@ -1792,7 +1795,6 @@ The following development opportunities reflect the current direction of the fra
 
 #### Framework Development
 
-- [ ] Refresh technical report and README report links/banner
 - [ ] API performance testing with k6 and dedicated CI execution
 - [ ] Automated README metrics and public reporting with GitHub Pages
 - [ ] Historical performance trends and observability exploration
