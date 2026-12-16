@@ -2,8 +2,10 @@
 
 [![Playwright Tests](https://github.com/AndrewDobbinsQA/playwright-automation/actions/workflows/playwright.yml/badge.svg?branch=main)](https://github.com/AndrewDobbinsQA/playwright-automation/actions/workflows/playwright.yml)
 [![BrowserStack Tests](https://github.com/AndrewDobbinsQA/playwright-automation/actions/workflows/browserstack.yml/badge.svg?branch=main)](https://github.com/AndrewDobbinsQA/playwright-automation/actions/workflows/browserstack.yml)
+[![API Performance Tests](https://github.com/AndrewDobbinsQA/playwright-automation/actions/workflows/performance.yml/badge.svg?branch=main)](https://github.com/AndrewDobbinsQA/playwright-automation/actions/workflows/performance.yml)
 
 ![Playwright](https://raw.githubusercontent.com/AndrewDobbinsQA/AndrewDobbinsQA/main/assets/badges/playwright.svg)
+![Grafana k6](https://img.shields.io/badge/Grafana%20k6-7D64FF?style=flat&logo=k6&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat&logo=typescript&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat&logo=nodedotjs&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat&logo=docker&logoColor=white)
@@ -27,6 +29,7 @@
 - [Environment Configuration](#environment-configuration)
 - [Test Environment](#test-environment)
 - [Running Tests](#running-tests)
+- [API Performance Testing](#api-performance-testing)
 - [Cross-Browser Testing](#cross-browser-testing)
 - [BrowserStack Cloud Execution](#browserstack-cloud-execution)
 - [Current Test Coverage](#current-test-coverage)
@@ -49,11 +52,15 @@ The framework is being developed incrementally, with an emphasis on test reliabi
 
 Selected UI and combined scenarios also support remote execution through BrowserStack Automate and Local, from both a developer workstation and a dedicated GitHub Actions workflow.
 
+An independent API performance testing layer using Grafana k6 and TypeScript complements the functional automation framework. It provides repeatable workload execution, response correctness validation, baseline-informed performance thresholds and a dedicated GitHub Actions workflow with granular performance metrics, execution logs and environment metadata.
+
 ### Technical Engineering Report
 
 The [Technical Engineering Report (PDF)](docs/technical-report.pdf) provides a visual overview of the framework architecture, engineering decisions, BrowserStack cloud integration, standalone database validation, combined UI/API/database testing and continuous integration strategy.
 
 The report also documents the expected-failure safeguard architecture, independent framework regression coverage and controlled negative-path validation through standard Playwright and BrowserStack execution. It complements this README by explaining the engineering rationale, challenges encountered, solutions implemented and evidence of successful delivery.
+
+The published report predates the initial API performance testing milestone. The k6 implementation and its validation evidence are documented in this README pending the next report refresh.
 
 ## Project Highlights
 
@@ -61,7 +68,7 @@ The report also documents the expected-failure safeguard architecture, independe
 
 | Metric | Coverage |
 | --- | ---: |
-| Distinct automated test scenarios | 103 |
+| Distinct automated functional test scenarios | 103 |
 | Standalone UI scenarios | 10 |
 | REST API scenarios | 84 |
 | Combined scenarios | 4 |
@@ -70,8 +77,11 @@ The report also documents the expected-failure safeguard architecture, independe
 | Configured standard regression executions | 131 |
 | Standard Playwright projects | 8 |
 | Independent framework regression scenarios | 10 |
+| Independent API performance scenarios | 2 |
 | Supported browser engines | 3 |
 | Validated cloud browsers | 3 |
+
+The independent k6 performance testing layer provides two API workload scenarios, covering catalogue browsing and product details. These workloads are excluded from the functional regression and framework regression totals.
 
 The latest safeguard-enabled standard CI regression completed with **123 conventional passes, 8 documented expected failures and zero unexpected failures** across 131 test executions, with no safeguard violations. All ten independent framework regression scenarios also passed.
 
@@ -79,15 +89,18 @@ All five standalone database validation scenarios have been successfully execute
 
 Selected BrowserStack scenarios have been validated across Chrome, Edge and Firefox on Windows 11, with successful cloud execution from both a local workstation and GitHub Actions. These executions are additional to the standard regression totals.
 
+The latest reviewed performance CI validation completed **1,200 measured HTTP requests and 6,600 response correctness checks** across two sustained workloads, with zero HTTP failures and all ten performance thresholds satisfied. Controlled threshold failure and subsequent recovery have also been verified in CI.
+
 ### Key Engineering Capabilities
 
 - **Framework architecture:** Reusable page objects, typed REST API clients, response models, assertion helpers and a dedicated database access layer.
 - **Combined UI/API/database automation:** Cross-layer validation of product details, customer profile persistence and data integrity through browser interactions, independent REST API requests and direct SQL queries.
 - **Database validation:** Standalone catalogue integrity checks and combined application state verification using read-only MariaDB queries, typed query results, parameterised SQL and worker-scoped connection pooling.
+- **API performance testing:** Independent k6 and TypeScript workloads, reusable HTTP clients, runtime response checks, warm-up isolation, baseline-informed latency thresholds, minimum request volumes and granular performance metrics.
 - **Test isolation:** Composable API, authentication and database fixtures supporting automated customer provisioning, authentication and resource cleanup.
 - **Test reliability:** Condition-based synchronisation, runtime response validation and trace-driven failure investigation.
 - **Reproducible environments:** Docker-based application provisioning using a pinned Toolshop revision.
-- **Continuous integration:** Automated regression execution, TypeScript validation and test reporting through GitHub Actions.
+- **Continuous integration:** Automated functional regression, independent framework validation, on-demand API performance testing and controlled cloud browser execution through dedicated GitHub Actions workflows.
 - **Cloud execution:** On-demand remote browser testing through BrowserStack Automate and Local, reusing existing test specifications.
 - **Quality engineering:** Exploratory testing, structured defect reporting, documented expected failures, assertion-signature safeguards and independent framework regression validation.
 - **Development practices:** Issue-driven development, defined acceptance criteria and structured pull request validation.
@@ -108,6 +121,10 @@ The following resources provide a guided introduction to the framework's archite
 | [Database client](database/clients/DatabaseClient.ts) | Reusable database access, typed query results and parameterised query support |
 | [Database fixture](fixtures/database.fixture.ts) | Worker-scoped connection pooling and automated resource cleanup |
 | [Database catalogue integrity tests](tests/database/products/catalogue-integrity.spec.ts) | Direct SQL-based data integrity validation |
+| [Catalogue browsing performance test](performance/tests/api/catalogue-browsing.ts) | Sustained API workload, warm-up isolation and baseline-informed performance thresholds |
+| [Product details performance test](performance/tests/api/product-details.ts) | Dynamic test data discovery, deterministic product selection and response correctness under load |
+| [Performance API client](performance/clients/ProductsClient.ts) | Reusable k6 HTTP requests and normalised endpoint metric tags |
+| [Performance response checks](performance/helpers/response-checks.ts) | Reusable runtime response validation during workload execution |
 | [Typed models](api/types/) | TypeScript request and response structures |
 | [Runtime assertions](api/assertions/) | Reusable response and behavioural validation |
 | [Expected-failure helper](helpers/expected-failure.ts) | Conditional defect annotations and assertion error signatures |
@@ -116,6 +133,7 @@ The following resources provide a guided introduction to the framework's archite
 | [Account lockout tests](tests/api/auth/account-lockout.spec.ts) | Stateful authentication and account state verification |
 | [Standard CI workflow](.github/workflows/playwright.yml) | Automated environment provisioning and regression execution |
 | [BrowserStack workflow](.github/workflows/browserstack.yml) | Controlled remote browser execution and resource management |
+| [Performance CI workflow](.github/workflows/performance.yml) | Independent API infrastructure, performance quality gates, evidence retention and environment teardown |
 | [Defect #24](https://github.com/AndrewDobbinsQA/playwright-automation/issues/24) | Data integrity defect discovery and regression traceability |
 | [Pull request #29](https://github.com/AndrewDobbinsQA/playwright-automation/pull/29) | Structured delivery of BrowserStack integration |
 
@@ -147,15 +165,22 @@ flowchart TD
     DBClient -.-> DBConfig[Database configuration]
     DBTests -.-> DBTypes[Typed query results]
     DBClient --> DB
+    Performance[k6 API performance specifications] --> PerfClient[Performance HTTP client]
+    Performance --> PerfChecks[Runtime response checks]
+    Performance -.-> PerfConfig[Performance configuration]
+    PerfClient --> Backend
 ```
 
 The diagram illustrates component responsibilities and principal dependencies rather than a literal call graph. Fixtures manage test prerequisites and cleanup; API clients issue runner-side requests independently of the browser. Standalone database and selected combined specifications query MariaDB directly through a runner-side connection pool, independently of the browser and REST API. See [BrowserStack Cloud Execution](#browserstack-cloud-execution) for the remote connectivity architecture.
+
+The independent k6 layer generates protocol-level HTTP workloads directly against the REST API using its own client, configuration and response checks. It does not depend on Playwright fixtures, browser execution or direct database access.
 
 ## Project Objectives
 
 - Develop a maintainable and extensible test automation framework.
 - Implement meaningful standalone UI, REST API, combined UI/API/database and standalone database test coverage.
 - Validate application data integrity through direct, read-only database queries.
+- Establish repeatable API performance workloads and evidence-informed quality gates for latency, request volume and response correctness.
 - Validate application functionality across multiple browser engines.
 - Support independent test execution through isolated test data and automated resource management.
 - Establish a reproducible Docker-based test environment.
@@ -184,7 +209,9 @@ The test environment uses a pinned revision of the Sprint 5 application to provi
 | Technology | Purpose |
 | --- | --- |
 | Playwright Test | Test automation, fixture management and execution |
+| Grafana k6 | Protocol-level API performance testing, metrics collection and threshold enforcement |
 | TypeScript | Strongly typed test and framework development |
+| @types/k6 | TypeScript definitions for the independent k6 runtime |
 | Node.js | JavaScript runtime |
 | npm | Dependency management |
 | dotenv | Environment variable configuration |
@@ -192,7 +219,7 @@ The test environment uses a pinned revision of the Sprint 5 application to provi
 | Docker Compose | Application service orchestration |
 | MariaDB | Relational database and direct application data integrity validation |
 | MariaDB Connector/Node.js (`mariadb`) | Database connectivity, connection pooling and parameterised SQL execution |
-| GitHub Actions | Continuous integration and manually initiated cloud execution |
+| GitHub Actions | Continuous integration, manually initiated cloud execution and API performance testing |
 | BrowserStack Automate | Remote browser execution and session diagnostics |
 | BrowserStack Local | Connectivity between remote browsers and privately hosted test environments |
 | BrowserStack Node SDK | Playwright integration and remote session orchestration |
@@ -249,6 +276,14 @@ Authentication tokens are supplied explicitly to individual requests rather than
 - Token refresh scenarios validate token rotation, original token invalidation and rejection of invalid authentication tokens.
 - Logout scenarios validate successful token invalidation and subsequent rejection of profile, refresh and repeated logout requests.
 - Tampered token scenarios verify that unsuccessful requests do not invalidate the original legitimate authentication token.
+
+### API Performance Testing Architecture
+
+The performance layer uses Grafana k6 independently of Playwright. A dedicated HTTP client wraps `k6/http` requests; configuration and response-check helpers are shared across workload specifications. The runtime uses explicit TypeScript module extensions and a separate strict TypeScript configuration, avoiding dependencies on the Node.js-based Playwright clients and fixtures.
+
+Each workload distinguishes preparation from measurement through phase tags. The setup function verifies availability and prepares the data required for the test. During the workload, virtual users issue requests, validate response correctness and record metrics. The product details scenario discovers its identifiers dynamically from the first catalogue page rather than depending on hardcoded seeded IDs.
+
+See [API Performance Testing](#api-performance-testing) for the workload design, threshold rationale, execution commands and validation evidence.
 
 ### Combined UI, API and Database Testing Architecture
 
@@ -368,6 +403,7 @@ playwright-automation/
 ├── .github/
 │   └── workflows/
 │       ├── browserstack.yml
+│       ├── performance.yml
 │       └── playwright.yml
 ├── .vscode/
 │   └── tasks.json
@@ -415,6 +451,18 @@ playwright-automation/
 │   ├── ProductDetailsPage.ts
 │   ├── ProfilePage.ts
 │   └── ProductsPage.ts
+├── performance/
+│   ├── clients/
+│   │   └── ProductsClient.ts
+│   ├── config/
+│   │   └── performance.config.ts
+│   ├── helpers/
+│   │   └── response-checks.ts
+│   ├── tests/
+│   │   └── api/
+│   │       ├── catalogue-browsing.ts
+│   │       └── product-details.ts
+│   └── tsconfig.json
 ├── tests/
 │   ├── api/
 │   │   ├── auth/
@@ -466,6 +514,8 @@ playwright-automation/
 
 UI, API, combined and database specifications are discovered independently by their respective Playwright projects. Framework regression tests and child probes use separate configurations and are excluded from application test discovery.
 
+Performance test specifications reside under `performance/tests/` and use k6 rather than Playwright test discovery. Their generated evidence is stored separately under the ignored `performance-results/` directory.
+
 ### Design Principles
 
 - Separation of test scenarios and reusable page interactions.
@@ -485,6 +535,7 @@ UI, API, combined and database specifications are discovered independently by th
 - Automated test data cleanup with explicit failure reporting.
 - Explicit defect traceability for known expected failures.
 - Incremental abstraction driven by genuine reuse requirements.
+- Independent performance execution with explicit workload models, lightweight response correctness checks, isolated warm-up measurements and baseline-informed thresholds.
 
 ## Getting Started
 
@@ -494,6 +545,7 @@ UI, API, combined and database specifications are discovered independently by th
 - Node.js 24 (matching the CI environment)
 - npm 11 (with support for project-level installation script policies)
 - Docker and Docker Compose for local Toolshop provisioning
+- Grafana k6 2.4.0 (required only for API performance testing; matching the validated CI runtime)
 
 Ensure Docker is running before attempting to provision the local application environment.
 
@@ -526,7 +578,18 @@ On supported Linux environments, browser system dependencies can also be install
 npx playwright install --with-deps chromium firefox webkit
 ```
 
-Browser installation is not required when executing only the browser-independent API or database projects or the independent framework regression suite.
+Browser installation is not required when executing only the browser-independent API or database projects, the independent framework regression suite or the k6 API performance workloads.
+
+For local performance testing on macOS, install k6 using Homebrew:
+
+```bash
+brew install k6
+k6 version
+```
+
+The initial implementation has been validated locally with k6 v2.4.0 on Apple Silicon and in CI with the pinned v2.4.0 Linux runtime. Homebrew installs the available formula version, which may differ from the pinned CI version. For other platforms or version-specific installation instructions, refer to the [official k6 documentation](https://grafana.com/docs/k6/latest/).
+
+The k6 executable is installed separately from the npm dependencies. The `@types/k6` development dependency provides TypeScript definitions, not the runtime itself.
 
 ## Environment Configuration
 
@@ -607,10 +670,13 @@ For local execution, configure the database username and password to match the M
 | Authentication API suite | Required | Required | Not required |
 | Combined suite | Not required | Required | Required |
 | Database suite | Not required | Not required | Required |
+| k6 API performance suite | Not required | Not required | Not required |
 
 Authentication fixtures validate required environment variables when consumed and provide explicit error messages when configuration is missing.
 
 Individual scenarios may require fewer credentials than the complete suite.
+
+The performance layer reads `API_BASE_URL` from the environment supplied to the k6 process (default: `http://localhost:8091`). Unlike the Playwright configuration, it does not load the repository's `.env` file automatically. The initial unauthenticated catalogue endpoints require neither test account credentials nor direct runner-side database credentials.
 
 ### Credential Management
 
@@ -629,6 +695,8 @@ A dedicated application environment provides a consistent application baseline, 
 Both local development and continuous integration use the same pinned revision of the Sprint 5 application.
 
 Authentication API and combined customer tests include stateful operations such as customer registration, account lockout, token invalidation and customer deletion. Execute these tests against a dedicated test environment rather than a production system or shared public application.
+
+Performance workloads must also target a privately provisioned or otherwise explicitly authorised test environment. Do not direct these workloads at the publicly hosted Toolshop demonstration application.
 
 ### Application Architecture
 
@@ -839,6 +907,8 @@ npx playwright test
 
 The complete suite includes three standalone UI browser projects, three combined browser projects and the dedicated API and database projects.
 
+This command does not execute the independent framework regression scenarios or k6 performance workloads.
+
 ### Execute Framework Regression Tests
 
 ```bash
@@ -846,6 +916,21 @@ npm run test:framework
 ```
 
 The ten independent framework regression scenarios require installed Node.js dependencies but do not require Toolshop, Docker, browsers, database connectivity or application credentials. See [Expected Failures and Defect Traceability](#expected-failures-and-defect-traceability).
+
+### Execute API Performance Tests
+
+```bash
+npm run test:performance
+```
+
+Execute either workload independently:
+
+```bash
+npm run test:performance:catalogue
+npm run test:performance:product-details
+```
+
+These commands require the standalone k6 runtime and a running, migrated and seeded Toolshop API. They do not require browser installation, test account credentials or direct database connectivity from the runner. The combined npm command runs the two workloads sequentially and does not start the second if the first fails. See [API Performance Testing](#api-performance-testing) for configuration, metrics and CI behaviour.
 
 ### Execute UI Tests Only
 
@@ -979,6 +1064,15 @@ npx tsc --noEmit
 
 TypeScript compilation includes the Playwright configuration, API clients, response models, assertion helpers, utilities, database configuration, clients and types, fixtures, page objects and test specifications.
 
+
+Validate the independent k6 TypeScript layer separately:
+
+```bash
+npm run typecheck:performance
+```
+
+This uses `performance/tsconfig.json` and does not execute k6 workloads. Both TypeScript checks should be run when validating changes spanning the two frameworks.
+
 ### VS Code Development Tasks
 
 The repository includes reusable VS Code tasks defined in `.vscode/tasks.json` to simplify common development activities.
@@ -991,6 +1085,266 @@ The repository includes reusable VS Code tasks defined in `.vscode/tasks.json` t
 These tasks can be executed through the VS Code Command Palette using `Tasks: Run Task`.
 
 Developers can optionally configure personal keyboard shortcuts for frequently used tasks.
+
+## API Performance Testing
+
+The initial performance testing milestone ([#48](https://github.com/AndrewDobbinsQA/playwright-automation/issues/48)) introduces an independent API performance layer using Grafana k6 and TypeScript. The objective is to establish reproducible, measurable workloads that assess response latency, completed request volume and application correctness under sustained concurrent usage.
+
+The initial scope deliberately focuses on read-only product catalogue endpoints. This avoids authentication overhead, shared account state and the need to create or remove test data during measurement. Functional API tests remain responsible for comprehensive contract, boundary, negative and cross-endpoint coverage.
+
+### Performance Workload Design
+
+| Scenario | Endpoint | Purpose | Response checks per request |
+| --- | --- | --- | ---: |
+| Catalogue browsing | `GET /products` | Repeated retrieval of the first page of the product catalogue | 5 |
+| Product details | `GET /products/{id}` | Retrieval of individual product details and specifications across discovered product identifiers | 6 |
+
+Both scenarios use the same initial workload model:
+
+| Setting | Configuration |
+| --- | --- |
+| Executor | `constant-vus` |
+| Virtual users | 10 |
+| Workload duration | 60 seconds per scenario |
+| Graceful stop | 5 seconds |
+| Think time | 1 second following each request and its response checks |
+| Requests per workload iteration | 1 |
+| Execution | Independent or sequential |
+
+The closed workload model represents ten concurrent virtual users repeatedly requesting data and pausing between interactions. The observed request rate is influenced by both think time and iteration duration; it is not a fixed arrival rate or a measurement of maximum system capacity.
+
+#### Preparation and Workload Isolation
+
+```mermaid
+flowchart LR
+    Setup["Setup: discover data and warm up endpoints"] --> Workload["Workload: 10 VUs for 60 seconds"]
+    Workload --> Checks["Validate each response"]
+    Checks --> Pause["1-second think time"]
+    Pause --> Workload
+    Workload --> Results["Evaluate workload thresholds and report metrics"]
+```
+
+- **Catalogue browsing:** Setup requests the first catalogue page, verifies HTTP 200 and logs the warm-up response duration.
+- **Product details:** Setup requests the catalogue, validates and extracts unique product IDs from the first page, sorts the IDs and warms each discovered product endpoint. Invalid discovery data or unsuccessful warm-up responses fail setup.
+- **Deterministic selection:** Product details use the scenario-wide iteration index modulo the number of discovered IDs to rotate through those IDs without hardcoded identifiers. This provides a repeatable selection strategy for local and single-instance CI execution.
+- **Measurement:** Requests are tagged with `phase: warmup` or `phase: workload`. Response checks in the measured workload are tagged explicitly. Thresholds apply only to workload metrics; overall HTTP aggregates also include setup requests.
+
+An independent distribution check using granular metrics during development confirmed that all nine discovered product IDs were exercised across 590 workload requests (five received 66 requests and four received 65, with no missing IDs). A temporary per-product metric tag was used for that investigation and removed afterwards. The reusable client retains normalised endpoint names, preventing a separate request name for each product ID.
+
+#### Response Correctness Under Load
+
+Performance results are meaningful only when the expected application behaviour is maintained. HTTP success alone does not establish response correctness.
+
+| Catalogue browsing | Product details |
+| --- | --- |
+| HTTP 200 | HTTP 200 |
+| Valid JSON response | Valid JSON response |
+| Current page is 1 | Returned ID matches the requested product ID |
+| Non-empty product catalogue | Essential product attributes |
+| Essential attributes for every returned product | Category and brand contain valid IDs and names |
+| — | Specifications have valid structures and matching product IDs |
+
+Essential product attributes comprise a non-blank identifier and name and a finite, non-negative numeric price. Specification validation accepts an empty array and permits a null or string unit, whilst requiring valid identifiers, names and values for returned specifications.
+
+The shared helpers parse responses defensively and validate runtime data through TypeScript type guards. These deliberately focused checks complement rather than duplicate the more comprehensive functional API assertions.
+
+### Baseline Investigation and Threshold Selection
+
+Initial exploratory execution progressed from a single virtual user completing ten requests to ten virtual users completing 100 requests, followed by repeated 60-second sustained workloads. The initial catalogue runs completed without HTTP failures, but high-percentile latency varied.
+
+| Catalogue investigation | Workload requests | p95 (ms) | p99 (ms) |
+| --- | ---: | ---: | ---: |
+| Sustained workload without warm-up 1 | 590 | 37.12 | Not captured |
+| Sustained workload without warm-up 2 | 580 | 35.76 | 407.04 |
+| Sustained workload without warm-up 3 | 590 | 40.32 | 209.15 |
+| Separate warm-up, measured workload 1 | 590 | 36.02 | 39.10 |
+| Separate warm-up, measured workload 2 | 590 | 36.47 | 56.01 |
+
+Granular request samples from the third unwarmed run revealed that its ten slowest requests completed within 33 ms of the first recorded request completion. Their durations ranged from 197.84 to 230.75 ms. Separating an initial warm-up request from the measured workload reduced the influence of startup activity on subsequent observations.
+
+This association does not establish the root cause of the slower requests. A later catalogue run still exceeded p99 at 343.69 ms despite successful warm-up, with 586 requests, all status checks successful and no HTTP failures. The unchanged workload subsequently passed with p99 of 57.09 ms. The threshold was retained rather than relaxed solely to accommodate the unsuccessful execution.
+
+The product details workload was baselined separately using dynamically discovered IDs:
+
+| Product details baseline | Workload requests | Average (ms) | p95 (ms) | p99 (ms) | Maximum (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 590 | 28.10 | 37.18 | 50.43 | 62.74 |
+| 2 | 590 | 28.08 | 35.15 | 43.05 | 53.68 |
+| 3 | 590 | 27.93 | 34.46 | 38.37 | 45.54 |
+
+All three product details baselines achieved 3,540 successful response checks with no HTTP failures. Subsequent verification included deterministic request-distribution analysis.
+
+#### Performance Thresholds
+
+The initial acceptance thresholds are informed by repeated local measurements, providing headroom for normal variation without treating functional correctness or minimum request volume as optional.
+
+| Workload metric | Catalogue browsing | Product details |
+| --- | --- | --- |
+| 95th-percentile HTTP request duration | `p(95)<100` ms | `p(95)<100` ms |
+| 99th-percentile HTTP request duration | `p(99)<200` ms | `p(99)<150` ms |
+| HTTP request failure rate | `rate==0` | `rate==0` |
+| Response check success rate | `rate==1` | `rate==1` |
+| Minimum measured HTTP request count | `count>=500` | `count>=500` |
+
+All five thresholds per scenario apply to metrics tagged `phase:workload`. The HTTP duration metric measures request sending, waiting and receiving time rather than total iteration or connection establishment time. Percentiles describe the distribution of measured response durations and expose slower responses that an average may obscure.
+
+The minimum request count ensures that a successful execution has generated a meaningful workload. Request rate is also reported for analysis, but the count threshold is not a fixed requests-per-second target.
+
+k6 checks record correctness outcomes; the explicit check-rate threshold makes unsuccessful checks part of the overall pass/fail decision. Threshold violations cause an unsuccessful k6 process exit (observed exit code 99). A failing latency threshold therefore results in an unsuccessful execution even when every HTTP response and correctness check succeeds.
+
+These thresholds apply to the current workload model and provisioned test environment. They are initial regression guardrails, not agreed production service-level objectives, capacity guarantees or universal response-time requirements.
+
+### Local Performance Execution
+
+Ensure k6 is installed, npm dependencies are available and the privately provisioned Toolshop API is reachable. All commands below are executed from the automation repository.
+
+```bash
+k6 version
+npm run typecheck:performance
+npm run test:performance
+```
+
+Execute either scenario independently:
+
+```bash
+npm run test:performance:catalogue
+npm run test:performance:product-details
+```
+
+The default API base URL is `http://localhost:8091`. To supply an alternative authorised test environment, set `API_BASE_URL` in the process environment:
+
+```bash
+API_BASE_URL=http://localhost:8091 npm run test:performance
+```
+
+Avoid running functional regression or other resource-intensive workloads concurrently when collecting comparable performance measurements.
+
+To retain granular, newline-delimited JSON metric samples for further investigation:
+
+```bash
+mkdir -p performance-results
+
+npm run test:performance:catalogue -- \
+  --no-color --quiet \
+  --out json=performance-results/catalogue-browsing.json
+
+npm run test:performance:product-details -- \
+  --no-color --quiet \
+  --out json=performance-results/product-details.json
+```
+
+Generated performance results are excluded from version control.
+
+#### Latest Local Performance Validation
+
+On 16 December 2026, both baseline-informed workloads passed sequential execution on the locally provisioned macOS environment.
+
+| Workload metric | Catalogue browsing | Product details |
+| --- | ---: | ---: |
+| Measured HTTP requests | 590 | 590 |
+| Response checks passed | 2,950 | 3,540 |
+| HTTP failures | 0 | 0 |
+| Average response duration | 29.20 ms | 27.64 ms |
+| p95 response duration | 37.34 ms | 34.43 ms |
+| p99 response duration | 55.35 ms | 37.85 ms |
+| Maximum response duration | 59.57 ms | 45.05 ms |
+| Measured request rate | 9.70 req/s | 9.68 req/s |
+| Thresholds satisfied | 5/5 | 5/5 |
+
+All 1,180 measured HTTP requests and 6,490 correctness checks achieved their intended outcomes, with no interrupted iterations and an overall exit code of 0. Setup requests are excluded from this comparison.
+
+Controlled local validation also temporarily reduced the product details p95 threshold to 1 ms. The workload completed 590 requests and 3,540 successful checks, but the observed p95 of 37.66 ms resulted in exit code 99. Restoring the intended 100 ms threshold resulted in a subsequent successful execution.
+
+### GitHub Actions Performance Execution
+
+The dedicated [API Performance Tests workflow](.github/workflows/performance.yml) is independent of the standard Playwright regression and BrowserStack cloud workflows. It uses manual workflow dispatch to avoid adding performance workload duration or performance variability to routine functional regression.
+
+The workflow provisions an API-only Toolshop environment using the same pinned Sprint 5 revision as the other CI workflows. Only MariaDB, Laravel API and Nginx are started as persistent application services; frontend, browser dependencies, phpMyAdmin and test account secrets are not required.
+
+#### Performance CI Workflow
+
+1. Check out the automation repository and pinned Toolshop revision.
+2. Configure Sprint 5 and prepare the API-only Nginx configuration.
+3. Start MariaDB and Laravel API, install PHP dependencies and verify Laravel directory permissions.
+4. Wait for database readiness, migrate and seed the database.
+5. Start Nginx, validate its configuration and verify REST API readiness.
+6. Set up Node.js, install npm dependencies and execute the independent performance TypeScript check.
+7. Install the pinned Grafana k6 runtime and record execution environment metadata.
+8. Execute the catalogue browsing and product details workloads sequentially.
+9. Upload the available performance evidence, including on threshold failure.
+10. Collect service diagnostics if the workflow fails and tear down the provisioned Docker environment.
+
+The pinned upstream Nginx configuration includes a server block referencing the unused phpMyAdmin service. The workflow verifies the expected server block structure, removes that block from the checked-out CI copy, retains the Laravel API configuration and validates the resulting configuration with `nginx -t`. This avoids an unnecessary application service dependency without modifying the upstream repository.
+
+| Setting | Configuration |
+| --- | --- |
+| Runner | GitHub-hosted `ubuntu-latest` |
+| Node.js | 24 |
+| k6 | 2.4.0 |
+| k6 setup action | `grafana/setup-k6-action@v1.3.0` |
+| Job timeout | 30 minutes |
+| Trigger | Manual workflow dispatch |
+| Artifact retention | 30 days |
+
+Unlike the combined local npm command, the CI workflow executes product details even when catalogue browsing fails, provided the catalogue step ran and the workflow has not been cancelled. Explicit Bash execution preserves pipeline failures when output is captured through `tee`; a failed threshold is not converted into a successful step. Available artifacts are uploaded on non-cancelled executions, failure diagnostics are collected and Docker cleanup is attempted even after unsuccessful execution.
+
+Once the workflow is available on the default branch, it can be executed from the repository's Actions tab by selecting **API Performance Tests → Run workflow**. The temporary feature-branch push trigger used for initial validation has been removed; post-merge manual dispatch validation remains pending.
+
+#### CI Validation Evidence
+
+Initial positive, controlled negative and recovery validation was completed on 16 December 2026 using temporary feature-branch push triggers.
+
+| Validation | Commit | Catalogue browsing | Product details | Workflow | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| Initial execution | `fa90ad3` | Passed | Passed | Passed | [49927421394](https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/49927421394) |
+| Controlled threshold failure | `4190420` | Failed as intended | Passed | Failed as intended | [49929762506](https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/49929762506) |
+| Recovery | `5647a32` | Passed | Passed | Passed | [49931300061](https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/49931300061) |
+
+During controlled negative-path validation, the catalogue p95 threshold was temporarily reduced from 100 ms to 1 ms. The observed p95 was 16.13 ms. All 600 workload requests and 3,000 response checks succeeded, but the threshold violation produced exit code 99 and failed the execution step. Product details still ran and satisfied all five thresholds, and the overall workflow correctly failed. Artifact publication, failure diagnostics and Docker teardown completed successfully.
+
+The baseline-informed threshold was restored before recovery validation. All three runs uploaded a performance results artifact and completed Docker teardown. The deliberate failing value is not retained in the final test configuration.
+
+#### Latest Reviewed CI Performance Results
+
+The recovery run at commit `5647a32` completed both workloads successfully.
+
+| Workload metric | Catalogue browsing | Product details |
+| --- | ---: | ---: |
+| Measured HTTP requests | 600 | 600 |
+| Response checks passed | 3,000 | 3,600 |
+| HTTP failures | 0 | 0 |
+| Average response duration | 10.49 ms | 10.55 ms |
+| p95 response duration | 15.09 ms | 13.33 ms |
+| p99 response duration | 22.71 ms | 18.82 ms |
+| Maximum response duration | 46.66 ms | 38.14 ms |
+| Measured request rate | 9.88 req/s | 9.87 req/s |
+| Thresholds satisfied | 5/5 | 5/5 |
+
+The initial successful CI run also completed 600 measured requests per scenario, with catalogue p95/p99 of 20.81/26.70 ms and product details p95/p99 of 16.53/24.15 ms. These observations demonstrate that the thresholds were satisfied in the validated CI environment as well as locally.
+
+#### Performance Reporting and Evidence Retention
+
+The workflow publishes the separate `performance-results` artifact with the following configured outputs:
+
+| File | Purpose |
+| --- | --- |
+| `environment.txt` | UTC execution time, run and commit identifiers, runtime versions, runner CPU/memory information and application container status |
+| `catalogue-browsing.log` | Catalogue workload summary, threshold results and execution output |
+| `catalogue-browsing.json` | Granular catalogue metric samples and tags |
+| `product-details.log` | Product details workload summary, threshold results and execution output |
+| `product-details.json` | Granular product details metric samples and tags |
+
+To access retained evidence, open the relevant [API Performance Tests workflow run](https://github.com/AndrewDobbinsQA/playwright-automation/actions/workflows/performance.yml) and download the artifact when available. Artifacts are retained for 30 days; individual files depend on which execution steps were reached.
+
+The evidence supports investigations into latency distributions, error rates, response check outcomes, request rates and changes between comparable executions. Normalised request names allow product details requests to be analysed together without introducing high-cardinality endpoint labels.
+
+#### Current Scope and Limitations
+
+- Local and CI observations are separate baselines. The differing host architecture, runner resources and active services can influence results. The cause of the observed latency differences between environments has not been established.
+- Warm-up reduces the influence of initial requests but does not guarantee stable latency. Application cache behaviour and other sources of tail-latency variation have not been isolated through controlled experiments.
+- The initial workloads cover first-page catalogue browsing and the product IDs discovered on that page, not the entire catalogue or a realistic mixed shopping journey.
+- The workloads do not establish saturation limits, stress or spike behaviour, prolonged stability or production capacity.
+- The current raw metrics and logs provide an evidence foundation for further analysis. Persistent historical reporting, Grafana dashboards and additional observability tooling remain planned enhancements.
 
 ## Cross-Browser Testing
 
@@ -1344,7 +1698,7 @@ The checks were informed by schema inspection, seeded data exploration and Larav
 | Combined scenarios | 4 |
 | Combined scenarios incorporating database validation | 3 |
 | Database validation scenarios | 5 |
-| Total distinct test scenarios | 103 |
+| Total distinct functional test scenarios | 103 |
 | Browser engines | 3 |
 | UI test executions | 30 |
 | API test executions | 84 |
@@ -1352,11 +1706,11 @@ The checks were informed by schema inspection, seeded data exploration and Larav
 | Database test executions | 5 |
 | Total configured test executions | 131 |
 
-The configured application execution count excludes retries and the ten independent framework regression scenarios and their child probes. Five API scenarios and one combined scenario represent documented expected failures. The combined expected failure executes once per browser, giving eight expected failures across the complete configured suite.
+The configured application execution count excludes retries, the ten independent framework regression scenarios and their child probes, and the two independent k6 performance workloads. Five API scenarios and one combined scenario represent documented expected failures. The combined expected failure executes once per browser, giving eight expected failures across the complete configured suite.
 
 ### Latest Local Regression
 
-On 14 December 2026, the Chromium, WebKit, API, database and combined regression projects completed 117 test executions in 15.7 seconds using five workers.
+On 16 December 2026, following implementation of the initial API performance layer, the Chromium, WebKit, API, database and combined regression projects completed 117 test executions in 14.6 seconds using five workers.
 
 | Coverage | Test Executions |
 | --- | ---: |
@@ -1369,7 +1723,7 @@ On 14 December 2026, the Chromium, WebKit, API, database and combined regression
 | WebKit combined | 4 |
 | **Total** | **117** |
 
-The results comprise 110 conventional passes and seven documented expected failures associated with #12, #19 and #24, with zero reported unexpected failures or skipped tests. The safeguard reporter was active, reported no violations and the process exited with code 0. Separately, all ten framework regression scenarios passed in 6.4 seconds with exit code 0. Firefox remains excluded locally due to host compatibility; safeguard-enabled Firefox execution has been validated in standard CI.
+The results comprise 110 conventional passes and seven documented expected failures associated with #12, #19 and #24, with zero reported unexpected failures or skipped tests. The safeguard reporter was active, reported no violations and the process exited with code 0. Separately, all ten framework regression scenarios passed in 6.2 seconds with exit code 0. Both the Playwright and k6 TypeScript checks also passed. Firefox remains excluded locally due to host compatibility; safeguard-enabled Firefox execution has been validated in standard CI.
 
 ### Latest CI Regression
 
@@ -1414,9 +1768,9 @@ The successful regression demonstrates that standalone and combined database val
 
 ## Continuous Integration
 
-The standard regression workflow is independent of the dedicated, manually initiated [BrowserStack cloud workflow](#github-actions-cloud-execution).
+The standard regression workflow is independent of the dedicated, manually initiated [BrowserStack cloud workflow](#github-actions-cloud-execution) and [API performance workflow](#github-actions-performance-execution).
 
-The framework uses GitHub Actions to automatically execute the test suite on pushes to `main` and pull requests targeting `main`.
+The framework uses GitHub Actions to automatically execute the standard functional test suite on pushes to `main` and pull requests targeting `main`.
 
 The CI workflow provisions a dedicated application environment rather than relying on the publicly hosted Toolshop application.
 
@@ -1492,6 +1846,8 @@ Anyone configuring CI in their own copy of the repository should create the corr
 ## Reporting and Failure Diagnostics
 
 BrowserStack execution uses separate output directories and selective artifact publication, as described in [Reporting and Resource Management](#reporting-and-resource-management).
+
+The independent k6 workflow retains its console summaries, granular JSON metrics and environment metadata in a separate artifact. See [Performance Reporting and Evidence Retention](#performance-reporting-and-evidence-retention). These results are not part of the Playwright HTML report.
 
 ### HTML Reports
 
@@ -1711,6 +2067,8 @@ Regression coverage for #12 asserts the documented contract. Regression coverage
 
 Database exploration included schema and constraint inspection, catalogue relationships, seeded data and Laravel validation rules. Potential rules not established by the available evidence were excluded from the initial automated checks.
 
+Performance exploration used progressively increased virtual-user concurrency, repeated sustained workloads and granular request analysis to establish an initial measurement methodology. A naturally occurring catalogue p99 threshold violation and controlled negative-path tests were retained as validation evidence rather than classified as documented application defects.
+
 Further regression scenarios for other findings are deferred until intended behaviour is established, avoiding assertions that encode unsupported assumptions.
 
 Documentation tasks distinguish observed response differences from confirmed formal schema violations.
@@ -1785,9 +2143,15 @@ The framework is under active development.
 - [x] Combined UI, API and database validation across three existing scenarios (local and standard CI validation)
 - [x] Database-level defect evidence and conditional BrowserStack database configuration (Chrome CI persistence validation complete)
 - [x] Expected-failure helper, safeguard reporter and ten independent framework regression scenarios (local and CI validation complete)
-- [x] Framework regression gates in both CI workflows (runtime validation complete)
+- [x] Framework regression gates in the standard Playwright and BrowserStack CI workflows (runtime validation complete)
 - [x] Expected-failure safeguards validated in standard CI and BrowserStack, including controlled SDK exit-status propagation
 - [x] Refreshed technical report and clickable repository README banner
+
+- [x] Independent Grafana k6 and TypeScript API performance layer
+- [x] Catalogue browsing and product details performance workloads with reusable clients and runtime response checks
+- [x] Baseline investigation, warm-up isolation, deterministic product selection and performance thresholds
+- [x] Dedicated API-only performance CI workflow with granular metrics, logs and execution environment metadata
+- [x] Local and CI performance validation, including controlled threshold failure, evidence retention and recovery
 
 ### Planned
 
@@ -1795,10 +2159,12 @@ The following development opportunities reflect the current direction of the fra
 
 #### Framework Development
 
-- [ ] API performance testing with k6 and dedicated CI execution
+- [ ] Post-merge manual performance workflow dispatch validation
+- [ ] Refresh technical report and portfolio presentation to incorporate API performance testing
+- [ ] Extend API performance coverage and explore additional load models, stress, spike and soak testing
 - [ ] Automated README metrics and public reporting with GitHub Pages
 - [ ] Historical performance trends and observability exploration
-- [ ] CI quality gates
+- [ ] Additional CI quality gates
 - [ ] Accessibility testing
 - [ ] Test management integration
 
