@@ -23,7 +23,7 @@ export const options: Options = {
 
   thresholds: {
     'http_req_duration{phase:workload}': [
-      'p(95)<100',
+      'p(95)<1',
       'p(99)<200',
     ],
     'http_req_failed{phase:workload}': ['rate==0'],
