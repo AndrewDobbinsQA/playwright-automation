@@ -1,0 +1,217 @@
+name: API Performance Tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feat/48-api-performance-testing
+
+permissions:
+  contents: read
+
+jobs:
+  performance:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+
+    env:
+      API_BASE_URL: http://localhost:8091
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Checkout Toolshop
+        uses: actions/checkout@v7
+        with:
+          repository: testsmith-io/practice-software-testing
+          ref: ae7caecb811dd8952c09d997e69be7cb946ecd44
+          path: toolshop
+
+      - name: Configure Toolshop environment
+        run: echo "SPRINT=sprint5" > toolshop/.env
+
+      - name: Configure API-only Nginx environment
+        working-directory: toolshop
+        run: |
+          CONFIG="_docker/vhost.dev.conf"
+
+          SERVER_BLOCKS=$(awk '/^server[[:space:]]*\{/ { count++ } END { print count+0 }' "$CONFIG")
+
+          if [ "$SERVER_BLOCKS" -ne 2 ]; then
+            echo "::error::Unexpected Nginx server block structure"
+            exit 1
+          fi
+
+          awk '/^server[[:space:]]*\{/ { blocks++ } blocks == 2' \
+            "$CONFIG" | grep 'server_name phpmyadmin\.test;' > /dev/null
+
+          awk '/^server[[:space:]]*\{/ { blocks++ } blocks == 1' \
+            "$CONFIG" > "$CONFIG.tmp"
+
+          test -s "$CONFIG.tmp"
+          grep -q 'listen 80;' "$CONFIG.tmp"
+          grep -q 'fastcgi_pass laravel-api:9000;' "$CONFIG.tmp"
+
+          if grep -q 'phpmyadmin' "$CONFIG.tmp"; then
+            echo "::error::Unexpected phpMyAdmin dependency"
+            exit 1
+          fi
+
+          mv "$CONFIG.tmp" "$CONFIG"
+
+          echo "API-only Nginx configuration prepared"
+
+      - name: Start Toolshop database and PHP API
+        working-directory: toolshop
+        run: docker compose up -d --build mariadb laravel-api
+
+      - name: Install Toolshop PHP dependencies
+        working-directory: toolshop
+        run: docker compose run --rm composer
+
+      - name: Fix Laravel directory permissions
+        working-directory: toolshop
+        run: |
+          docker compose exec -T -u root laravel-api sh -c \
+            'chown -R 1000:82 storage bootstrap/cache'
+
+          docker compose exec -T laravel-api sh -c \
+            'test -w storage/logs && test -w storage/framework/views && test -w bootstrap/cache && echo "Laravel directories are writable"'
+
+      - name: Wait for Toolshop database
+        working-directory: toolshop
+        run: |
+          for attempt in {1..30}; do
+            if docker compose exec -T mariadb mariadb-admin ping --silent; then
+              echo "MariaDB is responding"
+              exit 0
+            fi
+
+            echo "Waiting for MariaDB... ($attempt/30)"
+            sleep 2
+          done
+
+          echo "::error::MariaDB did not become ready"
+          exit 1
+
+      - name: Prepare Toolshop database
+        working-directory: toolshop
+        run: |
+          docker compose exec -T laravel-api php artisan migrate --force
+          docker compose exec -T laravel-api php artisan db:seed --force
+
+      - name: Start Toolshop web server
+        working-directory: toolshop
+        run: docker compose up -d --build web
+
+      - name: Verify Nginx configuration
+        working-directory: toolshop
+        run: docker compose exec -T web nginx -t
+
+      - name: Wait for Toolshop API
+        run: |
+          for attempt in {1..60}; do
+            if curl --fail --silent --max-time 5 \
+              --output /dev/null "$API_BASE_URL/products"; then
+              echo "Toolshop API is ready"
+              exit 0
+            fi
+
+            echo "Waiting for Toolshop API... ($attempt/60)"
+            sleep 2
+          done
+
+          echo "::error::Toolshop API did not become ready"
+          exit 1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript performance type-check
+        run: npm run typecheck:performance
+
+      - name: Set up Grafana k6
+        uses: grafana/setup-k6-action@v1.3.0
+        with:
+          k6-version: '2.4.0'
+
+      - name: Prepare performance results directory
+        run: mkdir -p performance-results
+
+      - name: Record execution environment
+        shell: bash
+        run: |
+          {
+            echo "=== Execution metadata ==="
+            date -u
+            echo "Workflow run: $GITHUB_RUN_ID"
+            echo "Run attempt: $GITHUB_RUN_ATTEMPT"
+            echo "Repository commit: $GITHUB_SHA"
+            echo "Toolshop commit: $(git -C toolshop rev-parse HEAD)"
+            echo "API base URL: $API_BASE_URL"
+
+            echo
+            echo "=== Runtime versions ==="
+            k6 version
+            node --version
+            npm --version
+            docker --version
+            docker compose version
+
+            echo
+            echo "=== Runner environment ==="
+            uname -a
+            lscpu
+            free -h
+
+            echo
+            echo "=== Toolshop containers ==="
+            cd toolshop
+            docker compose ps
+          } | tee performance-results/environment.txt
+
+      - name: Run catalogue browsing performance test
+        id: catalogue
+        shell: bash
+        run: |
+          npm run test:performance:catalogue -- \
+            --no-color --quiet \
+            --out json=performance-results/catalogue-browsing.json \
+            2>&1 | tee performance-results/catalogue-browsing.log
+
+      - name: Run product details performance test
+        if: ${{ !cancelled() && (steps.catalogue.outcome == 'success' || steps.catalogue.outcome == 'failure') }}
+        shell: bash
+        run: |
+          npm run test:performance:product-details -- \
+            --no-color --quiet \
+            --out json=performance-results/product-details.json \
+            2>&1 | tee performance-results/product-details.log
+
+      - name: Upload performance results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: performance-results
+          path: performance-results/
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Collect Toolshop diagnostics
+        if: ${{ failure() && hashFiles('toolshop/.env') != '' }}
+        working-directory: toolshop
+        run: |
+          docker compose ps
+          docker compose logs --tail=80 web laravel-api mariadb
+
+      - name: Tear down Toolshop environment
+        if: ${{ always() && hashFiles('toolshop/.env') != '' }}
+        working-directory: toolshop
+        run: docker compose down --volumes --remove-orphans
