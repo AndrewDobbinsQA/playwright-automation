@@ -2,9 +2,6 @@ name: API Performance Tests
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - feat/48-api-performance-testing
 
 permissions:
   contents: read
