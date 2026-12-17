@@ -60,7 +60,9 @@ The [Technical Engineering Report (PDF)](docs/technical-report.pdf) provides a v
 
 The report also documents the expected-failure safeguard architecture, independent framework regression coverage and controlled negative-path validation through standard Playwright and BrowserStack execution. It complements this README by explaining the engineering rationale, challenges encountered, solutions implemented and evidence of successful delivery.
 
-The published report predates the initial API performance testing milestone. The k6 implementation and its validation evidence are documented in this README pending the next report refresh.
+The refreshed report also documents the independent Grafana k6 API performance layer, including workload design, reusable components, warm-up isolation, baseline investigation, threshold rationale, controlled CI threshold failure and recovery, and successful post-merge manual execution.
+
+The self-contained [HTML report source](docs/technical-report.html) is version-controlled alongside the PDF to support future maintenance and reproducible report generation. The README banner links to the PDF for convenient viewing and download; hosted HTML presentation through GitHub Pages remains a planned enhancement.
 
 ## Project Highlights
 
@@ -89,7 +91,7 @@ All five standalone database validation scenarios have been successfully execute
 
 Selected BrowserStack scenarios have been validated across Chrome, Edge and Firefox on Windows 11, with successful cloud execution from both a local workstation and GitHub Actions. These executions are additional to the standard regression totals.
 
-The latest reviewed performance CI validation completed **1,200 measured HTTP requests and 6,600 response correctness checks** across two sustained workloads, with zero HTTP failures and all ten performance thresholds satisfied. Controlled threshold failure and subsequent recovery have also been verified in CI.
+The latest reviewed performance CI validation, manually dispatched from the default branch on 17 December 2026, completed **1,200 measured HTTP requests and 6,600 response correctness checks** across two sustained workloads, with zero HTTP failures and all ten performance thresholds satisfied. Controlled threshold failure and subsequent recovery have also been verified in CI.
 
 ### Key Engineering Capabilities
 
@@ -111,7 +113,7 @@ The following resources provide a guided introduction to the framework's archite
 
 | Implementation | Demonstrates |
 | --- | --- |
-| [Technical Engineering Report (PDF)](docs/technical-report.pdf) | Visual architecture, engineering decisions, technical investigations and validated delivery outcomes |
+| [Technical Engineering Report (PDF)](docs/technical-report.pdf) | Visual architecture, engineering decisions, technical investigations, performance testing and validated delivery outcomes |
 | [Combined customer profile tests](tests/combined/customer/profile.spec.ts) | API-driven prerequisites, UI interactions and independent API and database verification |
 | [Combined product details tests](tests/combined/products/details.spec.ts) | Relational SQL queries, computed API attributes and browser consistency |
 | [Combined fixture](fixtures/combined.fixture.ts) | Composition of authentication and database fixtures using Playwright `mergeTests` |
@@ -434,6 +436,7 @@ playwright-automation/
 ├── docs/
 │   ├── assets/
 │   │   └── technical-report-banner.png
+│   ├── technical-report.html
 │   └── technical-report.pdf
 ├── fixtures/
 │   ├── api.fixture.ts
@@ -1288,7 +1291,7 @@ The pinned upstream Nginx configuration includes a server block referencing the 
 
 Unlike the combined local npm command, the CI workflow executes product details even when catalogue browsing fails, provided the catalogue step ran and the workflow has not been cancelled. Explicit Bash execution preserves pipeline failures when output is captured through `tee`; a failed threshold is not converted into a successful step. Available artifacts are uploaded on non-cancelled executions, failure diagnostics are collected and Docker cleanup is attempted even after unsuccessful execution.
 
-Once the workflow is available on the default branch, it can be executed from the repository's Actions tab by selecting **API Performance Tests → Run workflow**. The temporary feature-branch push trigger used for initial validation has been removed; post-merge manual dispatch validation remains pending.
+The workflow can be executed from the repository's Actions tab by selecting **API Performance Tests → Run workflow**. The temporary feature-branch push trigger used for initial validation has been removed. Manual execution from the default branch was successfully verified on 17 December 2026.
 
 #### CI Validation Evidence
 
@@ -1299,28 +1302,31 @@ Initial positive, controlled negative and recovery validation was completed on 1
 | Initial execution | `fa90ad3` | Passed | Passed | Passed | [49927421394](https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/49927421394) |
 | Controlled threshold failure | `4190420` | Failed as intended | Passed | Failed as intended | [49929762506](https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/49929762506) |
 | Recovery | `5647a32` | Passed | Passed | Passed | [49931300061](https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/49931300061) |
+| Post-merge manual dispatch | `d61d7f4` | Passed | Passed | Passed | [49938261907](https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/49938261907) |
 
 During controlled negative-path validation, the catalogue p95 threshold was temporarily reduced from 100 ms to 1 ms. The observed p95 was 16.13 ms. All 600 workload requests and 3,000 response checks succeeded, but the threshold violation produced exit code 99 and failed the execution step. Product details still ran and satisfied all five thresholds, and the overall workflow correctly failed. Artifact publication, failure diagnostics and Docker teardown completed successfully.
 
-The baseline-informed threshold was restored before recovery validation. All three runs uploaded a performance results artifact and completed Docker teardown. The deliberate failing value is not retained in the final test configuration.
+The baseline-informed threshold was restored before recovery validation. All three feature-branch runs uploaded a performance results artifact and completed Docker teardown. The deliberate failing value is not retained in the final test configuration.
+
+On 17 December 2026, a manual workflow dispatch from `main` at commit `d61d7f4` passed TypeScript validation, both performance workloads and all ten thresholds. The performance results artifact was uploaded, Docker teardown succeeded and failure diagnostics were correctly skipped.
 
 #### Latest Reviewed CI Performance Results
 
-The recovery run at commit `5647a32` completed both workloads successfully.
+The post-merge manual run at commit `d61d7f4` completed both workloads successfully on 17 December 2026 ([run 49938261907](https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/49938261907)). The figures below exclude setup and warm-up requests.
 
 | Workload metric | Catalogue browsing | Product details |
 | --- | ---: | ---: |
 | Measured HTTP requests | 600 | 600 |
 | Response checks passed | 3,000 | 3,600 |
 | HTTP failures | 0 | 0 |
-| Average response duration | 10.49 ms | 10.55 ms |
-| p95 response duration | 15.09 ms | 13.33 ms |
-| p99 response duration | 22.71 ms | 18.82 ms |
-| Maximum response duration | 46.66 ms | 38.14 ms |
-| Measured request rate | 9.88 req/s | 9.87 req/s |
+| Average response duration | 13.88 ms | 12.96 ms |
+| p95 response duration | 19.51 ms | 17.03 ms |
+| p99 response duration | 33.15 ms | 26.40 ms |
+| Maximum response duration | 73.24 ms | 41.63 ms |
+| Measured request rate | 9.85 req/s | 9.84 req/s |
 | Thresholds satisfied | 5/5 | 5/5 |
 
-The initial successful CI run also completed 600 measured requests per scenario, with catalogue p95/p99 of 20.81/26.70 ms and product details p95/p99 of 16.53/24.15 ms. These observations demonstrate that the thresholds were satisfied in the validated CI environment as well as locally.
+The initial successful CI run also completed 600 measured requests per scenario, with catalogue p95/p99 of 20.81/26.70 ms and product details p95/p99 of 16.53/24.15 ms. The recovery run at commit `5647a32` completed 600 measured requests per scenario, with catalogue p95/p99 of 15.09/22.71 ms and product details p95/p99 of 13.33/18.82 ms. These observations demonstrate that the thresholds were satisfied in the validated CI environment as well as locally.
 
 #### Performance Reporting and Evidence Retention
 
@@ -2152,6 +2158,8 @@ The framework is under active development.
 - [x] Baseline investigation, warm-up isolation, deterministic product selection and performance thresholds
 - [x] Dedicated API-only performance CI workflow with granular metrics, logs and execution environment metadata
 - [x] Local and CI performance validation, including controlled threshold failure, evidence retention and recovery
+- [x] Post-merge manual performance workflow dispatch validation
+- [x] Refresh technical report and portfolio presentation to incorporate API performance testing
 
 ### Planned
 
@@ -2159,8 +2167,6 @@ The following development opportunities reflect the current direction of the fra
 
 #### Framework Development
 
-- [ ] Post-merge manual performance workflow dispatch validation
-- [ ] Refresh technical report and portfolio presentation to incorporate API performance testing
 - [ ] Extend API performance coverage and explore additional load models, stress, spike and soak testing
 - [ ] Automated README metrics and public reporting with GitHub Pages
 - [ ] Historical performance trends and observability exploration
