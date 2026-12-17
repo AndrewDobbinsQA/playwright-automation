@@ -13,7 +13,7 @@
 ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?style=flat&logo=githubactions&logoColor=white)
 ![BrowserStack](https://raw.githubusercontent.com/AndrewDobbinsQA/AndrewDobbinsQA/main/assets/badges/browserstack.svg)
 
-[![View technical report – Test automation & quality engineering](docs/assets/technical-report-banner.png)](docs/technical-report.pdf)
+[![View technical report – Test automation & quality engineering](docs/assets/technical-report-banner.png)](https://andrewdobbinsqa.github.io/playwright-automation/technical-report.html)
 
 ## Contents
 
@@ -62,7 +62,7 @@ The report also documents the expected-failure safeguard architecture, independe
 
 The refreshed report also documents the independent Grafana k6 API performance layer, including workload design, reusable components, warm-up isolation, baseline investigation, threshold rationale, controlled CI threshold failure and recovery, and successful post-merge manual execution.
 
-The self-contained [HTML report source](docs/technical-report.html) is version-controlled alongside the PDF to support future maintenance and reproducible report generation. The README banner links to the PDF for convenient viewing and download; hosted HTML presentation through GitHub Pages remains a planned enhancement.
+The [browser-based technical engineering report](https://andrewdobbinsqa.github.io/playwright-automation/technical-report.html) is hosted through GitHub Pages. The [PDF version](docs/technical-report.pdf) remains available for download, with the self-contained [HTML source](docs/technical-report.html) version-controlled alongside it to support future maintenance and reproducible report generation.
 
 ## Project Highlights
 
