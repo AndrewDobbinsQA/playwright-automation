@@ -4,7 +4,11 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test:framework": "playwright test --config=playwright.framework.config.ts"
+    "test:framework": "playwright test --config=playwright.framework.config.ts",
+    "typecheck:performance": "tsc --project performance/tsconfig.json",
+    "test:performance:catalogue": "k6 run performance/tests/api/catalogue-browsing.ts",
+    "test:performance:product-details": "k6 run performance/tests/api/product-details.ts",
+    "test:performance": "npm run test:performance:catalogue && npm run test:performance:product-details"
   },
   "keywords": [],
   "author": "",
@@ -12,6 +16,7 @@
   "type": "commonjs",
   "devDependencies": {
     "@playwright/test": "^1.65.1",
+    "@types/k6": "^2.4.1",
     "@types/node": "^24.19.5",
     "browserstack-node-sdk": "1.81.7",
     "dotenv": "^18.0.10",

@@ -12,6 +12,9 @@ node_modules/
 /log/
 /local.log
 
+# Performance testing
+/performance-results/
+
 # Environment variables and secrets
 .env
 .env.*
