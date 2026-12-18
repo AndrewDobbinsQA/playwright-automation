@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Combined UI and API test coverage and recorded execution results using Playwright and TypeScript."
+    />
+    <title>Combined UI/API | Andrew Dobbins</title>
+    <link rel="stylesheet" href="../assets/css/portfolio.css" />
+    <link rel="icon" type="image/svg+xml" href="../assets/brand/favicon.svg" />
+    <script src="../assets/js/portfolio.js" defer></script>
+  </head>
+
+  <body>
+    <header class="site-header" id="top">
+      <div class="container header-inner">
+        <a class="site-brand" href="../">
+          <img src="../assets/brand/colour-strip.svg" alt="" />
+          <span>Andrew Dobbins</span>
+        </a>
+
+        <nav class="site-nav" aria-label="Main navigation">
+          <a href="../">Overview</a>
+          <a href="../technical-report.html">Technical report</a>
+          <a href="https://github.com/AndrewDobbinsQA/playwright-automation"
+            >GitHub</a
+          >
+          <a href="https://www.linkedin.com/in/andrewdobbinsqa/">LinkedIn</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="capability-hero accent-ui-api">
+        <div class="container">
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="../#capabilities">Overview</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Combined UI/API</span>
+          </nav>
+
+          <h1>Combined UI/API testing.</h1>
+
+          <p>Browser-based customer account verification supported by REST API provisioning and independent profile comparison.</p>
+        </div>
+      </section>
+
+      <section class="capability-summary" aria-label="Coverage summary">
+        <div class="container">
+          <dl class="summary-grid">
+            <div class="summary-metric">
+              <dt>Combined scenario</dt>
+              <dd>1</dd>
+            </div>
+
+            <div class="summary-metric">
+              <dt>Configured browser engines</dt>
+              <dd>3</dd>
+            </div>
+
+            <div class="summary-metric">
+              <dt>Configured executions</dt>
+              <dd>3</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="capability-results">
+        <div class="container">
+          <h2>Execution results</h2>
+
+          <div class="results-grid results-grid-two">
+            <article class="result-card accent-ui-api">
+              <h3>Local execution</h3>
+              <p>Docker-based test environment.</p>
+
+              <div class="result-total">
+                <strong data-passed="2" data-total="2" aria-hidden="true">
+                  2/2
+                </strong>
+                <span class="visually-hidden">2 out of 2</span>
+                <span>Passed</span>
+              </div>
+
+              <div class="result-bar" aria-hidden="true">
+                <span style="--result-width: 100%"></span>
+              </div>
+
+              <dl class="result-breakdown">
+                <div>
+                  <dt>Chromium</dt>
+                  <dd>1/1</dd>
+                </div>
+
+                <div>
+                  <dt>Firefox</dt>
+                  <dd>Not run</dd>
+                </div>
+
+                <div>
+                  <dt>WebKit</dt>
+                  <dd>1/1</dd>
+                </div>
+              </dl>
+
+              <div class="result-evidence">
+                <time datetime="2026-12-18">18 Dec 2026</time>
+                <span>5.6 seconds · 5 workers (combined suite)</span>
+              </div>
+            </article>
+
+            <article class="result-card accent-ui-api">
+              <h3>Continuous integration</h3>
+              <p>GitHub Actions regression workflow.</p>
+
+              <div class="result-total">
+                <strong data-passed="3" data-total="3" aria-hidden="true">
+                  3/3
+                </strong>
+                <span class="visually-hidden">3 out of 3</span>
+                <span>Passed</span>
+              </div>
+
+              <div class="result-bar" aria-hidden="true">
+                <span style="--result-width: 100%"></span>
+              </div>
+
+              <dl class="result-breakdown">
+                <div>
+                  <dt>Chromium</dt>
+                  <dd>1/1</dd>
+                </div>
+
+                <div>
+                  <dt>Firefox</dt>
+                  <dd>1/1</dd>
+                </div>
+
+                <div>
+                  <dt>WebKit</dt>
+                  <dd>1/1</dd>
+                </div>
+              </dl>
+
+              <div class="result-evidence">
+                <time datetime="2026-12-18T16:39:34Z">
+                  18 Dec 2026 · 16:39 GMT
+                </time>
+
+                <a
+                  href="https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/50339077262"
+                >
+                  View execution
+                </a>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="capability-coverage">
+        <div class="container">
+          <h2>Test coverage</h2>
+
+          <div class="coverage-group-grid">
+            <div class="execution-item">
+              <h3>API provisioning</h3>
+              <p>Create a temporary customer through the REST API.</p>
+            </div>
+
+            <div class="execution-item">
+              <h3>UI authentication</h3>
+              <p>Sign in using the provisioned customer credentials.</p>
+            </div>
+
+            <div class="execution-item">
+              <h3>Profile verification</h3>
+              <p>Compare displayed profile details with the API registration response.</p>
+            </div>
+
+            <div class="execution-item">
+              <h3>API cleanup</h3>
+              <p>Delete the temporary customer through the API and verify HTTP 204.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <nav class="footer-nav" aria-label="Footer navigation">
+          <a href="https://github.com/AndrewDobbinsQA/playwright-automation"
+            >GitHub</a
+          >
+          <a href="https://www.linkedin.com/in/andrewdobbinsqa/">LinkedIn</a>
+          <a href="#top">Back to top</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>
