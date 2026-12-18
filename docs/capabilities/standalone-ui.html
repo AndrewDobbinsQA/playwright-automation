@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Standalone UI test automation coverage and execution results using Playwright and TypeScript."
+    />
+    <title>Standalone UI | Andrew Dobbins</title>
+    <link rel="stylesheet" href="../assets/css/portfolio.css" />
+    <link rel="icon" type="image/svg+xml" href="../assets/brand/favicon.svg" />
+    <script src="../assets/js/portfolio.js" defer></script>
+  </head>
+
+  <body>
+    <header class="site-header" id="top">
+      <div class="container header-inner">
+        <a class="site-brand" href="../">
+          <img src="../assets/brand/colour-strip.svg" alt="" />
+          <span>Andrew Dobbins</span>
+        </a>
+
+        <nav class="site-nav" aria-label="Main navigation">
+          <a href="../">Overview</a>
+          <a href="../technical-report.html">Technical report</a>
+          <a href="https://github.com/AndrewDobbinsQA/playwright-automation"
+            >GitHub</a
+          >
+          <a href="https://www.linkedin.com/in/andrewdobbinsqa/">LinkedIn</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="capability-hero accent-ui">
+        <div class="container">
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="../#capabilities">Overview</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Standalone UI</span>
+          </nav>
+
+          <h1>Standalone UI testing.</h1>
+
+          <p>
+            Browser-based functional automation covering application behaviour,
+            authentication, product search and category filtering.
+          </p>
+        </div>
+      </section>
+
+      <section class="capability-summary" aria-label="Coverage summary">
+        <div class="container">
+          <dl class="summary-grid">
+            <div class="summary-metric">
+              <dt>Standalone scenarios</dt>
+              <dd>10</dd>
+            </div>
+
+            <div class="summary-metric">
+              <dt>Configured browser engines</dt>
+              <dd>3</dd>
+            </div>
+
+            <div class="summary-metric">
+              <dt>Configured executions</dt>
+              <dd>30</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="capability-results">
+        <div class="container">
+          <h2>Execution results</h2>
+
+          <div class="results-grid">
+            <article class="result-card accent-ui">
+              <h3>Local execution</h3>
+              <p>Docker-based test environment.</p>
+
+              <div class="result-total">
+                <strong data-passed="20" data-total="20" aria-hidden="true">
+                  20/20
+                </strong>
+                <span class="visually-hidden">20 out of 20</span>
+                <span>Passed</span>
+              </div>
+
+              <div class="result-bar" aria-hidden="true">
+                <span style="--result-width: 100%"></span>
+              </div>
+
+              <dl class="result-breakdown">
+                <div>
+                  <dt>Chromium</dt>
+                  <dd>10/10</dd>
+                </div>
+
+                <div>
+                  <dt>Firefox</dt>
+                  <dd>Not run</dd>
+                </div>
+
+                <div>
+                  <dt>WebKit</dt>
+                  <dd>10/10</dd>
+                </div>
+              </dl>
+
+              <div class="result-evidence">
+                <time datetime="2026-12-18">18 Dec 2026</time>
+                <span>8.3 seconds · 5 workers</span>
+              </div>
+            </article>
+
+            <article class="result-card accent-ui">
+              <h3>Continuous integration</h3>
+              <p>GitHub Actions regression workflow.</p>
+
+              <div class="result-total">
+                <strong data-passed="30" data-total="30" aria-hidden="true">
+                  30/30
+                </strong>
+                <span class="visually-hidden">30 out of 30</span>
+                <span>Passed</span>
+              </div>
+
+              <div class="result-bar" aria-hidden="true">
+                <span style="--result-width: 100%"></span>
+              </div>
+
+              <dl class="result-breakdown">
+                <div>
+                  <dt>Chromium</dt>
+                  <dd>10/10</dd>
+                </div>
+
+                <div>
+                  <dt>Firefox</dt>
+                  <dd>10/10</dd>
+                </div>
+
+                <div>
+                  <dt>WebKit</dt>
+                  <dd>10/10</dd>
+                </div>
+              </dl>
+
+              <div class="result-evidence">
+                <time datetime="2026-12-18T12:58:47Z">
+                  18 Dec 2026 · 12:58 GMT
+                </time>
+
+                <a
+                  href="https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/50299227145"
+                >
+                  View execution
+                </a>
+              </div>
+            </article>
+
+            <article class="result-card accent-ui">
+              <h3>Cloud browser execution</h3>
+              <p>BrowserStack homepage smoke test.</p>
+
+              <div class="result-total">
+                <strong data-passed="1" data-total="1" aria-hidden="true">
+                  1/1
+                </strong>
+                <span class="visually-hidden">1 out of 1</span>
+                <span>Passed</span>
+              </div>
+
+              <div class="result-bar" aria-hidden="true">
+                <span style="--result-width: 100%"></span>
+              </div>
+
+              <dl class="result-breakdown">
+                <div>
+                  <dt>Chrome / Windows 11</dt>
+                  <dd>1/1</dd>
+                </div>
+              </dl>
+
+              <div class="result-evidence">
+                <time datetime="2026-12-14T20:47:25Z">
+                  14 Dec 2026 · 20:47 GMT
+                </time>
+
+                <a
+                  href="https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/49387859155"
+                >
+                  View execution
+                </a>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="capability-coverage">
+        <div class="container">
+          <h2>Test coverage</h2>
+
+          <dl class="coverage-grid">
+            <div class="coverage-item">
+              <dt>Homepage</dt>
+              <dd>1</dd>
+            </div>
+
+            <div class="coverage-item">
+              <dt>Authentication</dt>
+              <dd>3</dd>
+            </div>
+
+            <div class="coverage-item">
+              <dt>Product search</dt>
+              <dd>4</dd>
+            </div>
+
+            <div class="coverage-item">
+              <dt>Category filtering</dt>
+              <dd>2</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <nav class="footer-nav" aria-label="Footer navigation">
+          <a href="https://github.com/AndrewDobbinsQA/playwright-automation"
+            >GitHub</a
+          >
+          <a href="https://www.linkedin.com/in/andrewdobbinsqa/">LinkedIn</a>
+          <a href="#top">Back to top</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>
