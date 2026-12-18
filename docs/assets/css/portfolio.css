@@ -927,3 +927,25 @@ button:focus-visible {
         padding-block: 40px 48px;
     }
 }
+
+/* Capability validation and engineering approach */
+
+.coverage-validation dd {
+    text-align: right;
+}
+
+.capability-approach {
+    padding-block: 56px 72px;
+}
+
+.capability-approach h2 {
+    margin: 0 0 32px;
+    font-size: clamp(1.75rem, 3vw, 2.5rem);
+    letter-spacing: -0.025em;
+}
+
+@media (max-width: 600px) {
+    .capability-approach {
+        padding-block: 40px 48px;
+    }
+}
