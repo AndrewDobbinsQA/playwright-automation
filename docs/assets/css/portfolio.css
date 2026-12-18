@@ -820,3 +820,110 @@ button:focus-visible {
 .coverage-grid {
     align-items: start;
 }
+
+/* Two-environment execution layout */
+
+.results-grid-two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Grouped capability coverage */
+
+.coverage-group-grid,
+.safeguard-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 48px;
+    align-items: start;
+}
+
+.coverage-group h3 {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 0 0 20px;
+    font-size: 1.375rem;
+}
+
+.coverage-group-total {
+    font-size: 2.75rem;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.04em;
+}
+
+.coverage-breakdown {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+}
+
+.coverage-breakdown > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.coverage-breakdown dt {
+    color: var(--colour-muted);
+}
+
+.coverage-breakdown dd {
+    margin: 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Expected-failure safeguards */
+
+.capability-safeguards {
+    padding-block: 56px 72px;
+}
+
+.capability-safeguards h2 {
+    margin: 0 0 24px;
+    font-size: clamp(1.75rem, 3vw, 2.5rem);
+    letter-spacing: -0.025em;
+}
+
+.safeguard-intro {
+    max-width: 78ch;
+    margin: 0 0 32px;
+    color: var(--colour-muted);
+}
+
+.safeguard-item h3 {
+    margin: 0 0 10px;
+    font-size: 1.375rem;
+}
+
+.safeguard-item p {
+    margin: 0 0 16px;
+    color: var(--colour-muted);
+}
+
+.safeguard-item a {
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+@media (max-width: 768px) {
+    .results-grid-two,
+    .coverage-group-grid,
+    .safeguard-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .coverage-group-grid,
+    .safeguard-grid {
+        gap: 32px;
+    }
+}
+
+@media (max-width: 600px) {
+    .capability-safeguards {
+        padding-block: 40px 48px;
+    }
+}
