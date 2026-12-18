@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Standalone REST API test automation coverage and recorded execution results using Playwright and TypeScript."
+    />
+    <title>Standalone API | Andrew Dobbins</title>
+    <link rel="stylesheet" href="../assets/css/portfolio.css" />
+    <link rel="icon" type="image/svg+xml" href="../assets/brand/favicon.svg" />
+    <script src="../assets/js/portfolio.js" defer></script>
+  </head>
+
+  <body>
+    <header class="site-header" id="top">
+      <div class="container header-inner">
+        <a class="site-brand" href="../">
+          <img src="../assets/brand/colour-strip.svg" alt="" />
+          <span>Andrew Dobbins</span>
+        </a>
+
+        <nav class="site-nav" aria-label="Main navigation">
+          <a href="../">Overview</a>
+          <a href="../technical-report.html">Technical report</a>
+          <a href="https://github.com/AndrewDobbinsQA/playwright-automation"
+            >GitHub</a
+          >
+          <a href="https://www.linkedin.com/in/andrewdobbinsqa/">LinkedIn</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="capability-hero accent-api">
+        <div class="container">
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="../#capabilities">Overview</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Standalone API</span>
+          </nav>
+
+          <h1>Standalone API testing.</h1>
+
+          <p>
+            Independent REST API automation covering authentication, product
+            catalogue, filtering, search, sorting and response validation.
+          </p>
+        </div>
+      </section>
+
+      <section class="capability-summary" aria-label="Coverage summary">
+        <div class="container">
+          <dl class="summary-grid">
+            <div class="summary-metric">
+              <dt>Standalone scenarios</dt>
+              <dd>84</dd>
+            </div>
+
+            <div class="summary-metric">
+              <dt>Test specification files</dt>
+              <dd>14</dd>
+            </div>
+
+            <div class="summary-metric">
+              <dt>Expected failure scenarios</dt>
+              <dd>5</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="capability-results">
+        <div class="container">
+          <h2>Execution results</h2>
+
+          <div class="results-grid results-grid-two">
+            <article class="result-card accent-api">
+              <h3>Local execution</h3>
+              <p>Docker-based test environment.</p>
+
+              <div class="result-total">
+                <strong data-passed="79" data-total="84" aria-hidden="true">
+                  79/84
+                </strong>
+                <span class="visually-hidden">79 out of 84</span>
+                <span>Passed</span>
+              </div>
+
+              <div class="result-bar" aria-hidden="true">
+                <span style="--result-width: 94.047619%"></span>
+              </div>
+
+              <dl class="result-breakdown">
+                <div>
+                  <dt>Accepted expected failures</dt>
+                  <dd>5</dd>
+                </div>
+
+                <div>
+                  <dt>Unexpected failures</dt>
+                  <dd>0</dd>
+                </div>
+              </dl>
+
+              <div class="result-evidence">
+                <time datetime="2026-12-18">18 Dec 2026</time>
+                <span>3.9 seconds · 5 workers</span>
+              </div>
+            </article>
+
+            <article class="result-card accent-api">
+              <h3>Continuous integration</h3>
+              <p>GitHub Actions regression workflow.</p>
+
+              <div class="result-total">
+                <strong data-passed="79" data-total="84" aria-hidden="true">
+                  79/84
+                </strong>
+                <span class="visually-hidden">79 out of 84</span>
+                <span>Passed</span>
+              </div>
+
+              <div class="result-bar" aria-hidden="true">
+                <span style="--result-width: 94.047619%"></span>
+              </div>
+
+              <dl class="result-breakdown">
+                <div>
+                  <dt>Accepted expected failures</dt>
+                  <dd>5</dd>
+                </div>
+
+                <div>
+                  <dt>Unexpected failures</dt>
+                  <dd>0</dd>
+                </div>
+              </dl>
+
+              <div class="result-evidence">
+                <time datetime="2026-12-18T14:41:37Z">
+                  18 Dec 2026 · 14:41 GMT
+                </time>
+
+                <a
+                  href="https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/50316695143"
+                >
+                  View execution
+                </a>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="capability-coverage">
+        <div class="container">
+          <h2>Test coverage</h2>
+
+          <div class="coverage-group-grid">
+            <section class="coverage-group">
+              <h3>
+                Authentication
+                <span class="coverage-group-total">31<span class="visually-hidden"> scenarios</span></span>
+              </h3>
+
+              <dl class="coverage-breakdown">
+                <div>
+                  <dt>Login</dt>
+                  <dd>12</dd>
+                </div>
+
+                <div>
+                  <dt>Account lockout</dt>
+                  <dd>3</dd>
+                </div>
+
+                <div>
+                  <dt>Logout</dt>
+                  <dd>6</dd>
+                </div>
+
+                <div>
+                  <dt>User profile</dt>
+                  <dd>5</dd>
+                </div>
+
+                <div>
+                  <dt>Token refresh</dt>
+                  <dd>5</dd>
+                </div>
+              </dl>
+            </section>
+
+            <section class="coverage-group">
+              <h3>
+                Products
+                <span class="coverage-group-total">53<span class="visually-hidden"> scenarios</span></span>
+              </h3>
+
+              <dl class="coverage-breakdown">
+                <div>
+                  <dt>Catalogue</dt>
+                  <dd>7</dd>
+                </div>
+
+                <div>
+                  <dt>Product details</dt>
+                  <dd>3</dd>
+                </div>
+
+                <div>
+                  <dt>Category and brand filtering</dt>
+                  <dd>6</dd>
+                </div>
+
+                <div>
+                  <dt>Combined filtering</dt>
+                  <dd>3</dd>
+                </div>
+
+                <div>
+                  <dt>Price filtering</dt>
+                  <dd>6</dd>
+                </div>
+
+                <div>
+                  <dt>Related products</dt>
+                  <dd>4</dd>
+                </div>
+
+                <div>
+                  <dt>Rental filtering</dt>
+                  <dd>6</dd>
+                </div>
+
+                <div>
+                  <dt>Search</dt>
+                  <dd>14</dd>
+                </div>
+
+                <div>
+                  <dt>Sorting</dt>
+                  <dd>4</dd>
+                </div>
+              </dl>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <section class="capability-safeguards">
+        <div class="container">
+          <h2>Expected-failure safeguards</h2>
+
+          <p class="safeguard-intro">
+            Both recorded runs completed all 84 scenarios. The progress bars
+            represent conventional passes only. Known defects remain under
+            test, with a safeguard that accepts only the identified failure
+            signatures and rejects unrelated errors or unexpected passes.
+          </p>
+
+          <div class="safeguard-grid">
+            <article class="safeguard-item">
+              <h3>Token refresh</h3>
+              <p>
+                3 scenarios cover missing, malformed and tampered authentication
+                tokens that return HTTP 500 instead of the expected client error.
+              </p>
+              <a href="https://github.com/AndrewDobbinsQA/playwright-automation/issues/19">
+                View issue #19
+              </a>
+            </article>
+
+            <article class="safeguard-item">
+              <h3>Related products</h3>
+              <p>
+                2 scenarios cover nonexistent and malformed product identifiers
+                that return HTTP 500 instead of HTTP 404.
+              </p>
+              <a href="https://github.com/AndrewDobbinsQA/playwright-automation/issues/12">
+                View issue #12
+              </a>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <nav class="footer-nav" aria-label="Footer navigation">
+          <a href="https://github.com/AndrewDobbinsQA/playwright-automation"
+            >GitHub</a
+          >
+          <a href="https://www.linkedin.com/in/andrewdobbinsqa/">LinkedIn</a>
+          <a href="#top">Back to top</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>
