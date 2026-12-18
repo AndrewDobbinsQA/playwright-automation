@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Standalone database test coverage and recorded execution results using SQL, Playwright and TypeScript."
+    />
+    <title>Standalone database | Andrew Dobbins</title>
+    <link rel="stylesheet" href="../assets/css/portfolio.css" />
+    <link rel="icon" type="image/svg+xml" href="../assets/brand/favicon.svg" />
+    <script src="../assets/js/portfolio.js" defer></script>
+  </head>
+
+  <body>
+    <header class="site-header" id="top">
+      <div class="container header-inner">
+        <a class="site-brand" href="../">
+          <img src="../assets/brand/colour-strip.svg" alt="" />
+          <span>Andrew Dobbins</span>
+        </a>
+
+        <nav class="site-nav" aria-label="Main navigation">
+          <a href="../">Overview</a>
+          <a href="../technical-report.html">Technical report</a>
+          <a href="https://github.com/AndrewDobbinsQA/playwright-automation"
+            >GitHub</a
+          >
+          <a href="https://www.linkedin.com/in/andrewdobbinsqa/">LinkedIn</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="capability-hero accent-db">
+        <div class="container">
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="../#capabilities">Overview</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Standalone database</span>
+          </nav>
+
+          <h1>Standalone database testing.</h1>
+
+          <p>
+            Direct SQL-based validation of product catalogue integrity, field
+            constraints and image assignments.
+          </p>
+        </div>
+      </section>
+
+      <section class="capability-summary" aria-label="Coverage summary">
+        <div class="container">
+          <dl class="summary-grid">
+            <div class="summary-metric">
+              <dt>Standalone scenarios</dt>
+              <dd>5</dd>
+            </div>
+
+            <div class="summary-metric">
+              <dt>Test specification file</dt>
+              <dd>1</dd>
+            </div>
+
+            <div class="summary-metric">
+              <dt>SQL write queries</dt>
+              <dd>0</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="capability-results">
+        <div class="container">
+          <h2>Execution results</h2>
+
+          <div class="results-grid results-grid-two">
+            <article class="result-card accent-db">
+              <h3>Local execution</h3>
+              <p>Docker-based test environment.</p>
+
+              <div class="result-total">
+                <strong data-passed="5" data-total="5" aria-hidden="true">
+                  5/5
+                </strong>
+                <span class="visually-hidden">5 out of 5</span>
+                <span>Passed</span>
+              </div>
+
+              <div class="result-bar" aria-hidden="true">
+                <span style="--result-width: 100%"></span>
+              </div>
+
+              <dl class="result-breakdown">
+                <div>
+                  <dt>Catalogue integrity</dt>
+                  <dd>5/5</dd>
+                </div>
+
+                <div>
+                  <dt>Unexpected failures</dt>
+                  <dd>0</dd>
+                </div>
+              </dl>
+
+              <div class="result-evidence">
+                <time datetime="2026-12-18">18 Dec 2026</time>
+                <span>464 milliseconds · 5 workers</span>
+              </div>
+            </article>
+
+            <article class="result-card accent-db">
+              <h3>Continuous integration</h3>
+              <p>GitHub Actions regression workflow.</p>
+
+              <div class="result-total">
+                <strong data-passed="5" data-total="5" aria-hidden="true">
+                  5/5
+                </strong>
+                <span class="visually-hidden">5 out of 5</span>
+                <span>Passed</span>
+              </div>
+
+              <div class="result-bar" aria-hidden="true">
+                <span style="--result-width: 100%"></span>
+              </div>
+
+              <dl class="result-breakdown">
+                <div>
+                  <dt>Catalogue integrity</dt>
+                  <dd>5/5</dd>
+                </div>
+
+                <div>
+                  <dt>Unexpected failures</dt>
+                  <dd>0</dd>
+                </div>
+              </dl>
+
+              <div class="result-evidence">
+                <time datetime="2026-12-18T16:03:32Z">
+                  18 Dec 2026 · 16:03 GMT
+                </time>
+
+                <a
+                  href="https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/50332152935"
+                >
+                  View execution
+                </a>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="capability-coverage">
+        <div class="container">
+          <h2>Test coverage</h2>
+
+          <div class="coverage-group-grid">
+            <section class="coverage-group">
+              <h3>Catalogue and text fields</h3>
+
+              <dl class="coverage-breakdown coverage-validation">
+                <div>
+                  <dt>Catalogue records</dt>
+                  <dd>&gt; 0</dd>
+                </div>
+
+                <div>
+                  <dt>Product names</dt>
+                  <dd>Non-blank; ≤ 120 chars</dd>
+                </div>
+
+                <div>
+                  <dt>Product descriptions</dt>
+                  <dd>≤ 1,250 chars</dd>
+                </div>
+              </dl>
+            </section>
+
+            <section class="coverage-group">
+              <h3>Flags and image assignments</h3>
+
+              <dl class="coverage-breakdown coverage-validation">
+                <div>
+                  <dt>Boolean flags</dt>
+                  <dd>0 or 1</dd>
+                </div>
+
+                <div>
+                  <dt>Image identifier</dt>
+                  <dd>Not null</dd>
+                </div>
+              </dl>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <section class="capability-approach">
+        <div class="container">
+          <h2>Engineering approach</h2>
+
+          <div class="execution-grid">
+            <div class="execution-item">
+              <h3>Read-only by design</h3>
+              <p>SELECT queries without record modifications.</p>
+            </div>
+
+            <div class="execution-item">
+              <h3>Direct database access</h3>
+              <p>Independent of the UI and REST API.</p>
+            </div>
+
+            <div class="execution-item">
+              <h3>Typed query results</h3>
+              <p>TypeScript models and worker-scoped database clients.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <nav class="footer-nav" aria-label="Footer navigation">
+          <a href="https://github.com/AndrewDobbinsQA/playwright-automation"
+            >GitHub</a
+          >
+          <a href="https://www.linkedin.com/in/andrewdobbinsqa/">LinkedIn</a>
+          <a href="#top">Back to top</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>
