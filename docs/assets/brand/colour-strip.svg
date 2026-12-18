@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="460" height="35" viewBox="0 0 460 35">
+  <defs><clipPath id="strip"><rect width="460" height="35" rx="17.5"/></clipPath></defs>
+  <g clip-path="url(#strip)">
+    <rect width="115" height="35" fill="#0864F5"/>
+    <rect x="115" width="115" height="35" fill="#FFC524"/>
+    <rect x="230" width="115" height="35" fill="#FF435E"/>
+    <rect x="345" width="115" height="35" fill="#009B78"/>
+  </g>
+</svg>

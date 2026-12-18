@@ -1,14 +1,178 @@
 <!DOCTYPE html>
 <html lang="en-GB">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="refresh" content="0; url=technical-report.html">
-    <title>Test automation &amp; quality engineering</title>
-</head>
-<body>
-    <h1>Technical engineering report</h1>
-    <p><a href="technical-report.html">View the report</a></p>
-    <p><a href="technical-report.pdf">Download the PDF</a></p>
-</body>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="description" content="Andrew Dobbins — test automation and quality engineering portfolio.">
+        <title>Andrew Dobbins | Test automation &amp; quality engineering</title>
+        <link rel="stylesheet" href="assets/css/portfolio.css">
+        <link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg">
+    </head>
+    <body>
+        <header class="site-header" id="top">
+            <div class="container header-inner">
+                <a class="site-brand" href="./">
+                    <img src="assets/brand/colour-strip.svg" alt="">
+                    <span>Andrew Dobbins</span>
+                </a>
+
+                <nav class="site-nav" aria-label="Main navigation">
+                    <a href="./" aria-current="page">Overview</a>
+                    <a href="technical-report.html">Technical report</a>
+                    <a href="https://github.com/AndrewDobbinsQA/playwright-automation">GitHub</a>
+                    <a href="https://www.linkedin.com/in/andrewdobbinsqa/">LinkedIn</a>
+                </nav>
+            </div>
+        </header>
+
+        <main>
+            <section class="hero">
+                <div class="container hero-inner">
+                    <div class="hero-content">
+                        <h1>Test automation &amp; quality engineering.</h1>
+
+                        <p>An independent Playwright and TypeScript framework covering UI, REST API, database validation and Grafana k6 performance testing.</p>
+                    </div>
+
+                    <img
+                        class="hero-sculpture"
+                        src="assets/brand/sculpture.svg"
+                        alt=""
+                    >
+                </div>
+            </section>
+
+            <section class="capabilities" id="capabilities">
+                <div class="container">
+                    <h2>Framework capabilities</h2>
+
+                    <div class="capability-grid">
+                        <a class="capability-card accent-ui" href="technical-report.html#test-coverage">
+                            <h3>Standalone UI</h3>
+                            <p>Browser-based functional automation across multiple browser engines.</p>
+
+                            <div class="capability-card-footer">
+                                <img class="capability-icon" src="assets/icons/capability-ui.svg" alt="">
+                                <span class="capability-arrow" aria-hidden="true">→</span>
+                            </div>
+                        </a>
+
+                        <a class="capability-card accent-api" href="technical-report.html#test-coverage">
+                            <h3>Standalone API</h3>
+                            <p>Independent REST API testing and response validation.</p>
+
+                            <div class="capability-card-footer">
+                                <img class="capability-icon" src="assets/icons/capability-api.svg" alt="">
+                                <span class="capability-arrow" aria-hidden="true">→</span>
+                            </div>
+                        </a>
+
+                        <a class="capability-card accent-db" href="technical-report.html#database-testing">
+                            <h3>Standalone database</h3>
+                            <p>Direct SQL-based validation of relational data and integrity.</p>
+
+                            <div class="capability-card-footer">
+                                <img class="capability-icon" src="assets/icons/capability-db.svg" alt="">
+                                <span class="capability-arrow" aria-hidden="true">→</span>
+                            </div>
+                        </a>
+
+                        <a class="capability-card accent-ui-api" href="technical-report.html#test-coverage">
+                            <h3>Combined UI/API</h3>
+                            <p>Browser interactions supported by independent REST API verification.</p>
+
+                            <div class="capability-card-footer">
+                                <img class="capability-icon" src="assets/icons/capability-ui-api.svg" alt="">
+                                <span class="capability-arrow" aria-hidden="true">→</span>
+                            </div>
+                        </a>
+
+                        <a class="capability-card accent-ui-api-db" href="technical-report.html#combined-testing">
+                            <h3>Combined UI/API/database</h3>
+                            <p>Cross-layer verification of application state and persisted data.</p>
+
+                            <div class="capability-card-footer">
+                                <img class="capability-icon" src="assets/icons/capability-ui-api-db.svg" alt="">
+                                <span class="capability-arrow" aria-hidden="true">→</span>
+                            </div>
+                        </a>
+
+                        <a class="capability-card accent-api" href="technical-report.html#performance-strategy">
+                            <h3>API performance</h3>
+                            <p>Grafana k6 workloads, performance metrics and threshold enforcement.</p>
+
+                            <div class="capability-card-footer">
+                                <img class="capability-icon" src="assets/icons/capability-performance.svg" alt="">
+                                <span class="capability-arrow" aria-hidden="true">→</span>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </section>
+
+            <section class="execution-environments">
+                <div class="container">
+                    <h2>Execution environments</h2>
+
+                    <div class="execution-grid">
+                        <div class="execution-item">
+                            <h3>Local execution</h3>
+                            <p>Reproducible Docker-based development and test environments.</p>
+                        </div>
+
+                        <div class="execution-item">
+                            <h3>Continuous integration</h3>
+                            <p>Automated regression and independent performance testing through GitHub Actions.</p>
+                        </div>
+
+                        <div class="execution-item">
+                            <h3>Cloud browser execution</h3>
+                            <p>Selected browser-based scenarios executed through BrowserStack Automate and Local.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="report-showcase" id="report">
+                <div class="container report-inner">
+                    <div class="report-content">
+                        <h2>Technical engineering report</h2>
+
+                        <p>Explore the framework architecture, engineering decisions and validated delivery across UI, API, database and performance testing.</p>
+
+                        <p>Includes execution strategies, test reliability safeguards and measured performance results with controlled CI threshold validation.</p>
+
+                        <div class="report-actions">
+                            <a class="button-primary" href="technical-report.html">
+                                Read online
+                            </a>
+                            <a class="button-secondary" href="technical-report.pdf" download>
+                                Download PDF
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="report-preview">
+                        <img
+                            src="assets/technical-report-preview.png"
+                            alt="Preview of the solution architecture and performance validation and CI pages of the technical report"
+                            width="2400"
+                            height="1350"
+                            loading="lazy"
+                        >
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="site-footer">
+            <div class="container footer-inner">
+                <nav class="footer-nav" aria-label="Footer navigation">
+                    <a href="https://github.com/AndrewDobbinsQA/playwright-automation">GitHub</a>
+                    <a href="https://www.linkedin.com/in/andrewdobbinsqa/">LinkedIn</a>
+                    <a href="#top">Back to top</a>
+                </nav>
+            </div>
+        </footer>
+    </body>
 </html>
