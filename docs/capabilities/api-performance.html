@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Recorded Grafana k6 API performance results for catalogue browsing and product details, comparing local and CI execution." />
+    <title>API performance | Andrew Dobbins</title>
+    <link rel="stylesheet" href="../assets/css/portfolio.css" />
+    <link rel="stylesheet" href="../assets/css/performance.css" />
+    <link rel="icon" type="image/svg+xml" href="../assets/brand/favicon.svg" />
+    <script src="../assets/js/portfolio.js" defer></script>
+    <script src="../assets/js/performance.js" defer></script>
+  </head>
+
+  <body>
+    <header class="site-header" id="top">
+      <div class="container header-inner">
+        <a class="site-brand" href="../">
+          <img src="../assets/brand/colour-strip.svg" alt="" />
+          <span>Andrew Dobbins</span>
+        </a>
+
+        <nav class="site-nav" aria-label="Main navigation">
+          <a href="../">Overview</a>
+          <a href="../technical-report.html">Technical report</a>
+          <a href="https://github.com/AndrewDobbinsQA/playwright-automation"
+            >GitHub</a
+          >
+          <a href="https://www.linkedin.com/in/andrewdobbinsqa/">LinkedIn</a>
+        </nav>
+      </div>
+    </header>
+
+
+    <main class="performance-page">
+      <section class="capability-hero accent-api">
+        <div class="container">
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="../#capabilities">Overview</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">API performance</span>
+          </nav>
+          <h1>API performance testing.</h1>
+          <p>Grafana k6 workloads measuring REST API response times, throughput and reliability against explicit performance thresholds.</p>
+        </div>
+      </section>
+
+      <section class="capability-summary" aria-label="Workload configuration">
+        <div class="container">
+          <dl class="summary-grid">
+            <div class="summary-metric"><dt>Workload scenarios</dt><dd>2</dd></div>
+            <div class="summary-metric"><dt>Virtual users per scenario</dt><dd>10</dd></div>
+            <div class="summary-metric"><dt>Workload duration</dt><dd>60<span class="performance-unit">s</span></dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="capability-results">
+        <div class="container">
+          <div class="performance-section-heading"><h2>Execution results</h2><p>Recorded results · 18 Dec 2026</p></div>
+          <div class="results-grid results-grid-two">
+
+      <article class="result-card" data-performance-animate>
+        <h3>Local execution</h3>
+        <p>Docker-based test environment.</p>
+        <div class="result-total">
+          <strong data-passed="10" data-total="10" aria-hidden="true">10/10</strong>
+          <span class="visually-hidden">10 out of 10</span>
+          <span>Thresholds passed</span>
+        </div>
+        <div class="result-bar" aria-hidden="true"><span style="--result-width: 100%"></span></div>
+        <dl class="result-breakdown performance-execution-breakdown">
+          <div><dt>Workload requests</dt><dd><span data-count-to="1180" aria-hidden="true">1,180</span><span class="visually-hidden">1,180</span></dd></div>
+          <div><dt>Successful checks</dt><dd><span data-count-to="6490" aria-hidden="true">6,490</span><span class="visually-hidden">6,490</span></dd></div>
+          <div><dt>HTTP failure rate</dt><dd>0%</dd></div>
+        </dl>
+        <div class="result-evidence">
+          <time datetime="2026-12-18">18 Dec 2026 · 18:11–18:13 GMT</time>
+          <span>Grafana k6 · recorded local run</span>
+        </div>
+      </article>
+
+      <article class="result-card" data-performance-animate>
+        <h3>Continuous integration</h3>
+        <p>GitHub Actions performance workflow.</p>
+        <div class="result-total">
+          <strong data-passed="10" data-total="10" aria-hidden="true">10/10</strong>
+          <span class="visually-hidden">10 out of 10</span>
+          <span>Thresholds passed</span>
+        </div>
+        <div class="result-bar" aria-hidden="true"><span style="--result-width: 100%"></span></div>
+        <dl class="result-breakdown performance-execution-breakdown">
+          <div><dt>Workload requests</dt><dd><span data-count-to="1200" aria-hidden="true">1,200</span><span class="visually-hidden">1,200</span></dd></div>
+          <div><dt>Successful checks</dt><dd><span data-count-to="6600" aria-hidden="true">6,600</span><span class="visually-hidden">6,600</span></dd></div>
+          <div><dt>HTTP failure rate</dt><dd>0%</dd></div>
+        </dl>
+        <div class="result-evidence">
+          <time datetime="2026-12-18">18 Dec 2026 · 18:21–18:23 GMT</time>
+          <a href="https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/50358704692">View execution</a>
+        </div>
+      </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="performance-section performance-section-stone">
+        <div class="container">
+          <div class="performance-section-heading">
+            <h2>Response times</h2>
+            <p>Mean response time (ms) in five-second intervals, measured from the first workload response.</p>
+          </div>
+          <div class="performance-legend" aria-label="Chart legend">
+            <span><i class="performance-line-key local" aria-hidden="true"></i>Local execution</span>
+            <span><i class="performance-line-key ci" aria-hidden="true"></i>Continuous integration</span>
+          </div>
+          <div class="performance-grid">
+
+      <article class="performance-panel" data-performance-animate>
+        <h3>Catalogue browsing</h3>
+        <p class="performance-endpoint">GET /products</p>
+        <figure class="performance-figure">
+          <div class="performance-graph" aria-hidden="true">
+            <div class="performance-y-axis"><span>40</span><span>30</span><span>20</span><span>10</span><span>0</span></div>
+            <div class="performance-plot">
+              <div class="performance-gridlines"><span></span><span></span><span></span><span></span><span></span></div>
+              <div class="performance-series">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
+                  <polyline class="performance-line-local" points="4.1667,19.7750 12.5000,24.9000 20.8333,22.8500 29.1667,25.9000 37.5000,28.7000 45.8333,12.8000 54.1667,29.8000 62.5000,26.1000 70.8333,36.0000 79.1667,37.2000 87.5000,37.0750 95.8333,20.3250" />
+                  <polyline class="performance-line-ci" points="4.1667,48.7750 12.5000,67.2500 20.8333,63.9500 29.1667,65.0500 37.5000,64.3000 45.8333,63.0500 54.1667,64.9250 62.5000,65.5250 70.8333,63.2750 79.1667,59.9500 87.5000,62.8000 95.8333,62.7750" />
+                </svg>
+              </div>
+            </div>
+            <div class="performance-x-axis"><span>0</span><span>15</span><span>30</span><span>45</span><span>60 s</span></div>
+          </div>
+          <figcaption class="visually-hidden">
+            Average response time in milliseconds by five-second interval, comparing
+            local and CI workloads. Exact values are available in the table below.
+          </figcaption>
+        </figure>
+        <div class="performance-chart-summary">
+          <div><span><i class="performance-line-key local" aria-hidden="true"></i>Local average</span><strong>29.30 ms</strong><small>Peak 87.48 ms</small></div>
+          <div><span><i class="performance-line-key ci" aria-hidden="true"></i>CI average</span><strong>14.94 ms</strong><small>Peak 83.59 ms</small></div>
+        </div>
+        <details class="performance-data">
+          <summary>View interval data</summary>
+          <table class="performance-table">
+            <caption class="visually-hidden">Catalogue browsing mean response times in milliseconds</caption>
+            <thead><tr><th scope="col">Interval</th><th scope="col">Local (ms)</th><th scope="col">CI (ms)</th></tr></thead>
+            <tbody><tr><th scope="row">0–5 s</th><td>32.09</td><td>20.49</td></tr>
+<tr><th scope="row">5–10 s</th><td>30.04</td><td>13.10</td></tr>
+<tr><th scope="row">10–15 s</th><td>30.86</td><td>14.42</td></tr>
+<tr><th scope="row">15–20 s</th><td>29.64</td><td>13.98</td></tr>
+<tr><th scope="row">20–25 s</th><td>28.52</td><td>14.28</td></tr>
+<tr><th scope="row">25–30 s</th><td>34.88</td><td>14.78</td></tr>
+<tr><th scope="row">30–35 s</th><td>28.08</td><td>14.03</td></tr>
+<tr><th scope="row">35–40 s</th><td>29.56</td><td>13.79</td></tr>
+<tr><th scope="row">40–45 s</th><td>25.60</td><td>14.69</td></tr>
+<tr><th scope="row">45–50 s</th><td>25.12</td><td>16.02</td></tr>
+<tr><th scope="row">50–55 s</th><td>25.17</td><td>14.88</td></tr>
+<tr><th scope="row">55–60 s</th><td>31.87</td><td>14.89</td></tr></tbody>
+          </table>
+        </details>
+      </article>
+      <article class="performance-panel" data-performance-animate>
+        <h3>Product details</h3>
+        <p class="performance-endpoint">GET /products/{id}</p>
+        <figure class="performance-figure">
+          <div class="performance-graph" aria-hidden="true">
+            <div class="performance-y-axis"><span>40</span><span>30</span><span>20</span><span>10</span><span>0</span></div>
+            <div class="performance-plot">
+              <div class="performance-gridlines"><span></span><span></span><span></span><span></span><span></span></div>
+              <div class="performance-series">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
+                  <polyline class="performance-line-local" points="4.1667,25.9750 12.5000,41.0000 20.8333,29.0500 29.1667,27.9500 37.5000,35.1500 45.8333,29.3250 54.1667,40.0000 62.5000,28.5000 70.8333,30.6250 79.1667,28.9000 87.5000,32.6000 95.8333,33.0000" />
+                  <polyline class="performance-line-ci" points="4.1667,54.8500 12.5000,66.7750 20.8333,66.4250 29.1667,66.5750 37.5000,66.3000 45.8333,65.3000 54.1667,65.4000 62.5000,67.6000 70.8333,67.1250 79.1667,66.0000 87.5000,65.1250 95.8333,66.1000" />
+                </svg>
+              </div>
+            </div>
+            <div class="performance-x-axis"><span>0</span><span>15</span><span>30</span><span>45</span><span>60 s</span></div>
+          </div>
+          <figcaption class="visually-hidden">
+            Average response time in milliseconds by five-second interval, comparing
+            local and CI workloads. Exact values are available in the table below.
+          </figcaption>
+        </figure>
+        <div class="performance-chart-summary">
+          <div><span><i class="performance-line-key local" aria-hidden="true"></i>Local average</span><strong>27.24 ms</strong><small>Peak 52.12 ms</small></div>
+          <div><span><i class="performance-line-key ci" aria-hidden="true"></i>CI average</span><strong>13.88 ms</strong><small>Peak 51.81 ms</small></div>
+        </div>
+        <details class="performance-data">
+          <summary>View interval data</summary>
+          <table class="performance-table">
+            <caption class="visually-hidden">Product details mean response times in milliseconds</caption>
+            <thead><tr><th scope="col">Interval</th><th scope="col">Local (ms)</th><th scope="col">CI (ms)</th></tr></thead>
+            <tbody><tr><th scope="row">0–5 s</th><td>29.61</td><td>18.06</td></tr>
+<tr><th scope="row">5–10 s</th><td>23.60</td><td>13.29</td></tr>
+<tr><th scope="row">10–15 s</th><td>28.38</td><td>13.43</td></tr>
+<tr><th scope="row">15–20 s</th><td>28.82</td><td>13.37</td></tr>
+<tr><th scope="row">20–25 s</th><td>25.94</td><td>13.48</td></tr>
+<tr><th scope="row">25–30 s</th><td>28.27</td><td>13.88</td></tr>
+<tr><th scope="row">30–35 s</th><td>24.00</td><td>13.84</td></tr>
+<tr><th scope="row">35–40 s</th><td>28.60</td><td>12.96</td></tr>
+<tr><th scope="row">40–45 s</th><td>27.75</td><td>13.15</td></tr>
+<tr><th scope="row">45–50 s</th><td>28.44</td><td>13.60</td></tr>
+<tr><th scope="row">50–55 s</th><td>26.96</td><td>13.95</td></tr>
+<tr><th scope="row">55–60 s</th><td>26.80</td><td>13.56</td></tr></tbody>
+          </table>
+        </details>
+      </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="performance-section">
+        <div class="container">
+          <div class="performance-section-heading">
+            <h2>Latency percentiles</h2>
+            <p>Measured response times across all workload requests. Dashed markers indicate the configured limits; lower is better.</p>
+          </div>
+          <div class="performance-grid">
+      <article class="performance-panel" data-performance-animate>
+        <h3>Catalogue browsing</h3>
+        <div class="performance-percentiles"><div class="performance-percentile"><div class="performance-percentile-heading"><h4>p50</h4><span>Median</span></div><div class="performance-bar-row"><span>Local</span><div class="performance-track" aria-hidden="true"><span class="performance-fill" style="--bar-width: 14.590000%"></span></div><strong>29.18 ms</strong></div><div class="performance-bar-row"><span>CI</span><div class="performance-track" aria-hidden="true"><span class="performance-fill" style="--bar-width: 6.625000%"></span></div><strong>13.25 ms</strong></div></div><div class="performance-percentile"><div class="performance-percentile-heading"><h4>p95</h4><span>Limit &lt; 100 ms</span></div><div class="performance-bar-row"><span>Local</span><div class="performance-track" aria-hidden="true"><span class="performance-fill" style="--bar-width: 18.780000%"></span><span class="performance-limit" style="--limit-position: 50.000000%"></span></div><strong>37.56 ms</strong></div><div class="performance-bar-row"><span>CI</span><div class="performance-track" aria-hidden="true"><span class="performance-fill" style="--bar-width: 10.440000%"></span><span class="performance-limit" style="--limit-position: 50.000000%"></span></div><strong>20.88 ms</strong></div></div><div class="performance-percentile"><div class="performance-percentile-heading"><h4>p99</h4><span>Limit &lt; 200 ms</span></div><div class="performance-bar-row"><span>Local</span><div class="performance-track" aria-hidden="true"><span class="performance-fill" style="--bar-width: 35.420000%"></span><span class="performance-limit" style="--limit-position: 100.000000%"></span></div><strong>70.84 ms</strong></div><div class="performance-bar-row"><span>CI</span><div class="performance-track" aria-hidden="true"><span class="performance-fill" style="--bar-width: 18.005000%"></span><span class="performance-limit" style="--limit-position: 100.000000%"></span></div><strong>36.01 ms</strong></div></div></div>
+        <div class="performance-scale"><span>0 ms</span><span>100 ms</span><span>200 ms</span></div>
+      </article>
+      <article class="performance-panel" data-performance-animate>
+        <h3>Product details</h3>
+        <div class="performance-percentiles"><div class="performance-percentile"><div class="performance-percentile-heading"><h4>p50</h4><span>Median</span></div><div class="performance-bar-row"><span>Local</span><div class="performance-track" aria-hidden="true"><span class="performance-fill" style="--bar-width: 13.950000%"></span></div><strong>27.90 ms</strong></div><div class="performance-bar-row"><span>CI</span><div class="performance-track" aria-hidden="true"><span class="performance-fill" style="--bar-width: 6.850000%"></span></div><strong>13.70 ms</strong></div></div><div class="performance-percentile"><div class="performance-percentile-heading"><h4>p95</h4><span>Limit &lt; 100 ms</span></div><div class="performance-bar-row"><span>Local</span><div class="performance-track" aria-hidden="true"><span class="performance-fill" style="--bar-width: 16.890000%"></span><span class="performance-limit" style="--limit-position: 50.000000%"></span></div><strong>33.78 ms</strong></div><div class="performance-bar-row"><span>CI</span><div class="performance-track" aria-hidden="true"><span class="performance-fill" style="--bar-width: 8.590000%"></span><span class="performance-limit" style="--limit-position: 50.000000%"></span></div><strong>17.18 ms</strong></div></div><div class="performance-percentile"><div class="performance-percentile-heading"><h4>p99</h4><span>Limit &lt; 150 ms</span></div><div class="performance-bar-row"><span>Local</span><div class="performance-track" aria-hidden="true"><span class="performance-fill" style="--bar-width: 18.965000%"></span><span class="performance-limit" style="--limit-position: 75.000000%"></span></div><strong>37.93 ms</strong></div><div class="performance-bar-row"><span>CI</span><div class="performance-track" aria-hidden="true"><span class="performance-fill" style="--bar-width: 15.445000%"></span><span class="performance-limit" style="--limit-position: 75.000000%"></span></div><strong>30.89 ms</strong></div></div></div>
+        <div class="performance-scale"><span>0 ms</span><span>100 ms</span><span>200 ms</span></div>
+      </article></div>
+        </div>
+      </section>
+
+      <section class="performance-section performance-section-stone">
+        <div class="container">
+          <div class="performance-section-heading">
+            <h2>Throughput and reliability</h2>
+            <p>Recorded k6 workload request rate, volume and correctness under the configured load.</p>
+          </div>
+          <div class="performance-grid">
+      <article class="performance-panel" data-performance-animate>
+        <h3>Catalogue browsing</h3>
+        <div class="performance-rates"><div class="performance-rate"><div><span>Local</span><strong>9.67 <small>req/s</small></strong></div><div class="performance-track" aria-hidden="true"><span class="performance-fill" style="--bar-width: 96.650830%"></span></div></div><div class="performance-rate"><div><span>CI</span><strong>9.83 <small>req/s</small></strong></div><div class="performance-track" aria-hidden="true"><span class="performance-fill" style="--bar-width: 98.348170%"></span></div></div></div>
+        <div class="performance-rate-scale"><span>0</span><span>10 req/s</span></div>
+        <table class="performance-table performance-thresholds">
+          <caption class="visually-hidden">Catalogue browsing request and reliability thresholds</caption>
+          <thead><tr><th scope="col">Threshold</th><th scope="col">Local</th><th scope="col">CI</th></tr></thead>
+          <tbody><tr><th scope="row">Workload requests<span>≥ 500 required</span></th><td>590</td><td>600</td></tr><tr><th scope="row">HTTP failure rate<span>0% required</span></th><td>0%</td><td>0%</td></tr><tr><th scope="row">Successful checks<span>100% required</span></th><td>100%</td><td>100%</td></tr></tbody>
+        </table>
+      </article>
+      <article class="performance-panel" data-performance-animate>
+        <h3>Product details</h3>
+        <div class="performance-rates"><div class="performance-rate"><div><span>Local</span><strong>9.69 <small>req/s</small></strong></div><div class="performance-track" aria-hidden="true"><span class="performance-fill" style="--bar-width: 96.924780%"></span></div></div><div class="performance-rate"><div><span>CI</span><strong>9.82 <small>req/s</small></strong></div><div class="performance-track" aria-hidden="true"><span class="performance-fill" style="--bar-width: 98.213390%"></span></div></div></div>
+        <div class="performance-rate-scale"><span>0</span><span>10 req/s</span></div>
+        <table class="performance-table performance-thresholds">
+          <caption class="visually-hidden">Product details request and reliability thresholds</caption>
+          <thead><tr><th scope="col">Threshold</th><th scope="col">Local</th><th scope="col">CI</th></tr></thead>
+          <tbody><tr><th scope="row">Workload requests<span>≥ 500 required</span></th><td>590</td><td>600</td></tr><tr><th scope="row">HTTP failure rate<span>0% required</span></th><td>0%</td><td>0%</td></tr><tr><th scope="row">Successful checks<span>100% required</span></th><td>100%</td><td>100%</td></tr></tbody>
+        </table>
+      </article></div>
+        </div>
+      </section>
+
+      <section class="capability-approach">
+        <div class="container">
+          <h2>Engineering approach</h2>
+          <div class="execution-grid">
+            <article class="execution-item"><h3>Controlled workload</h3><p>Ten constant virtual users with a one-second think time. Scenarios run independently for 60 seconds.</p></article>
+            <article class="execution-item"><h3>Workload-only metrics</h3><p>Tagged warm-up requests are excluded from the measured results and threshold checks.</p></article>
+            <article class="execution-item"><h3>Repeatable validation</h3><p>Response checks and explicit thresholds enforce both correctness and performance in local and CI execution.</p></article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <nav class="footer-nav" aria-label="Footer navigation">
+          <a href="https://github.com/AndrewDobbinsQA/playwright-automation"
+            >GitHub</a
+          >
+          <a href="https://www.linkedin.com/in/andrewdobbinsqa/">LinkedIn</a>
+          <a href="#top">Back to top</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>
