@@ -24,6 +24,8 @@
 
 .doc-interactive-diagram [role="button"] {
   cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .doc-interactive-diagram [role="button"][aria-pressed="true"] .diagram-shape {
@@ -31,7 +33,9 @@
   stroke-width: 2.5;
 }
 
-.doc-interactive-diagram [data-diagram-key="performance"][aria-pressed="true"] .diagram-shape {
+.doc-interactive-diagram
+  [data-diagram-key="performance"][aria-pressed="true"]
+  .diagram-shape {
   stroke: var(--colour-api);
   stroke-width: 3.5;
 }
@@ -44,6 +48,13 @@
   stroke: var(--colour-charcoal);
   stroke-width: 3;
   stroke-dasharray: 4 2;
+}
+
+.doc-interactive-diagram
+  [data-diagram-key="performance"]:focus-visible
+  .diagram-shape {
+  stroke: var(--colour-api);
+  stroke-width: 4.5;
 }
 
 .doc-body .doc-diagram-instruction {
