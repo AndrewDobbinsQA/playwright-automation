@@ -1,0 +1,460 @@
+/* Engineering documentation — extends the shared portfolio design tokens. */
+
+.documentation-page .site-nav a[aria-current="location"] {
+    text-decoration: underline;
+}
+
+.doc-skip-link {
+    position: absolute;
+    z-index: 10;
+    inset: 8px auto auto 8px;
+    padding: 12px 16px;
+    transform: translateY(-200%);
+    background: var(--colour-white);
+    border-radius: var(--radius-small);
+}
+
+.doc-skip-link:focus {
+    transform: none;
+}
+
+.doc-hero {
+    --card-accent: linear-gradient(
+        to right,
+        var(--colour-setup) 0 25%,
+        var(--colour-ui) 25% 50%,
+        var(--colour-api) 50% 75%,
+        var(--colour-db) 75% 100%
+    );
+}
+
+/* Document library */
+
+.doc-library {
+    padding-block: 56px 72px;
+}
+
+.doc-category + .doc-category {
+    margin-top: 56px;
+}
+
+.doc-category h2 {
+    margin: 0 0 28px;
+    font-size: clamp(1.75rem, 3vw, 2.5rem);
+    letter-spacing: -0.025em;
+}
+
+.doc-card-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.doc-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 218px;
+    padding: 28px;
+    overflow: hidden;
+    border: 1px solid var(--colour-divider);
+    border-radius: var(--radius-medium);
+    background: var(--colour-white);
+    text-decoration: none;
+    transition: border-color 150ms ease;
+}
+
+.doc-card:hover,
+.doc-card:focus-visible {
+    border-color: var(--colour-charcoal);
+}
+
+.doc-reference,
+.doc-version {
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.doc-reference {
+    color: var(--colour-muted);
+    letter-spacing: 0.015em;
+}
+
+.doc-card h3 {
+    margin: 0;
+    font-size: 1.375rem;
+}
+
+.doc-card p {
+    margin: 0;
+    color: var(--colour-muted);
+}
+
+.doc-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: auto;
+    padding-top: 12px;
+}
+
+.doc-version {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: var(--radius-small);
+    background: var(--colour-stone);
+}
+
+/* Document heading and metadata */
+
+.doc-article-hero h1 {
+    max-width: 24ch;
+    margin-top: 16px;
+}
+
+.doc-article-hero .doc-edition {
+    margin-top: 24px;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.doc-metadata {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 36px;
+    margin: 32px 0 0;
+    padding-top: 24px;
+    border-top: 1px solid var(--colour-divider);
+}
+
+.doc-metadata > div {
+    min-width: 0;
+}
+
+.doc-metadata dt {
+    color: var(--colour-muted);
+    font-size: 0.8rem;
+}
+
+.doc-metadata dd {
+    margin: 3px 0 0;
+    font-weight: 500;
+    font-size: 0.9rem;
+}
+
+/* Article layout */
+
+.doc-layout {
+    display: grid;
+    grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(32px, 5vw, 72px);
+    padding-block: 56px 80px;
+}
+
+.doc-sidebar {
+    position: sticky;
+    top: 24px;
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+    padding-right: 16px;
+}
+
+.doc-contents {
+    border-bottom: 1px solid var(--colour-divider);
+    padding-bottom: 20px;
+}
+
+.doc-contents h2 {
+    margin: 0 0 16px;
+    font-size: 1.375rem;
+}
+
+.doc-contents-list {
+    display: grid;
+    gap: 4px;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.doc-contents-list a {
+    display: block;
+    padding: 7px 0;
+    color: var(--colour-muted);
+    font-size: 0.9rem;
+    line-height: 1.45;
+    text-decoration: none;
+}
+
+.doc-contents-list a:hover,
+.doc-contents-list a:focus-visible {
+    color: var(--colour-charcoal);
+    text-decoration: underline;
+}
+
+.doc-source {
+    display: inline-block;
+    margin-top: 20px;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.doc-body {
+    min-width: 0;
+    max-width: 860px;
+    line-height: 1.75;
+    overflow-wrap: anywhere;
+}
+
+.doc-body > :first-child {
+    margin-top: 0;
+}
+
+.doc-body h2 {
+    margin: 56px 0 22px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--colour-divider);
+    font-size: clamp(1.75rem, 3vw, 2.25rem);
+    letter-spacing: -0.025em;
+    scroll-margin-top: 20px;
+}
+
+.doc-body h3 {
+    margin: 32px 0 12px;
+    font-size: 1.375rem;
+    scroll-margin-top: 20px;
+}
+
+.doc-body p {
+    margin: 0 0 18px;
+}
+
+.doc-body ul,
+.doc-body ol {
+    margin: 0 0 22px;
+    padding-left: 24px;
+}
+
+.doc-body li + li {
+    margin-top: 7px;
+}
+
+.doc-body li > p {
+    margin-bottom: 8px;
+}
+
+/* Sequential examples are rendered as compact, numbered process steps. */
+
+.doc-body > ol {
+    display: grid;
+    gap: 8px;
+    padding: 0 0 0 28px;
+}
+
+.doc-body > ol > li {
+    margin: 0;
+    padding: 12px 16px;
+    border: 1px solid var(--colour-divider);
+    border-radius: var(--radius-small);
+    background: #f8f5f2;
+}
+
+.doc-body > ol > li::marker {
+    font-weight: 600;
+}
+
+.doc-body strong {
+    font-weight: 600;
+}
+
+.doc-body a {
+    font-weight: 500;
+}
+
+.doc-body a:hover {
+    color: var(--colour-muted);
+}
+
+/* Tables and code examples */
+
+.doc-table-wrap {
+    margin: 22px 0 28px;
+    max-width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--colour-divider);
+    border-radius: var(--radius-small);
+}
+
+.doc-table-wrap:focus-visible,
+.doc-body pre:focus-visible {
+    outline: 2px solid var(--colour-charcoal);
+    outline-offset: 3px;
+}
+
+.doc-body table {
+    width: 100%;
+    border-collapse: collapse;
+    overflow-wrap: normal;
+    text-align: left;
+    font-size: 0.9rem;
+    line-height: 1.55;
+}
+
+.doc-body th,
+.doc-body td {
+    padding: 12px 14px;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--colour-divider);
+}
+
+.doc-body th {
+    background: var(--colour-stone);
+    font-weight: 600;
+}
+
+.doc-body tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.doc-body code {
+    padding: 0.12em 0.28em;
+    border-radius: 4px;
+    background: #f2eeeb;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-size: 0.88em;
+}
+
+.doc-body pre {
+    margin: 18px 0 24px;
+    padding: 20px;
+    overflow: auto;
+    white-space: pre;
+    border: 1px solid var(--colour-divider);
+    border-radius: var(--radius-small);
+    background: #f8f5f2;
+    font-size: 0.875rem;
+    line-height: 1.65;
+    tab-size: 2;
+}
+
+.doc-body pre code {
+    padding: 0;
+    background: transparent;
+    font-size: inherit;
+    white-space: inherit;
+    overflow-wrap: normal;
+}
+
+/* Reference checklist */
+
+.doc-body .task-list {
+    padding-left: 0;
+    list-style: none;
+}
+
+.doc-body .task-list input {
+    margin: 0 10px 0 0;
+    accent-color: var(--colour-charcoal);
+}
+
+.doc-body blockquote {
+    margin: 22px 0;
+    padding: 12px 20px;
+    border-left: 4px solid var(--colour-divider);
+    background: #f8f5f2;
+}
+
+/* Responsive layout */
+
+@media (max-width: 900px) {
+    .doc-layout {
+        grid-template-columns: 1fr;
+        gap: 36px;
+        padding-block: 40px 56px;
+    }
+
+    .doc-sidebar {
+        position: static;
+        max-height: none;
+        padding: 24px;
+        border: 1px solid var(--colour-divider);
+        border-radius: var(--radius-medium);
+    }
+
+    .doc-body {
+        max-width: none;
+    }
+}
+
+@media (max-width: 600px) {
+    .doc-library {
+        padding-block: 40px 48px;
+    }
+
+    .doc-category + .doc-category {
+        margin-top: 40px;
+    }
+
+    .doc-card-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
+
+    .doc-card,
+    .doc-sidebar {
+        padding: 20px;
+    }
+
+    .doc-card {
+        min-height: 0;
+    }
+
+    .doc-metadata {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+    }
+
+    .doc-body h2 {
+        margin-top: 40px;
+    }
+
+    .doc-body h3 {
+        font-size: 1.25rem;
+    }
+
+    .doc-body pre {
+        padding: 14px;
+    }
+
+    /* Preserve readable columns; scroll the table instead of the page. */
+    .doc-body table {
+        min-width: 32rem;
+    }
+
+    .doc-body th,
+    .doc-body td {
+        padding: 10px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .doc-card {
+        transition: none;
+    }
+}
+
+.documentation-page {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+}
+
+.documentation-page > main {
+    flex: 1;
+}
