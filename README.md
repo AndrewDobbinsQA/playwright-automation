@@ -68,7 +68,10 @@ The [browser-based technical engineering report](https://andrewdobbinsqa.github.
 
 The [portfolio website](https://andrewdobbinsqa.github.io/playwright-automation/) brings together the framework capabilities, recorded local, CI and BrowserStack execution evidence, and API performance results alongside the technical engineering report.
 
-The [Engineering documentation hub](https://andrewdobbinsqa.github.io/playwright-automation/documentation.html) provides versioned, practical guidance for contributors and reviewers. The first standard, [ENG-001 — Automation coding standards and best practices](docs/standards/automation-coding-standards.md), explains risk-based testing, testing-layer selection, maintainability, reliability and contributor validation, with examples from the framework.
+The [Engineering documentation hub](https://andrewdobbinsqa.github.io/playwright-automation/documentation.html) provides versioned, practical guidance for contributors and reviewers.
+
+- [ENG-001 — Automation coding standards and best practices](docs/standards/automation-coding-standards.md): Risk-based testing, testing-layer selection, maintainability, reliability and contributor validation.
+- [ENG-002 — Pull request review guidelines](docs/standards/pull-request-review-guidelines.md): Risk-based review, constructive feedback, contributor development and merge readiness.
 
 Engineering standards are maintained in Markdown under `docs/standards/`. The Markdown is the authoritative source; the corresponding HTML pages and documentation hub are generated using a shared template. Document references, versions and summaries are taken from the source metadata.
 
@@ -504,7 +507,9 @@ playwright-automation/
 │   │   └── standalone-ui.html
 │   ├── standards/
 │   │   ├── automation-coding-standards.html
-│   │   └── automation-coding-standards.md
+│   │   ├── automation-coding-standards.md
+│   │   ├── pull-request-review-guidelines.html
+│   │   └── pull-request-review-guidelines.md
 │   ├── documentation.html
 │   ├── index.html
 │   ├── technical-report.html
@@ -2238,6 +2243,7 @@ The framework is under active development.
 - [x] API performance dashboard with response times, latency percentiles, throughput and reliability comparisons
 - [x] Branded portfolio sharing preview
 - [x] ENG-001 — Automation coding standards and best practices (Version 1.0)
+- [x] ENG-002 — Pull request review guidelines (Version 1.0)
 - [x] Engineering documentation hub with a reusable static HTML document layout, version metadata and Markdown generation
 
 ### Planned
@@ -2247,7 +2253,6 @@ The following development opportunities reflect the current direction of the fra
 #### Engineering Standards and Collaboration
 
 - [ ] Contributor onboarding documentation
-- [ ] Pull request review guidelines
 - [ ] Responsible AI-assisted development guidelines
 - [ ] Architecture decision records
 
