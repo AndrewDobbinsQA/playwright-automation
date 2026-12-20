@@ -1,0 +1,95 @@
+/* Reusable diagrams for engineering documentation. */
+
+.doc-body .doc-diagram {
+  margin: 24px 0;
+  padding: clamp(10px, 2vw, 24px);
+  border: 1px solid var(--colour-divider);
+  border-radius: var(--radius-medium);
+  background: var(--colour-white);
+}
+
+.doc-diagram > img,
+.doc-diagram > svg {
+  display: block;
+  width: 100%;
+  max-width: 460px;
+  height: auto;
+  margin-inline: auto;
+}
+
+.doc-interactive-diagram svg text {
+  font-family: var(--font-body);
+  pointer-events: none;
+}
+
+.doc-interactive-diagram [role="button"] {
+  cursor: pointer;
+}
+
+.doc-interactive-diagram [role="button"][aria-pressed="true"] .diagram-shape {
+  stroke: var(--colour-charcoal);
+  stroke-width: 2.5;
+}
+
+.doc-interactive-diagram [data-diagram-key="performance"][aria-pressed="true"] .diagram-shape {
+  stroke: var(--colour-api);
+  stroke-width: 3.5;
+}
+
+.doc-interactive-diagram [role="button"]:focus-visible {
+  outline: none;
+}
+
+.doc-interactive-diagram [role="button"]:focus-visible .diagram-shape {
+  stroke: var(--colour-charcoal);
+  stroke-width: 3;
+  stroke-dasharray: 4 2;
+}
+
+.doc-body .doc-diagram-instruction {
+  margin: 12px 0 16px;
+  color: var(--colour-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.doc-diagram-panels {
+  margin-top: 16px;
+}
+
+.doc-diagram-panel {
+  padding: 16px;
+  border-radius: var(--radius-small);
+  background: var(--colour-stone);
+}
+
+.doc-diagram-panel + .doc-diagram-panel {
+  margin-top: 8px;
+}
+
+.doc-diagram-panel h4 {
+  margin: 0 0 8px;
+  font-size: 1.125rem;
+}
+
+.doc-body .doc-diagram-panel p {
+  margin: 0 0 8px;
+}
+
+.doc-body .doc-diagram-panel p:last-child {
+  margin-bottom: 0;
+}
+
+.doc-diagram [hidden] {
+  display: none !important;
+}
+
+@media (max-width: 480px) {
+  .doc-body .doc-diagram {
+    padding: 8px;
+  }
+
+  .doc-diagram-panel {
+    padding: 12px;
+  }
+}

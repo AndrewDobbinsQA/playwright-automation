@@ -16,6 +16,7 @@ import re
 import shutil
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -155,7 +156,78 @@ def load_document(path):
     }
 
 
-def page(title, description, prefix, body, current="page"):
+def render_diagrams(ast):
+    """Enhance standalone, repository-owned Markdown diagram images.
+
+    The SVG remains a regular image on GitHub. The portfolio inlines SVGs
+    with annotated layers and generates their explanations from the same
+    source. Other diagrams remain responsive, accessible static images.
+    Raw HTML remains disabled in the Markdown reader.
+    """
+    blocks = []
+    count = 0
+    for block in ast["blocks"]:
+        if (block["t"] != "Para" or len(block["c"]) != 1
+                or block["c"][0]["t"] != "Image"):
+            blocks.append(block)
+            continue
+        _, alt_nodes, (url, _) = block["c"][0]["c"]
+        if not url.startswith("../assets/diagrams/"):
+            blocks.append(block)
+            continue
+        filename = url[len("../assets/diagrams/"):]
+        if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*\.svg", filename):
+            raise ValueError(f"Invalid documentation diagram: {url}")
+        source = DOCS / "assets" / "diagrams" / filename
+        if not source.is_file():
+            raise ValueError(f"Missing documentation diagram: {url}")
+        alt = inline_text(alt_nodes)
+        if not alt:
+            raise ValueError(f"Diagram requires alternative text: {url}")
+        svg = source.read_text(encoding="utf-8")
+        root = ET.fromstring(svg)
+        layers = [item for item in root.iter() if "data-diagram-key" in item.attrib]
+        count += 1
+        if not layers:
+            markup = f'<figure class="doc-diagram"><img src="{escape(url)}" alt="{escape(alt)}" loading="lazy" /></figure>'
+        else:
+            # The inline version uses the existing site font. The standalone
+            # asset retains its embedded typeface for Markdown and other uses.
+            inline_svg = re.sub(r"^[ \t]*<defs><style>.*?</style></defs>[ \t]*\n", "", svg, flags=re.S | re.M)
+            keys = set()
+            panels = []
+            for layer in layers:
+                key = layer.get("data-diagram-key", "")
+                if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", key) or key in keys:
+                    raise ValueError(f"Invalid or duplicate diagram layer: {key}")
+                keys.add(key)
+                fields = [layer.get(f"data-diagram-{name}", "") for name in ("title", "description", "example")]
+                if not all(fields):
+                    raise ValueError(f"Missing diagram layer guidance: {key}")
+                title, description, example = fields
+                panels.append(
+                    f'<div class="doc-diagram-panel" data-diagram-panel="{escape(key)}">'
+                    f'<h4>{escape(title)}</h4><p>{escape(description)}</p>'
+                    f'<p><strong>Practical example:</strong> {escape(example)}</p></div>'
+                )
+            markup = (
+                f'<figure class="doc-diagram doc-interactive-diagram" data-doc-diagram>'
+                f'{inline_svg.strip()}'
+                '<p class="doc-diagram-instruction" hidden data-diagram-instruction>'
+                'Hover, tap or use the keyboard to explore each section.</p>'
+                f'<div class="doc-diagram-panels" id="diagram-panels-{count}">{"".join(panels)}</div>'
+                '</figure>'
+            )
+        blocks.append({"t": "RawBlock", "c": ["html", markup]})
+    return {**ast, "blocks": blocks}, count > 0
+
+
+def page(title, description, prefix, body, current="page", with_diagrams=False):
+    diagram_assets = (
+        f'    <link rel="stylesheet" href="{prefix}assets/css/documentation-diagrams.css" />\n'
+        f'    <script src="{prefix}assets/js/documentation-diagrams.js" defer></script>\n'
+        if with_diagrams else ""
+    )
     return f"""<!doctype html>
 {GENERATED}
 <html lang="en-GB">
@@ -166,7 +238,7 @@ def page(title, description, prefix, body, current="page"):
     <title>{escape(title)} | Andrew Dobbins</title>
     <link rel="stylesheet" href="{prefix}assets/css/portfolio.css" />
     <link rel="stylesheet" href="{prefix}assets/css/documentation.css" />
-    <link rel="icon" type="image/svg+xml" href="{prefix}assets/brand/favicon.svg" />
+{diagram_assets}    <link rel="icon" type="image/svg+xml" href="{prefix}assets/brand/favicon.svg" />
   </head>
   <body class="documentation-page">
     <a class="doc-skip-link" href="#main-content">Skip to content</a>
@@ -246,7 +318,11 @@ def hub(documents):
 def article(doc):
     meta = doc["metadata"]
     title = doc["title"]
-    rendered = pandoc(json.dumps(doc["ast"], ensure_ascii=False), "json", "html5").strip()
+    ast, with_diagrams = render_diagrams(doc["ast"])
+    rendered = pandoc(json.dumps(ast, ensure_ascii=False), "json", "html5").strip()
+    # Pandoc versions differ in their unused table row class attributes.
+    # Normalise these to keep the previously published articles unchanged.
+    rendered = re.sub(r'<tr class="(?:header|odd|even)">', "<tr>", rendered)
     # Code and tables can scroll horizontally on narrow screens. The
     # focusable regions permit keyboard scrolling without page overflow.
     rendered = re.sub(
@@ -307,7 +383,7 @@ def article(doc):
         </article>
       </div>
     </main>"""
-    return page(title, meta["Summary"], "../", body, current="location")
+    return page(title, meta["Summary"], "../", body, current="location", with_diagrams=with_diagrams)
 
 
 def main():

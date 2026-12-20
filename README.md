@@ -72,8 +72,9 @@ The [Engineering documentation hub](https://andrewdobbinsqa.github.io/playwright
 
 - [ENG-001 — Automation coding standards and best practices](docs/standards/automation-coding-standards.md): Risk-based testing, testing-layer selection, maintainability, reliability and contributor validation.
 - [ENG-002 — Pull request review guidelines](docs/standards/pull-request-review-guidelines.md): Risk-based review, constructive feedback, contributor development and merge readiness.
+- [ENG-003 — Contributor onboarding guide](docs/standards/contributor-onboarding-guide.md): Practical setup, initial test execution, failure investigation and progressive contributor development.
 
-Engineering standards are maintained in Markdown under `docs/standards/`. The Markdown is the authoritative source; the corresponding HTML pages and documentation hub are generated using a shared template. Document references, versions and summaries are taken from the source metadata.
+Engineering standards are maintained in Markdown under `docs/standards/`. The Markdown is the authoritative source; the corresponding HTML pages and documentation hub are generated using a shared template. Document references, versions and summaries are taken from the source metadata. Reusable SVG diagrams reside in `docs/assets/diagrams/`; annotated sections are progressively enhanced on the website while the Markdown and static diagrams remain useful independently.
 
 To update the documentation website, install Python 3 and Pandoc (for example, `brew install pandoc` on macOS). From the repository root, after editing the Markdown, run:
 
@@ -472,9 +473,15 @@ playwright-automation/
 │   │   │   ├── portfolio-social-preview.png
 │   │   │   └── sculpture.svg
 │   │   ├── css/
+│   │   │   ├── documentation-diagrams.css
 │   │   │   ├── documentation.css
 │   │   │   ├── performance.css
 │   │   │   └── portfolio.css
+│   │   ├── diagrams/
+│   │   │   ├── failure-investigation.svg
+│   │   │   ├── homepage-test-flow.svg
+│   │   │   ├── product-search-components.svg
+│   │   │   └── testing-pyramid.svg
 │   │   ├── fonts/
 │   │   │   ├── Inter-Medium.woff2
 │   │   │   ├── Inter-Regular.woff2
@@ -494,6 +501,7 @@ playwright-automation/
 │   │   │   ├── playwright.svg
 │   │   │   └── typescript.svg
 │   │   ├── js/
+│   │   │   ├── documentation-diagrams.js
 │   │   │   ├── performance.js
 │   │   │   └── portfolio.js
 │   │   ├── technical-report-banner.png
@@ -508,6 +516,8 @@ playwright-automation/
 │   ├── standards/
 │   │   ├── automation-coding-standards.html
 │   │   ├── automation-coding-standards.md
+│   │   ├── contributor-onboarding-guide.html
+│   │   ├── contributor-onboarding-guide.md
 │   │   ├── pull-request-review-guidelines.html
 │   │   └── pull-request-review-guidelines.md
 │   ├── documentation.html
@@ -2244,6 +2254,7 @@ The framework is under active development.
 - [x] Branded portfolio sharing preview
 - [x] ENG-001 — Automation coding standards and best practices (Version 1.0)
 - [x] ENG-002 — Pull request review guidelines (Version 1.0)
+- [x] ENG-003 — Contributor onboarding guide (Version 1.0) with interactive testing pyramid and visual learning resources
 - [x] Engineering documentation hub with a reusable static HTML document layout, version metadata and Markdown generation
 
 ### Planned
@@ -2252,7 +2263,7 @@ The following development opportunities reflect the current direction of the fra
 
 #### Engineering Standards and Collaboration
 
-- [ ] Contributor onboarding documentation
+- [ ] Enhance ENG-001 and ENG-002 with reusable interactive diagrams where they improve understanding
 - [ ] Responsible AI-assisted development guidelines
 - [ ] Architecture decision records
 
