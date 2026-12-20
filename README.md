@@ -64,6 +64,31 @@ The refreshed report also documents the independent Grafana k6 API performance l
 
 The [browser-based technical engineering report](https://andrewdobbinsqa.github.io/playwright-automation/technical-report.html) is hosted through GitHub Pages. The [PDF version](docs/technical-report.pdf) remains available for download, with the self-contained [HTML source](docs/technical-report.html) version-controlled alongside it to support future maintenance and reproducible report generation.
 
+### Portfolio and Engineering Documentation
+
+The [portfolio website](https://andrewdobbinsqa.github.io/playwright-automation/) brings together the framework capabilities, recorded local, CI and BrowserStack execution evidence, and API performance results alongside the technical engineering report.
+
+The [Engineering documentation hub](https://andrewdobbinsqa.github.io/playwright-automation/documentation.html) provides versioned, practical guidance for contributors and reviewers. The first standard, [ENG-001 — Automation coding standards and best practices](docs/standards/automation-coding-standards.md), explains risk-based testing, testing-layer selection, maintainability, reliability and contributor validation, with examples from the framework.
+
+Engineering standards are maintained in Markdown under `docs/standards/`. The Markdown is the authoritative source; the corresponding HTML pages and documentation hub are generated using a shared template. Document references, versions and summaries are taken from the source metadata.
+
+To update the documentation website, install Python 3 and Pandoc (for example, `brew install pandoc` on macOS). From the repository root, after editing the Markdown, run:
+
+```bash
+python3 scripts/build_documentation.py
+python3 scripts/build_documentation.py --check
+```
+
+Commit the Markdown and generated HTML together. Use the same Pandoc version for generation and consistency checks, as output can vary between versions. The static HTML is published through GitHub Pages without requiring a runtime Markdown renderer.
+
+To preview the portfolio locally:
+
+```bash
+python3 -m http.server 8765 --directory docs
+```
+
+Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/) in a browser from the machine running the server.
+
 ## Project Highlights
 
 ### Test Coverage & Execution
@@ -113,7 +138,9 @@ The following resources provide a guided introduction to the framework's archite
 
 | Implementation | Demonstrates |
 | --- | --- |
+| [Portfolio website](https://andrewdobbinsqa.github.io/playwright-automation/) | Framework capability pages and recorded execution evidence |
 | [Technical Engineering Report (PDF)](docs/technical-report.pdf) | Visual architecture, engineering decisions, technical investigations, performance testing and validated delivery outcomes |
+| [Engineering documentation](https://andrewdobbinsqa.github.io/playwright-automation/documentation.html) | Versioned engineering guidance for contributors and reviewers |
 | [Combined customer profile tests](tests/combined/customer/profile.spec.ts) | API-driven prerequisites, UI interactions and independent API and database verification |
 | [Combined product details tests](tests/combined/products/details.spec.ts) | Relational SQL queries, computed API attributes and browser consistency |
 | [Combined fixture](fixtures/combined.fixture.ts) | Composition of authentication and database fixtures using Playwright `mergeTests` |
@@ -405,6 +432,7 @@ playwright-automation/
 ├── .github/
 │   └── workflows/
 │       ├── browserstack.yml
+│       ├── pages.yml
 │       ├── performance.yml
 │       └── playwright.yml
 ├── .vscode/
@@ -435,7 +463,50 @@ playwright-automation/
 │       └── product.types.ts
 ├── docs/
 │   ├── assets/
-│   │   └── technical-report-banner.png
+│   │   ├── brand/
+│   │   │   ├── colour-strip.svg
+│   │   │   ├── favicon.svg
+│   │   │   ├── portfolio-social-preview.png
+│   │   │   └── sculpture.svg
+│   │   ├── css/
+│   │   │   ├── documentation.css
+│   │   │   ├── performance.css
+│   │   │   └── portfolio.css
+│   │   ├── fonts/
+│   │   │   ├── Inter-Medium.woff2
+│   │   │   ├── Inter-Regular.woff2
+│   │   │   ├── Inter-SemiBold.woff2
+│   │   │   ├── InterDisplay-SemiBold.woff2
+│   │   │   └── LICENSE.txt
+│   │   ├── icons/
+│   │   │   ├── capability-api.svg
+│   │   │   ├── capability-db.svg
+│   │   │   ├── capability-performance.svg
+│   │   │   ├── capability-ui-api-db.svg
+│   │   │   ├── capability-ui-api.svg
+│   │   │   ├── capability-ui.svg
+│   │   │   ├── docker.svg
+│   │   │   ├── github.svg
+│   │   │   ├── k6.svg
+│   │   │   ├── playwright.svg
+│   │   │   └── typescript.svg
+│   │   ├── js/
+│   │   │   ├── performance.js
+│   │   │   └── portfolio.js
+│   │   ├── technical-report-banner.png
+│   │   └── technical-report-preview.png
+│   ├── capabilities/
+│   │   ├── api-performance.html
+│   │   ├── combined-ui-api-database.html
+│   │   ├── combined-ui-api.html
+│   │   ├── standalone-api.html
+│   │   ├── standalone-database.html
+│   │   └── standalone-ui.html
+│   ├── standards/
+│   │   ├── automation-coding-standards.html
+│   │   └── automation-coding-standards.md
+│   ├── documentation.html
+│   ├── index.html
 │   ├── technical-report.html
 │   └── technical-report.pdf
 ├── fixtures/
@@ -466,6 +537,8 @@ playwright-automation/
 │   │       ├── catalogue-browsing.ts
 │   │       └── product-details.ts
 │   └── tsconfig.json
+├── scripts/
+│   └── build_documentation.py
 ├── tests/
 │   ├── api/
 │   │   ├── auth/
@@ -2161,26 +2234,40 @@ The framework is under active development.
 - [x] Post-merge manual performance workflow dispatch validation
 - [x] Refresh technical report and portfolio presentation to incorporate API performance testing
 
+- [x] Responsive GitHub Pages portfolio with six dedicated framework capability pages and recorded execution evidence
+- [x] API performance dashboard with response times, latency percentiles, throughput and reliability comparisons
+- [x] Branded portfolio sharing preview
+- [x] ENG-001 — Automation coding standards and best practices (Version 1.0)
+- [x] Engineering documentation hub with a reusable static HTML document layout, version metadata and Markdown generation
+
 ### Planned
 
 The following development opportunities reflect the current direction of the framework. Priorities are reviewed regularly and may evolve as new requirements, technical findings and learning opportunities emerge.
 
+#### Engineering Standards and Collaboration
+
+- [ ] Contributor onboarding documentation
+- [ ] Pull request review guidelines
+- [ ] Responsible AI-assisted development guidelines
+- [ ] Architecture decision records
+
+#### Accessible Execution and Reporting
+
+- [ ] Establish a dynamic results foundation with structured execution data, timestamps, framework and application revision metadata, and clear result classifications
+- [ ] Enable authorised self-service functional test execution through a manually dispatched Playwright regression workflow with identifiable revisions
+- [ ] Extend dynamic reporting across all framework capabilities while retaining traceable execution evidence
+- [ ] Introduce a release readiness dashboard with transparent criteria, documented expected failures, unexpected failures and evidence freshness; support informed decisions rather than imply release approval
+- [ ] Produce a non-technical self-service execution guide and validate handover through practical execution and results interpretation
+- [ ] Publish a test execution and results guide covering available execution environments, outcome interpretation and failure investigation
+
 #### Framework Development
 
 - [ ] Extend API performance coverage and explore additional load models, stress, spike and soak testing
-- [ ] Automated README metrics and public reporting with GitHub Pages
+- [ ] Automated README metrics using the dynamic results foundation
 - [ ] Historical performance trends and observability exploration
 - [ ] Additional CI quality gates
 - [ ] Accessibility testing
 - [ ] Test management integration
-
-#### Engineering Standards and Collaboration
-
-- [ ] Contributor onboarding documentation
-- [ ] Automation coding standards and best practices
-- [ ] Pull request review guidelines
-- [ ] Responsible AI-assisted development guidelines
-- [ ] Architecture decision records
 
 #### Further Test Coverage
 

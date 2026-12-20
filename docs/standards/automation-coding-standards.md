@@ -8,8 +8,10 @@
 | Author and maintainer | Andrew Dobbins |
 | Review date | 19 December 2026 |
 | Audience | Automation contributors and reviewers |
+| Category | Engineering standards |
+| Summary | Guidance for reliable, readable and maintainable automation. |
 
-The examples in this document are based on the [framework revision reviewed on 19 December 2026](https://github.com/AndrewDobbinsQA/playwright-automation/tree/9abeedb13db81e0cbd225d1be28cd0baa569910c). Code examples are excerpts or labelled illustrations, not standalone tests. The [technical report](https://andrewdobbinsqa.github.io/playwright-automation/technical-report.html) describes the architecture and implementation in greater detail; this document establishes expectations for future contributions.
+The examples in this document are based on the [framework revision reviewed on 19 December 2026](https://github.com/AndrewDobbinsQA/playwright-automation/tree/9abeedb13db81e0cbd225d1be28cd0baa569910c). Code examples are either selected extracts from the framework or clearly labelled illustrations. They are not standalone tests. The [technical report](https://andrewdobbinsqa.github.io/playwright-automation/technical-report.html) describes the architecture and implementation in greater detail; this document establishes expectations for future contributions.
 
 ## Contents
 
@@ -664,11 +666,11 @@ Communicate validation limitations clearly. A successful run must not be present
 
 Before submitting automation changes for review:
 
-- [ ] Relevant type checks completed.
-- [ ] Affected scenarios validated.
-- [ ] Shared component dependencies considered.
-- [ ] Appropriate regression coverage executed.
-- [ ] Failures and inconsistent outcomes investigated.
-- [ ] Expected failures linked to documented defects.
-- [ ] Execution evidence and limitations communicated.
-- [ ] Relevant documentation updated.
+- Relevant type checks completed.
+- Affected scenarios validated.
+- Shared component dependencies considered.
+- Appropriate regression coverage executed.
+- Failures and inconsistent outcomes investigated.
+- Expected failures linked to documented defects.
+- Execution evidence and limitations communicated.
+- Relevant documentation updated.
