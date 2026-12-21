@@ -309,7 +309,7 @@ Where relevant, explain:
 - How generated suggestions were assessed, adapted and validated.
 - The evidence available and any known uncertainty or limitations.
 
-Distinguish assistance from actual verification. Technical decisions, including architecture decisions where appropriate, should be recorded with their rationale; a conversation transcript is not a substitute for that record.
+Distinguish assistance from actual verification. Technical decisions, including architecture decisions where appropriate, should be recorded with their rationale; a conversation transcript is not a substitute for that record. Refer to the [architecture decision guidance](https://andrewdobbinsqa.github.io/playwright-automation/architecture/#recording-architecture-decisions) for significant architectural decisions.
 
 ### 7.3 Traceability of AI-assisted contributions
 

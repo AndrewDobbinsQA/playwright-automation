@@ -458,3 +458,138 @@
 .documentation-page > main {
     flex: 1;
 }
+
+/* Architecture decision library */
+
+.doc-card-wide {
+    min-height: 0;
+}
+
+.doc-card-wide .doc-card-footer {
+    font-weight: 500;
+}
+
+.adr-index {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--colour-divider);
+    border-radius: var(--radius-medium);
+}
+
+.adr-index li + li {
+    border-top: 1px solid var(--colour-divider);
+}
+
+.adr-row {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr) minmax(0, auto) auto;
+    grid-template-areas: "reference title status arrow";
+    align-items: center;
+    gap: 12px 24px;
+    padding: 20px 24px;
+    text-decoration: none;
+}
+
+.adr-index li:first-child .adr-row {
+    border-radius: var(--radius-medium) var(--radius-medium) 0 0;
+}
+
+.adr-index li:last-child .adr-row {
+    border-radius: 0 0 var(--radius-medium) var(--radius-medium);
+}
+
+.adr-row:hover,
+.adr-row:focus-visible {
+    background: #f8f5f2;
+}
+
+.adr-row:focus-visible {
+    position: relative;
+    z-index: 1;
+}
+
+.adr-row .doc-reference {
+    grid-area: reference;
+}
+
+.adr-row-title {
+    grid-area: title;
+    overflow-wrap: anywhere;
+    font-weight: 600;
+}
+
+.adr-status {
+    grid-area: status;
+    justify-self: start;
+    overflow-wrap: anywhere;
+}
+
+.adr-row .capability-arrow {
+    grid-area: arrow;
+}
+
+.adr-guidance {
+    margin-top: 56px;
+}
+
+.adr-guidance h2,
+.adr-body h2 {
+    margin-top: 36px;
+}
+
+.adr-guidance > :first-child,
+.adr-body > :first-child {
+    margin-top: 0;
+}
+
+.adr-layout {
+    padding-block: 56px 80px;
+}
+
+.adr-body {
+    margin-inline: auto;
+}
+
+.adr-body h2 {
+    font-size: clamp(1.5rem, 2.5vw, 2rem);
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+}
+
+.adr-body h3 {
+    font-size: 1.125rem;
+    margin-top: 22px;
+}
+
+.adr-article-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--colour-divider);
+}
+
+@media (max-width: 600px) {
+    .adr-row {
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        grid-template-areas:
+            "reference status arrow"
+            "title title arrow";
+        gap: 8px 12px;
+        padding: 16px;
+    }
+
+    .adr-status {
+        justify-self: end;
+    }
+
+    .adr-guidance {
+        margin-top: 40px;
+    }
+
+    .adr-layout {
+        padding-block: 40px 56px;
+    }
+}

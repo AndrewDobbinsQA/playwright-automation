@@ -120,7 +120,7 @@ Unnecessary formatting changes should be avoided where they obscure substantive 
 
 Pull requests **SHOULD** reference the associated issue or work item, providing traceability between requirements, implementation, validation and delivery.
 
-Acceptance criteria should establish the expected outcome and provide a reference point for reviewers. Criteria should only be marked as completed when supported by appropriate verification.
+Acceptance criteria should establish the expected outcome and provide a reference point for reviewers. Criteria should only be marked as completed when supported by appropriate verification. For architectural changes, refer to the [architecture decision guidance](https://andrewdobbinsqa.github.io/playwright-automation/architecture/#recording-architecture-decisions) when establishing traceability between the issue, decision and implementation.
 
 ### 4.3 Pull request descriptions
 
