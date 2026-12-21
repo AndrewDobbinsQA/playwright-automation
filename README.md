@@ -75,7 +75,9 @@ The [Engineering documentation hub](https://andrewdobbinsqa.github.io/playwright
 - [ENG-003 — Contributor onboarding guide](docs/standards/contributor-onboarding-guide.md): Practical setup, initial test execution, failure investigation and progressive contributor development.
 - [ENG-004 — Responsible AI-assisted development guidelines](docs/standards/responsible-ai-development-guidelines.md): Human accountability, responsible AI use, secure information handling, verified evidence and contributor development.
 
-Engineering standards are maintained in Markdown under `docs/standards/`. The Markdown is the authoritative source; the corresponding HTML pages and documentation hub are generated using a shared template. Document references, versions and summaries are taken from the source metadata. Reusable SVG diagrams reside in `docs/assets/diagrams/`; annotated sections are progressively enhanced on the website while the Markdown and static diagrams remain useful independently.
+The [Architecture decision library](https://andrewdobbinsqa.github.io/playwright-automation/architecture/) records significant technical decisions, their rationale, alternatives and consequences. See the [ADR guidance and template](docs/architecture/README.md) for creating and maintaining records.
+
+Engineering standards are maintained in Markdown under `docs/standards/`. The Markdown is the authoritative source; the corresponding HTML pages and documentation hub are generated using a shared template. Document references, versions and summaries are taken from the source metadata. Reusable SVG diagrams reside in `docs/assets/diagrams/`; annotated sections are progressively enhanced on the website while the Markdown and static diagrams remain useful independently. Architecture decision records are maintained in Markdown under `docs/architecture/`; the library index and individual HTML pages are generated from these sources.
 
 To update the documentation website, install Python 3 and Pandoc (for example, `brew install pandoc` on macOS). From the repository root, after editing the Markdown, run:
 
@@ -467,6 +469,30 @@ playwright-automation/
 │       ├── customer.types.ts
 │       └── product.types.ts
 ├── docs/
+│   ├── architecture/
+│   │   ├── README.md
+│   │   ├── adr-001-playwright-and-typescript.html
+│   │   ├── adr-001-playwright-and-typescript.md
+│   │   ├── adr-002-modular-automation-architecture.html
+│   │   ├── adr-002-modular-automation-architecture.md
+│   │   ├── adr-003-independent-testing-layers.html
+│   │   ├── adr-003-independent-testing-layers.md
+│   │   ├── adr-004-composable-fixtures-and-isolated-test-data.html
+│   │   ├── adr-004-composable-fixtures-and-isolated-test-data.md
+│   │   ├── adr-005-reproducible-application-environment.html
+│   │   ├── adr-005-reproducible-application-environment.md
+│   │   ├── adr-006-github-actions-continuous-integration.html
+│   │   ├── adr-006-github-actions-continuous-integration.md
+│   │   ├── adr-007-browserstack-remote-browser-execution.html
+│   │   ├── adr-007-browserstack-remote-browser-execution.md
+│   │   ├── adr-008-direct-database-validation.html
+│   │   ├── adr-008-direct-database-validation.md
+│   │   ├── adr-009-expected-failure-safeguards.html
+│   │   ├── adr-009-expected-failure-safeguards.md
+│   │   ├── adr-010-independent-performance-testing.html
+│   │   ├── adr-010-independent-performance-testing.md
+│   │   ├── adr-template.md
+│   │   └── index.html
 │   ├── assets/
 │   │   ├── brand/
 │   │   │   ├── colour-strip.svg
@@ -2268,16 +2294,13 @@ The framework is under active development.
 - [x] ENG-002 — Pull request review guidelines (Version 1.1) with interactive review lifecycle and proportionate validation
 - [x] ENG-003 — Contributor onboarding guide (Version 1.0) with interactive testing pyramid and visual learning resources
 - [x] ENG-004 — Responsible AI-assisted development guidelines (Version 1.0) with interactive learning resources and cross-references
+- [x] Architecture decision library with ten retrospective records, reusable template and lifecycle guidance
 - [x] Engineering documentation hub with a reusable static HTML document layout, version metadata and Markdown generation
 - [x] Interactive diagram enhancements and cross-reference review across ENG-001, ENG-002 and ENG-003
 
 ### Planned
 
 The following development opportunities reflect the current direction of the framework. Priorities are reviewed regularly and may evolve as new requirements, technical findings and learning opportunities emerge.
-
-#### Engineering Standards and Collaboration
-
-- [ ] Architecture decision records
 
 #### Accessible Execution and Reporting
 

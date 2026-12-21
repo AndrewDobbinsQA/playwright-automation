@@ -71,7 +71,7 @@ Automation must provide trustworthy results. Passing tests should represent succ
 
 ### 2.4 Maintainability by design
 
-Automation should be treated with the same engineering discipline as application code. Readable implementations, clear responsibilities and appropriate reuse reduce maintenance effort.
+Automation should be treated with the same engineering discipline as application code. Readable implementations, clear responsibilities and appropriate reuse reduce maintenance effort. The [architecture decision library](https://andrewdobbinsqa.github.io/playwright-automation/architecture/) records the rationale for significant existing architectural decisions.
 
 ### 2.5 Independence and repeatability
 

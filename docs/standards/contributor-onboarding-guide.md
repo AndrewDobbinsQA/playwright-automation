@@ -91,6 +91,7 @@ Local execution provides a useful starting point for learning and experimentatio
 | [ENG-001](https://andrewdobbinsqa.github.io/playwright-automation/standards/automation-coding-standards.html) | Understand coding standards and recommended practices |
 | [ENG-002](https://andrewdobbinsqa.github.io/playwright-automation/standards/pull-request-review-guidelines.html) | Prepare and participate in pull request reviews |
 | [ENG-004](https://andrewdobbinsqa.github.io/playwright-automation/standards/responsible-ai-development-guidelines.html) | Use AI assistance responsibly when learning, developing and validating contributions |
+| [Architecture decision records](https://andrewdobbinsqa.github.io/playwright-automation/architecture/) | Understand the rationale and trade-offs behind important framework decisions |
 
 ## 3. Prerequisites and environment setup
 
