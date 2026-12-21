@@ -3,15 +3,19 @@
 | Document information | |
 | --- | --- |
 | Document reference | ENG-002 |
-| Version | 1.0 |
-| Status | Initial edition |
+| Version | 1.1 |
+| Status | Published |
 | Author and maintainer | Andrew Dobbins |
-| Review date | 20 December 2026 |
+| Review date | 21 December 2026 |
 | Audience | Automation contributors and reviewers |
 | Category | Engineering standards |
 | Summary | Guidance for effective, constructive and risk-based peer review. |
 
 This document complements [ENG-001 — Automation coding standards and best practices](https://andrewdobbinsqa.github.io/playwright-automation/standards/automation-coding-standards.html) and uses the same MUST, MUST NOT, SHOULD and MAY conventions. Examples reference completed pull requests from the framework; sample review comments are illustrative rather than records of actual peer feedback.
+
+New contributors can work through the practical contribution exercise and guidance on participating in peer review in [ENG-003, section 7](https://andrewdobbinsqa.github.io/playwright-automation/standards/contributor-onboarding-guide.html#7-making-your-first-contribution).
+
+Version 1.1 adds visual learning resources and cross-references. Existing review expectations remain unchanged.
 
 ## Contents
 
@@ -100,6 +104,10 @@ The maintainer should also identify recurring review findings that may benefit f
 
 ## 4. Pull request preparation and traceability
 
+The following lifecycle connects the preparation, review and merge stages. Feedback may require further review before a change is ready to merge; post-merge verification remains a separate responsibility.
+
+![Pull request lifecycle: prepare the change, review and validate, resolve findings and re-review as necessary, merge only when ready, then verify the delivered change.](../assets/diagrams/pull-request-lifecycle.svg)
+
 ### 4.1 Manageable scope
 
 Pull requests **SHOULD** address a clearly defined objective and avoid unrelated changes.
@@ -170,6 +178,12 @@ Authors and reviewers **SHOULD** agree on validation activities that provide suf
 | CI workflow | High | Successful execution, failure propagation and evidence retention |
 
 These classifications are illustrative. The appropriate level of validation depends on the context and potential consequences of the change.
+
+The visual guide below illustrates how the scope of validation can broaden as a change affects more of the framework or the trustworthiness of its results. It is not a fixed risk classification.
+
+![Proportionate review validation: focused changes require affected-scope verification, shared components require consideration of dependent scenarios, and changes to safeguards or infrastructure call for controlled success and failure validation. Scope follows risk rather than the size of the diff.](../assets/diagrams/proportionate-review-validation.svg)
+
+For the underlying implementation and validation expectations, see [ENG-001, section 8](https://andrewdobbinsqa.github.io/playwright-automation/standards/automation-coding-standards.html#8-local-and-continuous-integration-validation).
 
 ### 5.3 Reviewing automation code
 
@@ -363,7 +377,7 @@ When reviewing execution results, authors and reviewers **MUST** establish that:
 
 Unexpected passes should also be investigated, as they may indicate that a documented defect has been resolved or that the assumptions underlying the test have changed.
 
-The framework's expected-failure safeguards support this assessment but do not replace engineering judgement.
+The framework's expected-failure safeguards support this assessment but do not replace engineering judgement. See [ENG-001, section 7](https://andrewdobbinsqa.github.io/playwright-automation/standards/automation-coding-standards.html#7-assertions-failure-diagnostics-and-expected-failure-safeguards) for the underlying assertion, diagnostic and safeguard standards.
 
 ### 7.4 Resolving review findings
 

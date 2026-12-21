@@ -3,15 +3,19 @@
 | Document information | |
 | --- | --- |
 | Document reference | ENG-001 |
-| Version | 1.0 |
-| Status | Initial edition |
+| Version | 1.1 |
+| Status | Published |
 | Author and maintainer | Andrew Dobbins |
-| Review date | 19 December 2026 |
+| Review date | 21 December 2026 |
 | Audience | Automation contributors and reviewers |
 | Category | Engineering standards |
 | Summary | Guidance for reliable, readable and maintainable automation. |
 
 The examples in this document are based on the [framework revision reviewed on 19 December 2026](https://github.com/AndrewDobbinsQA/playwright-automation/tree/9abeedb13db81e0cbd225d1be28cd0baa569910c). Code examples are either selected extracts from the framework or clearly labelled illustrations. They are not standalone tests. The [technical report](https://andrewdobbinsqa.github.io/playwright-automation/technical-report.html) describes the architecture and implementation in greater detail; this document establishes expectations for future contributions.
+
+For a practical introduction to the framework and its execution environments, start with [ENG-003 — Contributor onboarding guide](https://andrewdobbinsqa.github.io/playwright-automation/standards/contributor-onboarding-guide.html). For guidance on reviewing contributions against these standards, refer to [ENG-002 — Pull request review guidelines](https://andrewdobbinsqa.github.io/playwright-automation/standards/pull-request-review-guidelines.html).
+
+Version 1.1 adds visual learning resources and cross-references. The existing engineering expectations remain unchanged.
 
 ## Contents
 
@@ -120,6 +124,12 @@ Contributors **SHOULD** select the simplest testing layer, or combination of lay
 Unit testing is included for wider engineering context, not as a claim of application unit-test coverage in this framework.
 
 Testing at a lower layer can reduce execution time, maintenance overhead and unnecessary dependencies, but must not come at the expense of important user-facing behaviour.
+
+Use the following selection aid to explore which approach provides the evidence needed for a particular risk. Multiple approaches may be appropriate where they provide distinct confidence.
+
+![Testing-layer selection: user-facing behaviour (UI), service behaviour (REST API), stored data (database), cross-layer checks (combined), isolated application logic (unit testing, outside current scope) and behaviour under load (API performance). Choose the simplest sufficient approach.](../assets/diagrams/testing-layer-selection.svg)
+
+For an introduction to how the layers relate to one another, see the interactive testing pyramid in [ENG-003, section 2.2](https://andrewdobbinsqa.github.io/playwright-automation/standards/contributor-onboarding-guide.html#22-understanding-the-testing-layers).
 
 **Practical example — product search.**
 
@@ -411,6 +421,8 @@ Contributors **SHOULD** create dedicated data for scenarios that modify applicat
 3. Attempt cleanup, including following a test failure.
 4. Verify successful deletion through the API.
 
+![Temporary customer lifecycle: provision unique data, execute independently, attempt cleanup whether the test passes or fails, and verify deletion through the API.](../assets/diagrams/temporary-customer-lifecycle.svg)
+
 ```typescript
 const credentials: LoginRequest = {
   email: `automation.${randomUUID()}@example.com`,
@@ -674,3 +686,5 @@ Before submitting automation changes for review:
 - Expected failures linked to documented defects.
 - Execution evidence and limitations communicated.
 - Relevant documentation updated.
+
+Use [ENG-002, section 8](https://andrewdobbinsqa.github.io/playwright-automation/standards/pull-request-review-guidelines.html#8-author-and-reviewer-checklists) for the complementary author and reviewer checklists when preparing a pull request.
