@@ -73,6 +73,7 @@ The [Engineering documentation hub](https://andrewdobbinsqa.github.io/playwright
 - [ENG-001 — Automation coding standards and best practices](docs/standards/automation-coding-standards.md): Risk-based testing, maintainability, reliability and contributor validation, with interactive testing-layer selection and test-data lifecycle.
 - [ENG-002 — Pull request review guidelines](docs/standards/pull-request-review-guidelines.md): Risk-based review, constructive feedback, contributor development and merge readiness, with interactive review lifecycle and validation guidance.
 - [ENG-003 — Contributor onboarding guide](docs/standards/contributor-onboarding-guide.md): Practical setup, initial test execution, failure investigation and progressive contributor development.
+- [ENG-004 — Responsible AI-assisted development guidelines](docs/standards/responsible-ai-development-guidelines.md): Human accountability, responsible AI use, secure information handling, verified evidence and contributor development.
 
 Engineering standards are maintained in Markdown under `docs/standards/`. The Markdown is the authoritative source; the corresponding HTML pages and documentation hub are generated using a shared template. Document references, versions and summaries are taken from the source metadata. Reusable SVG diagrams reside in `docs/assets/diagrams/`; annotated sections are progressively enhanced on the website while the Markdown and static diagrams remain useful independently.
 
@@ -478,6 +479,11 @@ playwright-automation/
 │   │   │   ├── performance.css
 │   │   │   └── portfolio.css
 │   │   ├── diagrams/
+│   │   │   ├── ai-assisted-code-review.svg
+│   │   │   ├── ai-assisted-contributor-development.svg
+│   │   │   ├── ai-assisted-engineering-lifecycle.svg
+│   │   │   ├── ai-assisted-evidence-lifecycle.svg
+│   │   │   ├── ai-information-sharing.svg
 │   │   │   ├── failure-investigation.svg
 │   │   │   ├── homepage-test-flow.svg
 │   │   │   ├── product-search-components.svg
@@ -523,7 +529,9 @@ playwright-automation/
 │   │   ├── contributor-onboarding-guide.html
 │   │   ├── contributor-onboarding-guide.md
 │   │   ├── pull-request-review-guidelines.html
-│   │   └── pull-request-review-guidelines.md
+│   │   ├── pull-request-review-guidelines.md
+│   │   ├── responsible-ai-development-guidelines.html
+│   │   └── responsible-ai-development-guidelines.md
 │   ├── documentation.html
 │   ├── index.html
 │   ├── technical-report.html
@@ -2259,6 +2267,7 @@ The framework is under active development.
 - [x] ENG-001 — Automation coding standards and best practices (Version 1.1) with interactive testing-layer selection and test-data lifecycle
 - [x] ENG-002 — Pull request review guidelines (Version 1.1) with interactive review lifecycle and proportionate validation
 - [x] ENG-003 — Contributor onboarding guide (Version 1.0) with interactive testing pyramid and visual learning resources
+- [x] ENG-004 — Responsible AI-assisted development guidelines (Version 1.0) with interactive learning resources and cross-references
 - [x] Engineering documentation hub with a reusable static HTML document layout, version metadata and Markdown generation
 - [x] Interactive diagram enhancements and cross-reference review across ENG-001, ENG-002 and ENG-003
 
@@ -2268,7 +2277,6 @@ The following development opportunities reflect the current direction of the fra
 
 #### Engineering Standards and Collaboration
 
-- [ ] Responsible AI-assisted development guidelines
 - [ ] Architecture decision records
 
 #### Accessible Execution and Reporting
