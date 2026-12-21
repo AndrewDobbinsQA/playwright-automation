@@ -1,0 +1,1039 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Execution Evidence v1",
+  "description": "Standardised execution evidence for the Playwright Automation Portfolio.",
+  "$ref": "#/$defs/executionEvidence",
+  "$defs": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "capabilityId": {
+      "type": "string",
+      "enum": [
+        "standalone-ui",
+        "standalone-api",
+        "standalone-database",
+        "combined-ui-api",
+        "combined-ui-api-database",
+        "api-performance"
+      ]
+    },
+    "executionSource": {
+      "type": "string",
+      "enum": ["playwright", "browserstack", "k6"]
+    },
+    "executionOrigin": {
+      "type": "string",
+      "enum": ["local", "github-actions"]
+    },
+    "executionStatus": {
+      "type": "string",
+      "enum": ["completed", "failed-to-start", "interrupted", "cancelled"]
+    },
+    "evidenceCompleteness": {
+      "type": "string",
+      "enum": ["complete", "partial", "missing"]
+    },
+    "nonEmptyString": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "nonNegativeInteger": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "positiveInteger": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "nonNegativeNumber": {
+      "type": "number",
+      "minimum": 0
+    },
+    "ratio": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "commitSha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+
+    "workingTreeState": {
+      "type": "string",
+      "enum": ["clean", "dirty", "unknown"]
+    },
+    "repositoryRevision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["commitSha", "workingTreeState"],
+      "properties": {
+        "commitSha": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/commitSha"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "workingTreeState": {
+          "$ref": "#/$defs/workingTreeState"
+        }
+      },
+      "if": {
+        "properties": {
+          "commitSha": {
+            "type": "null"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "workingTreeState": {
+            "const": "unknown"
+          }
+        }
+      }
+    },
+    "localExecutionProvenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["origin", "framework", "application"],
+      "properties": {
+        "origin": {
+          "const": "local"
+        },
+        "framework": {
+          "$ref": "#/$defs/repositoryRevision"
+        },
+        "application": {
+          "$ref": "#/$defs/repositoryRevision"
+        }
+      }
+    },
+    "githubActionsExecutionProvenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "origin",
+        "framework",
+        "application",
+        "workflow",
+        "runId",
+        "runAttempt",
+        "ref",
+        "eventName"
+      ],
+      "properties": {
+        "origin": {
+          "const": "github-actions"
+        },
+        "framework": {
+          "$ref": "#/$defs/repositoryRevision"
+        },
+        "application": {
+          "$ref": "#/$defs/repositoryRevision"
+        },
+        "workflow": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "runId": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "runAttempt": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "ref": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "eventName": {
+          "$ref": "#/$defs/nonEmptyString"
+        }
+      }
+    },
+    "executionProvenance": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/localExecutionProvenance"
+        },
+        {
+          "$ref": "#/$defs/githubActionsExecutionProvenance"
+        }
+      ]
+    },
+
+    "playwrightProject": {
+      "type": "string",
+      "enum": [
+        "chromium",
+        "firefox",
+        "webkit",
+        "api",
+        "database",
+        "combined-chromium",
+        "combined-firefox",
+        "combined-webkit"
+      ]
+    },
+    "browserstackProject": {
+      "type": "string",
+      "enum": [
+        "browserstack-chrome-windows",
+        "browserstack-edge-windows",
+        "browserstack-firefox-windows"
+      ]
+    },
+    "browserstackScenario": {
+      "type": "string",
+      "enum": [
+        "homepage",
+        "customer-profile-persistence",
+        "customer-profile-integrity"
+      ]
+    },
+    "performanceScenario": {
+      "type": "string",
+      "enum": ["catalogue-browsing", "product-details"]
+    },
+    "fullPlaywrightScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "mode"],
+      "properties": {
+        "source": {
+          "const": "playwright"
+        },
+        "mode": {
+          "const": "full"
+        }
+      }
+    },
+    "targetedPlaywrightScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "mode", "projects"],
+      "properties": {
+        "source": {
+          "const": "playwright"
+        },
+        "mode": {
+          "const": "targeted"
+        },
+        "projects": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/playwrightProject"
+          }
+        },
+        "testIds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/nonEmptyString"
+          }
+        }
+      }
+    },
+    "playwrightScope": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/fullPlaywrightScope"
+        },
+        {
+          "$ref": "#/$defs/targetedPlaywrightScope"
+        }
+      ]
+    },
+    "browserstackScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "mode", "project", "scenario"],
+      "properties": {
+        "source": {
+          "const": "browserstack"
+        },
+        "mode": {
+          "const": "targeted"
+        },
+        "project": {
+          "$ref": "#/$defs/browserstackProject"
+        },
+        "scenario": {
+          "$ref": "#/$defs/browserstackScenario"
+        }
+      }
+    },
+    "fullPerformanceScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "mode"],
+      "properties": {
+        "source": {
+          "const": "k6"
+        },
+        "mode": {
+          "const": "full"
+        }
+      }
+    },
+    "targetedPerformanceScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "mode", "scenarios"],
+      "properties": {
+        "source": {
+          "const": "k6"
+        },
+        "mode": {
+          "const": "targeted"
+        },
+        "scenarios": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/performanceScenario"
+          }
+        }
+      }
+    },
+    "performanceScope": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/fullPerformanceScope"
+        },
+        {
+          "$ref": "#/$defs/targetedPerformanceScope"
+        }
+      ]
+    },
+    "executionScope": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/playwrightScope"
+        },
+        {
+          "$ref": "#/$defs/browserstackScope"
+        },
+        {
+          "$ref": "#/$defs/performanceScope"
+        }
+      ]
+    },
+
+    "functionalOutcome": {
+      "type": "string",
+      "enum": [
+        "passed",
+        "failed",
+        "flaky",
+        "expected-failure",
+        "unexpected-pass",
+        "skipped",
+        "timed-out",
+        "interrupted"
+      ]
+    },
+    "functionalAttemptStatus": {
+      "type": "string",
+      "enum": ["passed", "failed", "skipped", "timed-out", "interrupted"]
+    },
+    "expectedTestStatus": {
+      "type": "string",
+      "enum": ["passed", "failed", "skipped"]
+    },
+    "issueUrl": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://"
+    },
+
+    "expectedFailureVerification": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status"],
+          "properties": {
+            "status": {
+              "const": "not-applicable"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "issueUrl"],
+          "properties": {
+            "status": {
+              "const": "verified"
+            },
+            "issueUrl": {
+              "$ref": "#/$defs/issueUrl"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status"],
+          "properties": {
+            "status": {
+              "enum": ["violated", "unverified"]
+            },
+            "issueUrl": {
+              "$ref": "#/$defs/issueUrl"
+            }
+          }
+        }
+      ]
+    },
+    "functionalAttempt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "retry",
+        "status",
+        "durationMs",
+        "expectedStatus",
+        "expectedFailure"
+      ],
+      "properties": {
+        "retry": {
+          "$ref": "#/$defs/nonNegativeInteger"
+        },
+        "status": {
+          "$ref": "#/$defs/functionalAttemptStatus"
+        },
+        "durationMs": {
+          "$ref": "#/$defs/nonNegativeNumber"
+        },
+        "expectedStatus": {
+          "$ref": "#/$defs/expectedTestStatus"
+        },
+        "expectedFailure": {
+          "$ref": "#/$defs/expectedFailureVerification"
+        }
+      }
+    },
+    "functionalResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "source",
+        "project",
+        "testId",
+        "titlePath",
+        "file",
+        "outcome",
+        "attempts"
+      ],
+      "properties": {
+        "kind": {
+          "const": "functional"
+        },
+        "source": {
+          "enum": ["playwright", "browserstack"]
+        },
+        "project": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/playwrightProject"
+            },
+            {
+              "$ref": "#/$defs/browserstackProject"
+            }
+          ]
+        },
+        "testId": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "titlePath": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/nonEmptyString"
+          }
+        },
+        "file": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "outcome": {
+          "$ref": "#/$defs/functionalOutcome"
+        },
+        "attempts": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/functionalAttempt"
+          }
+        }
+      },
+      "if": {
+        "properties": {
+          "source": {
+            "const": "playwright"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "project": {
+            "$ref": "#/$defs/playwrightProject"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "project": {
+            "$ref": "#/$defs/browserstackProject"
+          }
+        }
+      }
+    },
+
+    "performanceOutcome": {
+      "type": "string",
+      "enum": ["passed", "failed", "not-assessed"]
+    },
+    "performanceWorkload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "executor",
+        "virtualUsers",
+        "durationMs",
+        "gracefulStopMs",
+        "thinkTimeMs"
+      ],
+      "properties": {
+        "executor": {
+          "const": "constant-vus"
+        },
+        "virtualUsers": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "durationMs": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "gracefulStopMs": {
+          "$ref": "#/$defs/nonNegativeInteger"
+        },
+        "thinkTimeMs": {
+          "$ref": "#/$defs/nonNegativeInteger"
+        }
+      }
+    },
+    "performanceTrend": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "count",
+        "averageMs",
+        "minimumMs",
+        "medianMs",
+        "maximumMs",
+        "p90Ms",
+        "p95Ms",
+        "p99Ms"
+      ],
+      "properties": {
+        "count": {
+          "$ref": "#/$defs/positiveInteger"
+        },
+        "averageMs": {
+          "$ref": "#/$defs/nonNegativeNumber"
+        },
+        "minimumMs": {
+          "$ref": "#/$defs/nonNegativeNumber"
+        },
+        "medianMs": {
+          "$ref": "#/$defs/nonNegativeNumber"
+        },
+        "maximumMs": {
+          "$ref": "#/$defs/nonNegativeNumber"
+        },
+        "p90Ms": {
+          "$ref": "#/$defs/nonNegativeNumber"
+        },
+        "p95Ms": {
+          "$ref": "#/$defs/nonNegativeNumber"
+        },
+        "p99Ms": {
+          "$ref": "#/$defs/nonNegativeNumber"
+        }
+      }
+    },
+    "performanceRequestMetrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["count", "failedCount", "ratePerSecond"],
+      "properties": {
+        "count": {
+          "$ref": "#/$defs/nonNegativeInteger"
+        },
+        "failedCount": {
+          "$ref": "#/$defs/nonNegativeInteger"
+        },
+        "ratePerSecond": {
+          "$ref": "#/$defs/nonNegativeNumber"
+        }
+      }
+    },
+    "performanceCheckResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "passedCount", "failedCount"],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "passedCount": {
+          "$ref": "#/$defs/nonNegativeInteger"
+        },
+        "failedCount": {
+          "$ref": "#/$defs/nonNegativeInteger"
+        }
+      }
+    },
+    "performanceMetrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["phase", "responseTime", "requests", "checks"],
+      "properties": {
+        "phase": {
+          "const": "workload"
+        },
+        "responseTime": {
+          "$ref": "#/$defs/performanceTrend"
+        },
+        "requests": {
+          "$ref": "#/$defs/performanceRequestMetrics"
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/performanceCheckResult"
+          }
+        }
+      }
+    },
+    "performanceThresholdMetric": {
+      "type": "string",
+      "enum": [
+        "http_req_duration{phase:workload}",
+        "http_req_failed{phase:workload}",
+        "checks{phase:workload}",
+        "http_reqs{phase:workload}"
+      ]
+    },
+    "performanceThresholdUnit": {
+      "type": "string",
+      "enum": ["milliseconds", "ratio", "count"]
+    },
+    "performanceThresholdResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["metric", "expression", "unit", "outcome"],
+      "properties": {
+        "metric": {
+          "$ref": "#/$defs/performanceThresholdMetric"
+        },
+        "expression": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "unit": {
+          "$ref": "#/$defs/performanceThresholdUnit"
+        },
+        "outcome": {
+          "$ref": "#/$defs/performanceOutcome"
+        },
+        "actualValue": {
+          "$ref": "#/$defs/nonNegativeNumber"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "enum": ["passed", "failed"]
+              }
+            }
+          },
+          "then": {
+            "required": ["actualValue"],
+            "properties": {
+              "actualValue": {
+                "$ref": "#/$defs/nonNegativeNumber"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "unit": {
+                "const": "ratio"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "actualValue": {
+                "$ref": "#/$defs/ratio"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "unit": {
+                "const": "count"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "actualValue": {
+                "$ref": "#/$defs/nonNegativeInteger"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "performanceResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "source",
+        "scenario",
+        "file",
+        "workload",
+        "executionStatus",
+        "outcome",
+        "thresholds"
+      ],
+      "properties": {
+        "kind": {
+          "const": "performance"
+        },
+        "source": {
+          "const": "k6"
+        },
+        "scenario": {
+          "$ref": "#/$defs/performanceScenario"
+        },
+        "file": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "workload": {
+          "$ref": "#/$defs/performanceWorkload"
+        },
+        "executionStatus": {
+          "$ref": "#/$defs/executionStatus"
+        },
+        "outcome": {
+          "$ref": "#/$defs/performanceOutcome"
+        },
+        "metrics": {
+          "$ref": "#/$defs/performanceMetrics"
+        },
+        "thresholds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/performanceThresholdResult"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "executionStatus": {
+                "const": "completed"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "outcome": {
+                "const": "not-assessed"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "enum": ["passed", "failed"]
+              }
+            }
+          },
+          "then": {
+            "required": ["metrics"],
+            "properties": {
+              "metrics": {
+                "$ref": "#/$defs/performanceMetrics"
+              },
+              "thresholds": {
+                "type": "array",
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+
+    "functionalCapabilityId": {
+      "type": "string",
+      "enum": [
+        "standalone-ui",
+        "standalone-api",
+        "standalone-database",
+        "combined-ui-api",
+        "combined-ui-api-database"
+      ]
+    },
+    "functionalCapabilityEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "capabilityId", "completeness", "results"],
+      "properties": {
+        "kind": {
+          "const": "functional"
+        },
+        "capabilityId": {
+          "$ref": "#/$defs/functionalCapabilityId"
+        },
+        "completeness": {
+          "$ref": "#/$defs/evidenceCompleteness"
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/functionalResult"
+          }
+        }
+      }
+    },
+    "performanceCapabilityEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "capabilityId", "completeness", "results"],
+      "properties": {
+        "kind": {
+          "const": "performance"
+        },
+        "capabilityId": {
+          "const": "api-performance"
+        },
+        "completeness": {
+          "$ref": "#/$defs/evidenceCompleteness"
+        },
+        "results": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/performanceResult"
+          }
+        }
+      }
+    },
+    "capabilityEvidence": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/functionalCapabilityEvidence"
+        },
+        {
+          "$ref": "#/$defs/performanceCapabilityEvidence"
+        }
+      ]
+    },
+
+    "executionEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "executionId",
+        "source",
+        "provenance",
+        "scope",
+        "startedAt",
+        "finishedAt",
+        "executionStatus",
+        "completeness",
+        "capabilities"
+      ],
+      "properties": {
+        "schemaVersion": {
+          "$ref": "#/$defs/schemaVersion"
+        },
+        "executionId": {
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "source": {
+          "$ref": "#/$defs/executionSource"
+        },
+        "provenance": {
+          "$ref": "#/$defs/executionProvenance"
+        },
+        "scope": {
+          "$ref": "#/$defs/executionScope"
+        },
+        "startedAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "finishedAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "executionStatus": {
+          "$ref": "#/$defs/executionStatus"
+        },
+        "completeness": {
+          "$ref": "#/$defs/evidenceCompleteness"
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/capabilityEvidence"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "playwright"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "scope": {
+                "$ref": "#/$defs/playwrightScope"
+              },
+              "capabilities": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/playwrightCapabilityEvidence"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "browserstack"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "scope": {
+                "$ref": "#/$defs/browserstackScope"
+              },
+              "capabilities": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/browserstackCapabilityEvidence"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "k6"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "scope": {
+                "$ref": "#/$defs/performanceScope"
+              },
+              "capabilities": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/performanceCapabilityEvidence"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "playwrightCapabilityEvidence": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/functionalCapabilityEvidence"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "results": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "const": "playwright"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "browserstackCapabilityEvidence": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/functionalCapabilityEvidence"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "results": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "const": "browserstack"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

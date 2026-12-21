@@ -110,7 +110,7 @@ Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/) in a browser from the mach
 | Database validation scenarios | 5 |
 | Configured standard regression executions | 131 |
 | Standard Playwright projects | 8 |
-| Independent framework regression scenarios | 10 |
+| Independent framework regression scenarios | 162 (10 expected-failure safeguards and 152 evidence schema tests) |
 | Independent API performance scenarios | 2 |
 | Supported browser engines | 3 |
 | Validated cloud browsers | 3 |
@@ -250,6 +250,7 @@ The test environment uses a pinned revision of the Sprint 5 application to provi
 | @types/k6 | TypeScript definitions for the independent k6 runtime |
 | Node.js | JavaScript runtime |
 | npm | Dependency management |
+| Ajv and ajv-formats | Strict JSON Schema Draft 2020-12 validation and format checking |
 | dotenv | Environment variable configuration |
 | Docker | Containerised application environment |
 | Docker Compose | Application service orchestration |
@@ -432,6 +433,18 @@ This approach centralises repeated authentication setup whilst preserving test i
 - Test-scoped fixtures support parallel execution without requiring shared mutable customer state.
 - Seeded administrator credentials are used for administrative validation and test data cleanup.
 
+### Execution Evidence Architecture
+
+[ADR-011 — Standardise execution evidence across testing capabilities](docs/architecture/adr-011-standardised-execution-evidence.md) establishes a common, versioned evidence model for Playwright, BrowserStack and k6. The model separates execution metadata and provenance, capability-level completeness and individual test or performance results.
+
+The current foundation comprises:
+
+- [TypeScript evidence types](evidence/types/) with source-specific execution and result relationships.
+- [Version 1 JSON schema](evidence/schemas/execution-evidence.v1.schema.json) and a [strict runtime validator](evidence/validation/schema-validator.ts) using Ajv. Invalid input is rejected rather than coerced, supplemented with defaults or stripped of unexpected properties.
+- [Independent evidence contract safeguards](tests/framework/evidence/) comprising 152 runtime schema regression tests and nine compile-time assertions, separate from application testing evidence.
+
+Structural validation establishes whether evidence conforms to the contract; it does not establish whether the expected coverage was executed or whether the reported outcomes are semantically consistent. Expected execution inventories, semantic validation, source-specific adapters, aggregation and controlled publication remain under development. CI will be authoritative for published CI evidence, and local evidence will require explicit publication. The capability pages continue to use their existing evidence presentation until dynamic reporting is implemented.
+
 ### Repository Structure
 
 ```text
@@ -491,6 +504,8 @@ playwright-automation/
 │   │   ├── adr-009-expected-failure-safeguards.md
 │   │   ├── adr-010-independent-performance-testing.html
 │   │   ├── adr-010-independent-performance-testing.md
+│   │   ├── adr-011-standardised-execution-evidence.html
+│   │   ├── adr-011-standardised-execution-evidence.md
 │   │   ├── adr-template.md
 │   │   └── index.html
 │   ├── assets/
@@ -562,6 +577,19 @@ playwright-automation/
 │   ├── index.html
 │   ├── technical-report.html
 │   └── technical-report.pdf
+├── evidence/
+│   ├── schemas/
+│   │   └── execution-evidence.v1.schema.json
+│   ├── types/
+│   │   ├── capability-evidence.ts
+│   │   ├── common.ts
+│   │   ├── execution-evidence.ts
+│   │   ├── functional-result.ts
+│   │   ├── performance-result.ts
+│   │   ├── provenance.ts
+│   │   └── scope.ts
+│   └── validation/
+│       └── schema-validator.ts
 ├── fixtures/
 │   ├── api.fixture.ts
 │   ├── auth.fixture.ts
@@ -620,6 +648,18 @@ playwright-automation/
 │   │   └── products/
 │   │       └── catalogue-integrity.spec.ts
 │   ├── framework/
+│   │   ├── evidence/
+│   │   │   ├── fixtures/
+│   │   │   │   ├── browserstack-evidence.ts
+│   │   │   │   ├── performance-evidence.ts
+│   │   │   │   └── playwright-evidence.ts
+│   │   │   ├── schema-assertions.ts
+│   │   │   ├── schema-capability.spec.ts
+│   │   │   ├── schema-functional.spec.ts
+│   │   │   ├── schema-performance.spec.ts
+│   │   │   ├── schema-scope.spec.ts
+│   │   │   ├── schema-validator.spec.ts
+│   │   │   └── type-contract.ts
 │   │   ├── expected-failure.spec.ts
 │   │   └── probes/
 │   │       └── expected-failure.probe.ts
@@ -1044,7 +1084,7 @@ This command does not execute the independent framework regression scenarios or 
 npm run test:framework
 ```
 
-The ten independent framework regression scenarios require installed Node.js dependencies but do not require Toolshop, Docker, browsers, database connectivity or application credentials. See [Expected Failures and Defect Traceability](#expected-failures-and-defect-traceability).
+The independent framework regression suite comprises ten expected-failure safeguards and 152 evidence schema regression tests. It requires installed Node.js dependencies but does not require Toolshop, Docker, browsers, database connectivity or application credentials. See [Expected Failures and Defect Traceability](#expected-failures-and-defect-traceability) and [Execution Evidence Architecture](#execution-evidence-architecture). The nine compile-time evidence contract assertions are evaluated separately by `npx tsc --noEmit`.
 
 ### Execute API Performance Tests
 
@@ -1838,7 +1878,7 @@ The checks were informed by schema inspection, seeded data exploration and Larav
 | Database test executions | 5 |
 | Total configured test executions | 131 |
 
-The configured application execution count excludes retries, the ten independent framework regression scenarios and their child probes, and the two independent k6 performance workloads. Five API scenarios and one combined scenario represent documented expected failures. The combined expected failure executes once per browser, giving eight expected failures across the complete configured suite.
+The configured application execution count excludes retries, the independent framework regression suite and its child probes, and the two independent k6 performance workloads. Five API scenarios and one combined scenario represent documented expected failures. The combined expected failure executes once per browser, giving eight expected failures across the complete configured suite.
 
 ### Latest Local Regression
 
@@ -2295,6 +2335,7 @@ The framework is under active development.
 - [x] ENG-003 — Contributor onboarding guide (Version 1.0) with interactive testing pyramid and visual learning resources
 - [x] ENG-004 — Responsible AI-assisted development guidelines (Version 1.0) with interactive learning resources and cross-references
 - [x] Architecture decision library with ten retrospective records, reusable template and lifecycle guidance
+- [x] ADR-011 and versioned execution evidence contract with strict schema validation and independent runtime and compile-time safeguards (local validation complete)
 - [x] Engineering documentation hub with a reusable static HTML document layout, version metadata and Markdown generation
 - [x] Interactive diagram enhancements and cross-reference review across ENG-001, ENG-002 and ENG-003
 
@@ -2304,7 +2345,7 @@ The following development opportunities reflect the current direction of the fra
 
 #### Accessible Execution and Reporting
 
-- [ ] Establish a dynamic results foundation with structured execution data, timestamps, framework and application revision metadata, and clear result classifications
+- [ ] Complete the dynamic results foundation with expected execution inventories, semantic validation, source-specific adapters, aggregation and controlled publication
 - [ ] Enable authorised self-service functional test execution through a manually dispatched Playwright regression workflow with identifiable revisions
 - [ ] Extend dynamic reporting across all framework capabilities while retaining traceable execution evidence
 - [ ] Introduce a release readiness dashboard with transparent criteria, documented expected failures, unexpected failures and evidence freshness; support informed decisions rather than imply release approval

@@ -18,6 +18,8 @@
     "@playwright/test": "^1.65.1",
     "@types/k6": "^2.4.1",
     "@types/node": "^24.19.5",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
     "browserstack-node-sdk": "1.81.7",
     "dotenv": "^18.0.10",
     "mariadb": "^3.5.5",

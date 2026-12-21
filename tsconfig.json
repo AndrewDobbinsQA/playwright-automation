@@ -3,6 +3,7 @@
     "target": "ES2022",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
+    "resolveJsonModule": true,
     "strict": true,
     "noEmit": true,
     "types": ["node"]
@@ -14,10 +15,12 @@
     "playwright.framework-probe.config.ts",
     "api/**/*.ts",
     "database/**/*.ts",
+    "evidence/**/*.ts",
     "fixtures/**/*.ts",
     "helpers/**/*.ts",
     "pages/**/*.ts",
     "reporters/**/*.ts",
+    "scripts/evidence/**/*.ts",
     "tests/**/*.ts"
   ]
 }
