@@ -70,8 +70,8 @@ The [portfolio website](https://andrewdobbinsqa.github.io/playwright-automation/
 
 The [Engineering documentation hub](https://andrewdobbinsqa.github.io/playwright-automation/documentation.html) provides versioned, practical guidance for contributors and reviewers.
 
-- [ENG-001 — Automation coding standards and best practices](docs/standards/automation-coding-standards.md): Risk-based testing, testing-layer selection, maintainability, reliability and contributor validation.
-- [ENG-002 — Pull request review guidelines](docs/standards/pull-request-review-guidelines.md): Risk-based review, constructive feedback, contributor development and merge readiness.
+- [ENG-001 — Automation coding standards and best practices](docs/standards/automation-coding-standards.md): Risk-based testing, maintainability, reliability and contributor validation, with interactive testing-layer selection and test-data lifecycle.
+- [ENG-002 — Pull request review guidelines](docs/standards/pull-request-review-guidelines.md): Risk-based review, constructive feedback, contributor development and merge readiness, with interactive review lifecycle and validation guidance.
 - [ENG-003 — Contributor onboarding guide](docs/standards/contributor-onboarding-guide.md): Practical setup, initial test execution, failure investigation and progressive contributor development.
 
 Engineering standards are maintained in Markdown under `docs/standards/`. The Markdown is the authoritative source; the corresponding HTML pages and documentation hub are generated using a shared template. Document references, versions and summaries are taken from the source metadata. Reusable SVG diagrams reside in `docs/assets/diagrams/`; annotated sections are progressively enhanced on the website while the Markdown and static diagrams remain useful independently.
@@ -481,6 +481,10 @@ playwright-automation/
 │   │   │   ├── failure-investigation.svg
 │   │   │   ├── homepage-test-flow.svg
 │   │   │   ├── product-search-components.svg
+│   │   │   ├── proportionate-review-validation.svg
+│   │   │   ├── pull-request-lifecycle.svg
+│   │   │   ├── temporary-customer-lifecycle.svg
+│   │   │   ├── testing-layer-selection.svg
 │   │   │   └── testing-pyramid.svg
 │   │   ├── fonts/
 │   │   │   ├── Inter-Medium.woff2
@@ -2252,10 +2256,11 @@ The framework is under active development.
 - [x] Responsive GitHub Pages portfolio with six dedicated framework capability pages and recorded execution evidence
 - [x] API performance dashboard with response times, latency percentiles, throughput and reliability comparisons
 - [x] Branded portfolio sharing preview
-- [x] ENG-001 — Automation coding standards and best practices (Version 1.0)
-- [x] ENG-002 — Pull request review guidelines (Version 1.0)
+- [x] ENG-001 — Automation coding standards and best practices (Version 1.1) with interactive testing-layer selection and test-data lifecycle
+- [x] ENG-002 — Pull request review guidelines (Version 1.1) with interactive review lifecycle and proportionate validation
 - [x] ENG-003 — Contributor onboarding guide (Version 1.0) with interactive testing pyramid and visual learning resources
 - [x] Engineering documentation hub with a reusable static HTML document layout, version metadata and Markdown generation
+- [x] Interactive diagram enhancements and cross-reference review across ENG-001, ENG-002 and ENG-003
 
 ### Planned
 
@@ -2263,7 +2268,6 @@ The following development opportunities reflect the current direction of the fra
 
 #### Engineering Standards and Collaboration
 
-- [ ] Enhance ENG-001 and ENG-002 with reusable interactive diagrams where they improve understanding
 - [ ] Responsible AI-assisted development guidelines
 - [ ] Architecture decision records
 
