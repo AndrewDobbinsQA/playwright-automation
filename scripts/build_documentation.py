@@ -522,10 +522,54 @@ def decision_index(decisions):
     return page(title, summary, "../", body, current="location", with_diagrams=with_diagrams)
 
 
+def resolve_decision_links(ast, decisions):
+    """Resolve relative ADR references to their published HTML pages."""
+    known_sources = {
+        f"{decision['stem']}.md"
+        for decision in decisions.values()
+    }
+
+    def transform(node):
+        if isinstance(node, list):
+            return [transform(item) for item in node]
+
+        if not isinstance(node, dict):
+            return node
+
+        if node.get("t") == "Link":
+            attributes, label, target = node["c"]
+            url, title = target
+            source, separator, fragment = url.partition("#")
+
+            if re.fullmatch(
+                r"adr-[0-9]{3}-[a-z0-9]+(?:-[a-z0-9]+)*\.md",
+                source,
+            ):
+                if source not in known_sources:
+                    raise ValueError(
+                        f"Unknown architecture decision reference: {source}"
+                    )
+
+                url = f"{source[:-3]}.html{separator}{fragment}"
+
+                return {
+                    **node,
+                    "c": [attributes, transform(label), [url, title]],
+                }
+
+        return {
+            key: transform(value)
+            for key, value in node.items()
+        }
+
+    return transform(ast)
+
+
 def decision_article(doc, decisions):
     meta = doc["metadata"]
     title = doc["title"]
-    rendered, with_diagrams = render_body(doc["ast"])
+    ast = resolve_decision_links(doc["ast"], decisions)
+    rendered, with_diagrams = render_body(ast)
     metadata = "\n".join(
         f"            <div><dt>{escape(label)}</dt><dd>{escape(meta[label])}</dd></div>"
         for label in ("Status", "Recorded date", "Author", "Record type")
