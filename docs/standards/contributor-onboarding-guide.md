@@ -90,6 +90,7 @@ Local execution provides a useful starting point for learning and experimentatio
 | [Repository README](https://github.com/AndrewDobbinsQA/playwright-automation#readme) | Find detailed setup, configuration and execution instructions |
 | [ENG-001](https://andrewdobbinsqa.github.io/playwright-automation/standards/automation-coding-standards.html) | Understand coding standards and recommended practices |
 | [ENG-002](https://andrewdobbinsqa.github.io/playwright-automation/standards/pull-request-review-guidelines.html) | Prepare and participate in pull request reviews |
+| [ENG-004](https://andrewdobbinsqa.github.io/playwright-automation/standards/responsible-ai-development-guidelines.html) | Use AI assistance responsibly when learning, developing and validating contributions |
 
 ## 3. Prerequisites and environment setup
 
@@ -119,7 +120,7 @@ Contributors unfamiliar with the technology stack should progressively develop t
 - Playwright locators, assertions and test execution.
 - Docker containers and application services.
 
-These concepts can be explored alongside practical framework experience rather than treated as prerequisites that must be mastered in advance.
+These concepts can be explored alongside practical framework experience rather than treated as prerequisites that must be mastered in advance. For guidance on using AI as a learning resource while developing independent engineering judgement, see [ENG-004, section 8](https://andrewdobbinsqa.github.io/playwright-automation/standards/responsible-ai-development-guidelines.html#8-contributor-development).
 
 ### 3.3 Preparing the automation framework
 

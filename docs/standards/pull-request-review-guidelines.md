@@ -94,7 +94,7 @@ Reviewers **SHOULD**:
 - Explain the reasoning behind requested changes.
 - Acknowledge effective implementations and share useful knowledge.
 
-Reviewers **MUST NOT** approve changes solely because the automated checks have passed.
+Reviewers **MUST NOT** approve changes solely because the automated checks have passed. For guidance on assessing AI-assisted contributions and distinguishing AI review from independent peer approval, refer to [ENG-004, section 4](https://andrewdobbinsqa.github.io/playwright-automation/standards/responsible-ai-development-guidelines.html#4-reviewing-ai-assisted-contributions).
 
 ### 3.3 Maintainer
 

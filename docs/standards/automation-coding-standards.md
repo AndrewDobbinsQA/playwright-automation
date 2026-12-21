@@ -687,4 +687,4 @@ Before submitting automation changes for review:
 - Execution evidence and limitations communicated.
 - Relevant documentation updated.
 
-Use [ENG-002, section 8](https://andrewdobbinsqa.github.io/playwright-automation/standards/pull-request-review-guidelines.html#8-author-and-reviewer-checklists) for the complementary author and reviewer checklists when preparing a pull request.
+Use [ENG-002, section 8](https://andrewdobbinsqa.github.io/playwright-automation/standards/pull-request-review-guidelines.html#8-author-and-reviewer-checklists) for the complementary author and reviewer checklists when preparing a pull request. For contributions involving AI assistance, also refer to [ENG-004, section 9](https://andrewdobbinsqa.github.io/playwright-automation/standards/responsible-ai-development-guidelines.html#9-ai-assisted-contribution-validation-checklist).
