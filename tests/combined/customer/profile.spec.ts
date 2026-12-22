@@ -131,7 +131,7 @@ async function updateProfileThroughUi(
 }
 
 test.describe('Combined customer profile', () => {
-  test('should persist customer profile changes made through the UI', async ({
+  test('should persist customer profile changes made through the UI', { tag: '@combined-ui-api-database' }, async ({
     page,
     authApi,
     usersApi,
@@ -258,7 +258,7 @@ test.describe('Combined customer profile', () => {
     );
   });
 
-  test('should preserve unmodified customer attributes following a UI profile update', async ({
+  test('should preserve unmodified customer attributes following a UI profile update', { tag: '@combined-ui-api-database' }, async ({
     page,
     authApi,
     usersApi,

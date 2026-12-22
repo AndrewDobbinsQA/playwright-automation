@@ -110,14 +110,15 @@ Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/) in a browser from the mach
 | Database validation scenarios | 5 |
 | Configured standard regression executions | 131 |
 | Standard Playwright projects | 8 |
-| Independent framework regression scenarios | 162 (10 expected-failure safeguards and 152 evidence schema tests) |
+| Independent framework regression scenarios | 316 (10 expected-failure safeguards, 152 evidence schema tests and 154 inventory safeguards) |
+| Expected executions across all execution sources | 142 (131 Playwright, 9 BrowserStack and 2 k6) |
 | Independent API performance scenarios | 2 |
 | Supported browser engines | 3 |
 | Validated cloud browsers | 3 |
 
 The independent k6 performance testing layer provides two API workload scenarios, covering catalogue browsing and product details. These workloads are excluded from the functional regression and framework regression totals.
 
-The latest safeguard-enabled standard CI regression completed with **123 conventional passes, 8 documented expected failures and zero unexpected failures** across 131 test executions, with no safeguard violations. All ten independent framework regression scenarios also passed.
+The latest safeguard-enabled standard CI regression completed with **123 conventional passes, 8 documented expected failures and zero unexpected failures** across 131 test executions, with no safeguard violations. All ten expected-failure framework safeguards available at the time of that CI execution also passed.
 
 All five standalone database validation scenarios have been successfully executed both locally and within the standard CI workflow. Three existing combined scenarios now incorporate direct database validation, with their expected outcomes verified locally across Chromium and WebKit. The enhanced combined suite has also achieved its expected outcomes in standard CI across all three browser engines, and the database-enabled profile persistence scenario has passed on remote Chrome in CI.
 
@@ -166,6 +167,8 @@ The following resources provide a guided introduction to the framework's archite
 | [Expected-failure helper](helpers/expected-failure.ts) | Conditional defect annotations and assertion error signatures |
 | [Safeguard reporter](reporters/expected-failure.reporter.ts) | Detection of unrelated errors and enforcement of unsuccessful run outcomes |
 | [Framework regression tests](tests/framework/expected-failure.spec.ts) | Independent process-level validation of safeguard behaviour |
+| [Expected execution inventory](evidence/inventory/generate-inventory.ts) | Controlled discovery, canonical identities, capability classification and cross-source coverage expectations |
+| [Inventory integration safeguards](tests/framework/evidence/inventory-integration.spec.ts) | Validation against actual repository discovery and execution scopes |
 | [Account lockout tests](tests/api/auth/account-lockout.spec.ts) | Stateful authentication and account state verification |
 | [Standard CI workflow](.github/workflows/playwright.yml) | Automated environment provisioning and regression execution |
 | [BrowserStack workflow](.github/workflows/browserstack.yml) | Controlled remote browser execution and resource management |
@@ -320,6 +323,8 @@ The performance layer uses Grafana k6 independently of Playwright. A dedicated H
 
 Each workload distinguishes preparation from measurement through phase tags. The setup function verifies availability and prepares the data required for the test. During the workload, virtual users issue requests, validate response correctness and record metrics. The product details scenario discovers its identifiers dynamically from the first catalogue page rather than depending on hardcoded seeded IDs.
 
+[Shared scenario definitions](performance/config/scenario-definitions.ts) provide workload settings, threshold expressions and response check names for both native k6 execution and expected inventory generation. [Scenario options](performance/config/scenario-options.ts) translate these definitions into native k6 configuration, reducing configuration drift without introducing a Playwright runtime dependency.
+
 See [API Performance Testing](#api-performance-testing) for the workload design, threshold rationale, execution commands and validation evidence.
 
 ### Combined UI, API and Database Testing Architecture
@@ -443,7 +448,38 @@ The current foundation comprises:
 - [Version 1 JSON schema](evidence/schemas/execution-evidence.v1.schema.json) and a [strict runtime validator](evidence/validation/schema-validator.ts) using Ajv. Invalid input is rejected rather than coerced, supplemented with defaults or stripped of unexpected properties.
 - [Independent evidence contract safeguards](tests/framework/evidence/) comprising 152 runtime schema regression tests and nine compile-time assertions, separate from application testing evidence.
 
-Structural validation establishes whether evidence conforms to the contract; it does not establish whether the expected coverage was executed or whether the reported outcomes are semantically consistent. Expected execution inventories, semantic validation, source-specific adapters, aggregation and controlled publication remain under development. CI will be authoritative for published CI evidence, and local evidence will require explicit publication. The capability pages continue to use their existing evidence presentation until dynamic reporting is implemented.
+Structural validation establishes whether evidence conforms to the contract; it does not establish whether the expected coverage was executed or whether the reported outcomes are semantically consistent.
+
+#### Expected Execution Inventory
+
+The [inventory implementation](evidence/inventory/) establishes the expected coverage independently of execution outcomes. It uses a common internal TypeScript model across Playwright, BrowserStack and k6.
+
+- **Canonical identity:** Functional tests use a versioned SHA-256 identifier derived from the repository-relative specification path and complete test title hierarchy. The logical identity is shared across browser projects; the project distinguishes individual executions. Renaming or moving a test changes its identity.
+- **Capability classification:** Standard projects identify standalone UI, API and database coverage. Combined tests explicitly declare `@combined-ui-api` or `@combined-ui-api-database` to distinguish their testing layers.
+- **Controlled discovery:** The [inventory generator](evidence/inventory/generate-inventory.ts) invokes Playwright with fixed configurations, `--list` and dedicated discovery reporters, without executing application tests. It captures the framework commit SHA and working tree state and checks that these remain consistent during discovery.
+- **BrowserStack coverage:** Supported browser and scenario combinations are expanded from the standard inventory and cross-checked against local discovery using the BrowserStack configuration. This verifies scenario discoverability, not remote session execution or SDK-injected project availability.
+- **Performance coverage:** The two k6 scenarios derive their expected workloads, thresholds and check names from the same definitions used during execution.
+- **Scope selection:** [Scope selection](evidence/inventory/scope-selection.ts) supports full and targeted Playwright coverage, individual BrowserStack browser/scenario combinations, and full or targeted k6 coverage. Invalid, duplicate or unmatched selections are rejected.
+
+The current locally validated inventory comprises:
+
+| Testing capability | Playwright | BrowserStack | k6 | Total |
+| --- | ---: | ---: | ---: | ---: |
+| Standalone UI | 30 | 3 | 0 | 33 |
+| Standalone API | 84 | 0 | 0 | 84 |
+| Standalone database | 5 | 0 | 0 | 5 |
+| Combined UI/API | 3 | 0 | 0 | 3 |
+| Combined UI/API/database | 9 | 6 | 0 | 15 |
+| API performance | 0 | 0 | 2 | 2 |
+| **Total** | **131** | **9** | **2** | **142** |
+
+These figures describe configured expectations, not completed executions or passing results. The inventory excludes framework regression tests and retries. BrowserStack entries represent supported combinations across separate targeted runs, rather than a single remote regression run.
+
+The inventory is generated in memory; it is not yet a published evidence artefact. A dirty working tree is identified as such, but the commit SHA and dirty state do not uniquely identify uncommitted content. The revision check does not detect every possible edit within an already dirty working tree.
+
+The inventory is protected by 154 independent regression scenarios, including actual repository discovery, canonical identity checks, capability classification, source-specific inventory builders, scope selection and deterministic generation. These run as part of `npm run test:framework` without launching application tests or remote sessions.
+
+Semantic validation, source-specific evidence adapters, aggregation and controlled publication remain under development. CI will be authoritative for published CI evidence, and local evidence will require explicit publication. The capability pages continue to use their existing evidence presentation until dynamic reporting is implemented.
 
 ### Repository Structure
 
@@ -578,6 +614,18 @@ playwright-automation/
 │   ├── technical-report.html
 │   └── technical-report.pdf
 ├── evidence/
+│   ├── inventory/
+│   │   ├── browserstack-discovery.ts
+│   │   ├── browserstack-inventory.ts
+│   │   ├── browserstack-scenarios.ts
+│   │   ├── capability-classification.ts
+│   │   ├── generate-inventory.ts
+│   │   ├── performance-inventory.ts
+│   │   ├── playwright-inventory.ts
+│   │   ├── playwright-metadata.ts
+│   │   ├── scope-selection.ts
+│   │   ├── test-identity.ts
+│   │   └── types.ts
 │   ├── schemas/
 │   │   └── execution-evidence.v1.schema.json
 │   ├── types/
@@ -599,7 +647,9 @@ playwright-automation/
 │   ├── assertions.ts
 │   └── expected-failure.ts
 ├── reporters/
-│   └── expected-failure.reporter.ts
+│   ├── browserstack-discovery.reporter.ts
+│   ├── expected-failure.reporter.ts
+│   └── inventory-discovery.reporter.ts
 ├── pages/
 │   ├── AccountPage.ts
 │   ├── LoginPage.ts
@@ -610,7 +660,9 @@ playwright-automation/
 │   ├── clients/
 │   │   └── ProductsClient.ts
 │   ├── config/
-│   │   └── performance.config.ts
+│   │   ├── performance.config.ts
+│   │   ├── scenario-definitions.ts
+│   │   └── scenario-options.ts
 │   ├── helpers/
 │   │   └── response-checks.ts
 │   ├── tests/
@@ -649,16 +701,25 @@ playwright-automation/
 │   │       └── catalogue-integrity.spec.ts
 │   ├── framework/
 │   │   ├── evidence/
+│   │   │   ├── browserstack-discovery.spec.ts
+│   │   │   ├── browserstack-inventory.spec.ts
+│   │   │   ├── capability-classification.spec.ts
 │   │   │   ├── fixtures/
 │   │   │   │   ├── browserstack-evidence.ts
 │   │   │   │   ├── performance-evidence.ts
 │   │   │   │   └── playwright-evidence.ts
+│   │   │   ├── inventory-integration.spec.ts
+│   │   │   ├── performance-inventory.spec.ts
+│   │   │   ├── playwright-inventory.spec.ts
+│   │   │   ├── playwright-metadata.spec.ts
 │   │   │   ├── schema-assertions.ts
 │   │   │   ├── schema-capability.spec.ts
 │   │   │   ├── schema-functional.spec.ts
 │   │   │   ├── schema-performance.spec.ts
 │   │   │   ├── schema-scope.spec.ts
 │   │   │   ├── schema-validator.spec.ts
+│   │   │   ├── scope-selection.spec.ts
+│   │   │   ├── test-identity.spec.ts
 │   │   │   └── type-contract.ts
 │   │   ├── expected-failure.spec.ts
 │   │   └── probes/
@@ -1084,7 +1145,7 @@ This command does not execute the independent framework regression scenarios or 
 npm run test:framework
 ```
 
-The independent framework regression suite comprises ten expected-failure safeguards and 152 evidence schema regression tests. It requires installed Node.js dependencies but does not require Toolshop, Docker, browsers, database connectivity or application credentials. See [Expected Failures and Defect Traceability](#expected-failures-and-defect-traceability) and [Execution Evidence Architecture](#execution-evidence-architecture). The nine compile-time evidence contract assertions are evaluated separately by `npx tsc --noEmit`.
+The independent framework regression suite comprises 316 scenarios: ten expected-failure safeguards, 152 evidence schema regression tests and 154 expected execution inventory safeguards. It requires installed Node.js dependencies but does not require Toolshop, Docker, browsers, database connectivity or application credentials. See [Expected Failures and Defect Traceability](#expected-failures-and-defect-traceability) and [Execution Evidence Architecture](#execution-evidence-architecture). The nine compile-time evidence contract assertions are evaluated separately by `npx tsc --noEmit`.
 
 ### Execute API Performance Tests
 
@@ -1231,7 +1292,7 @@ npx playwright test --debug
 npx tsc --noEmit
 ```
 
-TypeScript compilation includes the Playwright configuration, API clients, response models, assertion helpers, utilities, database configuration, clients and types, fixtures, page objects and test specifications.
+TypeScript compilation includes the Playwright configuration, API clients, response models, assertion helpers, utilities, database configuration, clients and types, fixtures, page objects, reporters, evidence types, validation and inventory implementation, and test specifications.
 
 
 Validate the independent k6 TypeScript layer separately:
@@ -2336,6 +2397,7 @@ The framework is under active development.
 - [x] ENG-004 — Responsible AI-assisted development guidelines (Version 1.0) with interactive learning resources and cross-references
 - [x] Architecture decision library with ten retrospective records, reusable template and lifecycle guidance
 - [x] ADR-011 and versioned execution evidence contract with strict schema validation and independent runtime and compile-time safeguards (local validation complete)
+- [x] Expected execution inventory across Playwright, BrowserStack and k6, canonical identities, capability classification, scope selection and controlled discovery (local validation complete)
 - [x] Engineering documentation hub with a reusable static HTML document layout, version metadata and Markdown generation
 - [x] Interactive diagram enhancements and cross-reference review across ENG-001, ENG-002 and ENG-003
 
@@ -2345,7 +2407,7 @@ The following development opportunities reflect the current direction of the fra
 
 #### Accessible Execution and Reporting
 
-- [ ] Complete the dynamic results foundation with expected execution inventories, semantic validation, source-specific adapters, aggregation and controlled publication
+- [ ] Complete the dynamic results foundation with semantic validation, source-specific adapters, aggregation and controlled publication
 - [ ] Enable authorised self-service functional test execution through a manually dispatched Playwright regression workflow with identifiable revisions
 - [ ] Extend dynamic reporting across all framework capabilities while retaining traceable execution evidence
 - [ ] Introduce a release readiness dashboard with transparent criteria, documented expected failures, unexpected failures and evidence freshness; support informed decisions rather than imply release approval

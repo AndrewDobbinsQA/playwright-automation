@@ -13,7 +13,7 @@ import { ProductsPage } from '../../../pages/ProductsPage';
 import { ProductDetailsPage } from '../../../pages/ProductDetailsPage';
 
 test.describe('Combined product details', () => {
-  test('should display product details consistent with the REST API and database', async ({
+  test('should display product details consistent with the REST API and database', { tag: '@combined-ui-api-database' }, async ({
     page,
     productsApi,
     databaseClient,
