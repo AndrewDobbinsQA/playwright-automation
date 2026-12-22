@@ -11,6 +11,8 @@
   "include": [
     "playwright.config.ts",
     "playwright.browserstack.config.ts",
+    "playwright.browserstack-evidence.config.ts",
+    "playwright.evidence.config.ts",
     "playwright.framework.config.ts",
     "playwright.framework-probe.config.ts",
     "api/**/*.ts",

@@ -4,6 +4,8 @@ node_modules/
 /test-results-*/
 /playwright-report/
 /playwright-report-browserstack/
+/playwright-report-browserstack-evidence/
+/playwright-report-evidence/
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
@@ -22,3 +24,6 @@ node_modules/
 
 # macOS
 .DS_Store
+
+# Local standardised execution evidence
+/evidence-results/

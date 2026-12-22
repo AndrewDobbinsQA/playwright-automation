@@ -110,7 +110,7 @@ Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/) in a browser from the mach
 | Database validation scenarios | 5 |
 | Configured standard regression executions | 131 |
 | Standard Playwright projects | 8 |
-| Independent framework regression scenarios | 631 (10 expected-failure safeguards, 152 evidence schema tests, 154 inventory safeguards and 315 semantic and integration safeguards) |
+| Independent framework regression scenarios | 906 (10 expected-failure safeguards, 152 evidence schema tests, 154 inventory safeguards, 315 semantic and integration safeguards and 275 capture and adapter safeguards) |
 | Expected executions across all execution sources | 142 (131 Playwright, 9 BrowserStack and 2 k6) |
 | Independent API performance scenarios | 2 |
 | Supported browser engines | 3 |
@@ -253,6 +253,7 @@ The test environment uses a pinned revision of the Sprint 5 application to provi
 | @types/k6 | TypeScript definitions for the independent k6 runtime |
 | Node.js | JavaScript runtime |
 | npm | Dependency management |
+| tsx | TypeScript execution for the Node.js performance evidence orchestrator |
 | Ajv and ajv-formats | Strict JSON Schema Draft 2020-12 validation and format checking |
 | dotenv | Environment variable configuration |
 | Docker | Containerised application environment |
@@ -495,7 +496,31 @@ Validation stops at the first failing phase and returns structured diagnostics. 
 
 The validation layer is protected by 315 additional independent regression scenarios, including the common structural-to-semantic validation entry point. These are separate from application execution evidence and run without launching application tests or remote sessions.
 
-Source-specific evidence adapters, aggregation and controlled publication remain under development. CI will be authoritative for published CI evidence, and local evidence will require explicit publication. The capability pages continue to use their existing evidence presentation until dynamic reporting is implemented.
+#### Execution Evidence Capture and Source Adapters
+
+The [capture layer](evidence/capture/) establishes a unique execution identifier, explicit scope, timestamps and repository provenance. It reconciles observations against the independently discovered inventory, derives completeness and validates the serialised evidence before writing a new JSON artefact atomically without overwriting an existing execution.
+
+The [source adapters](evidence/adapters/) translate native execution observations into the common evidence contract:
+
+- **Playwright:** An opt-in configuration and [execution evidence reporter](reporters/execution-evidence.reporter.ts) reconcile the discovered tests with the declared scope and capture individual attempts, durations, outcomes and expected-failure verification. The existing expected-failure reporter and evidence adapter share the same safeguard assessment.
+- **BrowserStack:** The same reporter captures selected remote browser/scenario combinations using the SDK-injected project and canonical functional test identity. Remote execution is recorded as a separate evidence source, even when initiated locally.
+- **k6:** An independent [TypeScript orchestrator](scripts/evidence/run-performance.ts) executes the selected workloads, processes native summaries against the shared scenario definitions and records workload-only metrics, response checks and threshold assessments. Temporary summaries are removed during normal finalisation. The orchestrator uses a controlled k6 configuration rather than allowing ambient k6 options to silently override the intended workloads.
+
+Validated JSON artefacts are written under the ignored `evidence-results/` directory. The common contract does not include raw assertion errors, stack traces, request bodies, product identifiers or BrowserStack credentials. Native diagnostics and reports remain separate. Failed or incomplete executions may produce valid evidence; completeness is not a pass rate. A capture that cannot be validated produces no evidence artefact, and an abrupt termination or failure before capture starts may likewise leave no artefact.
+
+Local integration validation on 22 December 2026 confirmed:
+
+| Execution source | Observed evidence |
+| --- | --- |
+| Playwright | Targeted Chromium homepage pass and targeted API expected failure verified against issue #19, each with complete coverage of its selected scope |
+| BrowserStack | Targeted Chrome on Windows homepage pass, with complete coverage of its selected scope |
+| k6 | Both configured workloads completed with 590 workload requests each, zero failed requests and all ten thresholds passed |
+
+These are local integration checks of the capture pipeline, not a new full functional or cloud regression baseline. The recorded local framework and application revisions identify their checkouts and working tree states, not proof that every running application component was built from those revisions.
+
+There are 275 additional independent capture and adapter regression scenarios. See [Capture Standardised Execution Evidence](#capture-standardised-execution-evidence) for the opt-in commands.
+
+Aggregation, CI evidence collection, controlled publication, historical reporting and capability page integration remain under development. CI will be authoritative for published CI evidence, and local evidence will require explicit publication. The capability pages continue to use their existing evidence presentation until dynamic reporting is implemented.
 
 ### Repository Structure
 
@@ -630,6 +655,23 @@ playwright-automation/
 │   ├── technical-report.html
 │   └── technical-report.pdf
 ├── evidence/
+│   ├── adapters/
+│   │   ├── browserstack-results.ts
+│   │   ├── browserstack-scope.ts
+│   │   ├── functional-attempt.ts
+│   │   ├── functional-history.ts
+│   │   ├── k6-results.ts
+│   │   ├── k6-scope.ts
+│   │   ├── k6-summary.ts
+│   │   ├── playwright-results.ts
+│   │   └── playwright-scope.ts
+│   ├── capture/
+│   │   ├── artifact-file.ts
+│   │   ├── derive-completeness.ts
+│   │   ├── execution-context.ts
+│   │   ├── execution-provenance.ts
+│   │   ├── repository-revision.ts
+│   │   └── write-evidence.ts
 │   ├── inventory/
 │   │   ├── browserstack-discovery.ts
 │   │   ├── browserstack-inventory.ts
@@ -670,9 +712,11 @@ playwright-automation/
 │   └── database.fixture.ts
 ├── helpers/
 │   ├── assertions.ts
+│   ├── expected-failure-assessment.ts
 │   └── expected-failure.ts
 ├── reporters/
 │   ├── browserstack-discovery.reporter.ts
+│   ├── execution-evidence.reporter.ts
 │   ├── expected-failure.reporter.ts
 │   └── inventory-discovery.reporter.ts
 ├── pages/
@@ -688,6 +732,10 @@ playwright-automation/
 │   │   ├── performance.config.ts
 │   │   ├── scenario-definitions.ts
 │   │   └── scenario-options.ts
+│   ├── evidence/
+│   │   ├── catalogue-browsing.ts
+│   │   ├── product-details.ts
+│   │   └── summary.ts
 │   ├── helpers/
 │   │   └── response-checks.ts
 │   ├── tests/
@@ -696,6 +744,8 @@ playwright-automation/
 │   │       └── product-details.ts
 │   └── tsconfig.json
 ├── scripts/
+│   ├── evidence/
+│   │   └── run-performance.ts
 │   └── build_documentation.py
 ├── tests/
 │   ├── api/
@@ -726,20 +776,26 @@ playwright-automation/
 │   │       └── catalogue-integrity.spec.ts
 │   ├── framework/
 │   │   ├── evidence/
+│   │   │   ├── browserstack-adapter.spec.ts
 │   │   │   ├── browserstack-discovery.spec.ts
 │   │   │   ├── browserstack-inventory.spec.ts
 │   │   │   ├── capability-classification.spec.ts
+│   │   │   ├── capture-artifacts.spec.ts
+│   │   │   ├── execution-context.spec.ts
 │   │   │   ├── evidence-validator.spec.ts
 │   │   │   ├── fixtures/
 │   │   │   │   ├── browserstack-evidence.ts
 │   │   │   │   ├── performance-evidence.ts
 │   │   │   │   ├── playwright-evidence.ts
 │   │   │   │   └── semantic-evidence.ts
+│   │   │   ├── functional-attempt.spec.ts
 │   │   │   ├── functional-outcomes.spec.ts
 │   │   │   ├── inventory-coverage.spec.ts
 │   │   │   ├── inventory-integration.spec.ts
+│   │   │   ├── k6-adapter.spec.ts
 │   │   │   ├── performance-inventory.spec.ts
 │   │   │   ├── performance-outcomes.spec.ts
+│   │   │   ├── playwright-adapter.spec.ts
 │   │   │   ├── playwright-inventory.spec.ts
 │   │   │   ├── playwright-metadata.spec.ts
 │   │   │   ├── schema-assertions.ts
@@ -752,7 +808,8 @@ playwright-automation/
 │   │   │   ├── semantic-foundation.spec.ts
 │   │   │   ├── semantic-validator.spec.ts
 │   │   │   ├── test-identity.spec.ts
-│   │   │   └── type-contract.ts
+│   │   │   ├── type-contract.ts
+│   │   │   └── write-evidence.spec.ts
 │   │   ├── expected-failure.spec.ts
 │   │   └── probes/
 │   │       └── expected-failure.probe.ts
@@ -767,7 +824,9 @@ playwright-automation/
 ├── package-lock.json
 ├── browserstack.yml
 ├── playwright.browserstack.config.ts
+├── playwright.browserstack-evidence.config.ts
 ├── playwright.config.ts
+├── playwright.evidence.config.ts
 ├── playwright.framework.config.ts
 ├── playwright.framework-probe.config.ts
 ├── tsconfig.json
@@ -776,7 +835,7 @@ playwright-automation/
 
 UI, API, combined and database specifications are discovered independently by their respective Playwright projects. Framework regression tests and child probes use separate configurations and are excluded from application test discovery.
 
-Performance test specifications reside under `performance/tests/` and use k6 rather than Playwright test discovery. Their generated evidence is stored separately under the ignored `performance-results/` directory.
+Performance test specifications reside under `performance/tests/` and use k6 rather than Playwright test discovery. Raw performance artefacts are stored separately under the ignored `performance-results/` directory. Opt-in standardised execution evidence is stored under the ignored `evidence-results/` directory.
 
 ### Design Principles
 
@@ -1177,7 +1236,7 @@ This command does not execute the independent framework regression scenarios or 
 npm run test:framework
 ```
 
-The independent framework regression suite comprises 631 scenarios: ten expected-failure safeguards, 152 evidence schema regression tests, 154 expected execution inventory safeguards and 315 semantic and integration safeguards. It requires installed Node.js dependencies but does not require Toolshop, Docker, browsers, database connectivity or application credentials. See [Expected Failures and Defect Traceability](#expected-failures-and-defect-traceability) and [Execution Evidence Architecture](#execution-evidence-architecture). The nine compile-time evidence contract assertions are evaluated separately by `npx tsc --noEmit`.
+The independent framework regression suite comprises 906 scenarios: ten expected-failure safeguards, 152 evidence schema regression tests, 154 expected execution inventory safeguards, 315 semantic and integration safeguards and 275 capture and adapter safeguards. It requires installed Node.js dependencies but does not require Toolshop, Docker, browsers, database connectivity or application credentials. See [Expected Failures and Defect Traceability](#expected-failures-and-defect-traceability) and [Execution Evidence Architecture](#execution-evidence-architecture). The nine compile-time evidence contract assertions are evaluated separately by `npx tsc --noEmit`.
 
 ### Execute API Performance Tests
 
@@ -1193,6 +1252,61 @@ npm run test:performance:product-details
 ```
 
 These commands require the standalone k6 runtime and a running, migrated and seeded Toolshop API. They do not require browser installation, test account credentials or direct database connectivity from the runner. The combined npm command runs the two workloads sequentially and does not start the second if the first fails. See [API Performance Testing](#api-performance-testing) for configuration, metrics and CI behaviour.
+
+### Capture Standardised Execution Evidence
+
+Standardised evidence capture is opt-in and does not replace the existing execution commands or CI workflows. Run the following commands from the framework repository root with the relevant Toolshop services running. Set the application checkout path to the actual local repository (adjust the example if necessary):
+
+```bash
+export EVIDENCE_APPLICATION_ROOT="$HOME/Projects/practice-software-testing"
+```
+
+If the application checkout path is omitted, its revision is recorded as unknown. A dirty checkout is explicitly identified as dirty; evidence capture does not make it clean or eligible for publication.
+
+#### Playwright evidence
+
+Capture the complete configured standard functional regression:
+
+```bash
+npx playwright test --config=playwright.evidence.config.ts
+```
+
+For targeted coverage, the declared scope must match the selected tests. For example, capture the complete standalone API project:
+
+```bash
+EVIDENCE_SCOPE='{"source":"playwright","mode":"targeted","projects":["api"]}' \
+  npx playwright test --config=playwright.evidence.config.ts --project=api
+```
+
+For a subset of a project, include its canonical test identities in `scope.testIds` (the `testIds` array in the scope JSON) and use corresponding Playwright specification and title filters. Discovery-only runs and mismatched scopes cannot produce valid captured execution evidence. Scope reconciliation guards evidence capture; it is not a mechanism for preventing Playwright from executing selected tests.
+
+#### BrowserStack evidence
+
+Capture one supported browser/scenario combination. With BrowserStack credentials stored in the local ignored `.env` file, load that file before the SDK starts:
+
+```bash
+EVIDENCE_SCOPE='{"source":"browserstack","mode":"targeted","project":"browserstack-chrome-windows","scenario":"homepage"}' \
+  node --env-file=.env ./node_modules/.bin/browserstack-node-sdk playwright test \
+  --config=playwright.browserstack-evidence.config.ts \
+  --project=browserstack-chrome-windows tests/ui/homepage.spec.ts \
+  --grep 'homepage loads successfully$' --workers=1 --retries=0
+```
+
+The SDK requires its credentials in the environment before Playwright loads its configuration. Do not commit credentials or print them in diagnostic output. Cloud execution consumes the associated BrowserStack allowance.
+
+#### k6 evidence
+
+Capture both configured workloads, or explicitly select an individual scenario:
+
+```bash
+npm run test:performance:evidence
+npm run test:performance:evidence -- catalogue-browsing
+npm run test:performance:evidence -- product-details
+```
+
+The evidence command requires the standalone k6 runtime. It preserves the configured workload definitions and distinguishes performance threshold failures from interruptions or startup failures. Unlike the existing combined performance command, it continues to the next selected workload following a completed threshold-failing assessment.
+
+Each successfully validated capture writes its own JSON file to `evidence-results/`, with the path and coverage reported in the terminal. The separate Playwright and BrowserStack evidence configurations retain their own native HTML reports for diagnostics. No command above publishes results to GitHub Pages or changes the capability pages. Use the reported scope, outcome, completeness and provenance together when interpreting the evidence.
 
 ### Execute UI Tests Only
 
@@ -2431,6 +2545,7 @@ The framework is under active development.
 - [x] ADR-011 and versioned execution evidence contract with strict schema validation and independent runtime and compile-time safeguards (local validation complete)
 - [x] Expected execution inventory across Playwright, BrowserStack and k6, canonical identities, capability classification, scope selection and controlled discovery (local validation complete)
 - [x] Integrated structural and semantic evidence validation, including independent inventory reconciliation, functional and performance outcome validation, completeness calculation and structured diagnostics
+- [x] Opt-in execution capture and source-specific adapters for Playwright, BrowserStack and k6, with validated local evidence artefacts and independent safeguards (local integration validation complete)
 - [x] Engineering documentation hub with a reusable static HTML document layout, version metadata and Markdown generation
 - [x] Interactive diagram enhancements and cross-reference review across ENG-001, ENG-002 and ENG-003
 
@@ -2440,7 +2555,7 @@ The following development opportunities reflect the current direction of the fra
 
 #### Accessible Execution and Reporting
 
-- [ ] Complete the dynamic results foundation with source-specific evidence adapters, aggregation and controlled publication
+- [ ] Complete the dynamic results foundation with evidence aggregation, CI collection and controlled publication
 - [ ] Enable authorised self-service functional test execution through a manually dispatched Playwright regression workflow with identifiable revisions
 - [ ] Extend dynamic reporting across all framework capabilities while retaining traceable execution evidence
 - [ ] Introduce execution history, historical trends and evidence freshness indicators based on validated, comparable evidence
