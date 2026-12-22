@@ -110,7 +110,7 @@ Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/) in a browser from the mach
 | Database validation scenarios | 5 |
 | Configured standard regression executions | 131 |
 | Standard Playwright projects | 8 |
-| Independent framework regression scenarios | 316 (10 expected-failure safeguards, 152 evidence schema tests and 154 inventory safeguards) |
+| Independent framework regression scenarios | 631 (10 expected-failure safeguards, 152 evidence schema tests, 154 inventory safeguards and 315 semantic and integration safeguards) |
 | Expected executions across all execution sources | 142 (131 Playwright, 9 BrowserStack and 2 k6) |
 | Independent API performance scenarios | 2 |
 | Supported browser engines | 3 |
@@ -479,7 +479,23 @@ The inventory is generated in memory; it is not yet a published evidence artefac
 
 The inventory is protected by 154 independent regression scenarios, including actual repository discovery, canonical identity checks, capability classification, source-specific inventory builders, scope selection and deterministic generation. These run as part of `npm run test:framework` without launching application tests or remote sessions.
 
-Semantic validation, source-specific evidence adapters, aggregation and controlled publication remain under development. CI will be authoritative for published CI evidence, and local evidence will require explicit publication. The capability pages continue to use their existing evidence presentation until dynamic reporting is implemented.
+#### Semantic Execution Evidence Validation
+
+The [common evidence validation entry point](evidence/validation/evidence-validator.ts) validates unknown input against the versioned JSON schema before invoking the [semantic validator](evidence/validation/semantic-validator.ts). Structural validation protects the data contract; semantic validation checks whether the evidence is internally consistent with an independently generated expected execution inventory.
+
+The semantic validation phases establish:
+
+- **Execution and provenance:** Chronological consistency and compatible execution status, a known framework commit SHA matching the expected inventory, and matching recorded working tree states. An unavailable framework revision cannot establish an inventory association. Matching dirty states do not establish identical uncommitted contents.
+- **Inventory reconciliation:** Source and scope-specific execution identities, capability attribution, specification metadata and unique result records. Targeted results cannot be represented as complete full-regression evidence.
+- **Functional outcome assessment:** Consecutive retry indices, expected-failure verification applicability and outcome derivation. Unrelated or unverified expected failures and unexpected passes are not concealed by successful subsequent retries. The semantic validator does not independently verify raw application errors; verification remains a responsibility of the expected-failure safeguards and execution adapters.
+- **Performance outcome assessment:** Expected workload configuration, response-time and request-count consistency, response check identities and observation counts, and independently evaluated threshold values and outcomes. The current scenarios require one observation per expected check per workload request for a definitive assessment. Unsupported threshold expressions are rejected rather than evaluated as arbitrary code.
+- **Completeness:** Coverage is calculated from the selected inventory and independently assessed results, not trusted from declared completeness. Definitive failed assessments count as complete evidence; skipped and interrupted functional outcomes are partial, and unobserved performance scenarios remain missing. Partial performance observations may be retained without a definitive outcome.
+
+Validation stops at the first failing phase and returns structured diagnostics. Only successful structural and semantic validation returns the evidence and derived execution and capability coverage. The result does not establish the authenticity of the original execution report, release readiness or eligibility for publication. A correctly reported failed or incomplete execution can still be valid evidence.
+
+The validation layer is protected by 315 additional independent regression scenarios, including the common structural-to-semantic validation entry point. These are separate from application execution evidence and run without launching application tests or remote sessions.
+
+Source-specific evidence adapters, aggregation and controlled publication remain under development. CI will be authoritative for published CI evidence, and local evidence will require explicit publication. The capability pages continue to use their existing evidence presentation until dynamic reporting is implemented.
 
 ### Repository Structure
 
@@ -637,7 +653,16 @@ playwright-automation/
 │   │   ├── provenance.ts
 │   │   └── scope.ts
 │   └── validation/
-│       └── schema-validator.ts
+│       ├── evidence-validator.ts
+│       ├── execution-envelope.ts
+│       ├── functional-outcomes.ts
+│       ├── inventory-coverage.ts
+│       ├── performance-outcomes.ts
+│       ├── performance-thresholds.ts
+│       ├── provenance-validator.ts
+│       ├── schema-validator.ts
+│       ├── semantic-errors.ts
+│       └── semantic-validator.ts
 ├── fixtures/
 │   ├── api.fixture.ts
 │   ├── auth.fixture.ts
@@ -704,12 +729,17 @@ playwright-automation/
 │   │   │   ├── browserstack-discovery.spec.ts
 │   │   │   ├── browserstack-inventory.spec.ts
 │   │   │   ├── capability-classification.spec.ts
+│   │   │   ├── evidence-validator.spec.ts
 │   │   │   ├── fixtures/
 │   │   │   │   ├── browserstack-evidence.ts
 │   │   │   │   ├── performance-evidence.ts
-│   │   │   │   └── playwright-evidence.ts
+│   │   │   │   ├── playwright-evidence.ts
+│   │   │   │   └── semantic-evidence.ts
+│   │   │   ├── functional-outcomes.spec.ts
+│   │   │   ├── inventory-coverage.spec.ts
 │   │   │   ├── inventory-integration.spec.ts
 │   │   │   ├── performance-inventory.spec.ts
+│   │   │   ├── performance-outcomes.spec.ts
 │   │   │   ├── playwright-inventory.spec.ts
 │   │   │   ├── playwright-metadata.spec.ts
 │   │   │   ├── schema-assertions.ts
@@ -719,6 +749,8 @@ playwright-automation/
 │   │   │   ├── schema-scope.spec.ts
 │   │   │   ├── schema-validator.spec.ts
 │   │   │   ├── scope-selection.spec.ts
+│   │   │   ├── semantic-foundation.spec.ts
+│   │   │   ├── semantic-validator.spec.ts
 │   │   │   ├── test-identity.spec.ts
 │   │   │   └── type-contract.ts
 │   │   ├── expected-failure.spec.ts
@@ -1145,7 +1177,7 @@ This command does not execute the independent framework regression scenarios or 
 npm run test:framework
 ```
 
-The independent framework regression suite comprises 316 scenarios: ten expected-failure safeguards, 152 evidence schema regression tests and 154 expected execution inventory safeguards. It requires installed Node.js dependencies but does not require Toolshop, Docker, browsers, database connectivity or application credentials. See [Expected Failures and Defect Traceability](#expected-failures-and-defect-traceability) and [Execution Evidence Architecture](#execution-evidence-architecture). The nine compile-time evidence contract assertions are evaluated separately by `npx tsc --noEmit`.
+The independent framework regression suite comprises 631 scenarios: ten expected-failure safeguards, 152 evidence schema regression tests, 154 expected execution inventory safeguards and 315 semantic and integration safeguards. It requires installed Node.js dependencies but does not require Toolshop, Docker, browsers, database connectivity or application credentials. See [Expected Failures and Defect Traceability](#expected-failures-and-defect-traceability) and [Execution Evidence Architecture](#execution-evidence-architecture). The nine compile-time evidence contract assertions are evaluated separately by `npx tsc --noEmit`.
 
 ### Execute API Performance Tests
 
@@ -2398,6 +2430,7 @@ The framework is under active development.
 - [x] Architecture decision library with ten retrospective records, reusable template and lifecycle guidance
 - [x] ADR-011 and versioned execution evidence contract with strict schema validation and independent runtime and compile-time safeguards (local validation complete)
 - [x] Expected execution inventory across Playwright, BrowserStack and k6, canonical identities, capability classification, scope selection and controlled discovery (local validation complete)
+- [x] Integrated structural and semantic evidence validation, including independent inventory reconciliation, functional and performance outcome validation, completeness calculation and structured diagnostics
 - [x] Engineering documentation hub with a reusable static HTML document layout, version metadata and Markdown generation
 - [x] Interactive diagram enhancements and cross-reference review across ENG-001, ENG-002 and ENG-003
 
@@ -2407,9 +2440,10 @@ The following development opportunities reflect the current direction of the fra
 
 #### Accessible Execution and Reporting
 
-- [ ] Complete the dynamic results foundation with semantic validation, source-specific adapters, aggregation and controlled publication
+- [ ] Complete the dynamic results foundation with source-specific evidence adapters, aggregation and controlled publication
 - [ ] Enable authorised self-service functional test execution through a manually dispatched Playwright regression workflow with identifiable revisions
 - [ ] Extend dynamic reporting across all framework capabilities while retaining traceable execution evidence
+- [ ] Introduce execution history, historical trends and evidence freshness indicators based on validated, comparable evidence
 - [ ] Introduce a release readiness dashboard with transparent criteria, documented expected failures, unexpected failures and evidence freshness; support informed decisions rather than imply release approval
 - [ ] Produce a non-technical self-service execution guide and validate handover through practical execution and results interpretation
 - [ ] Publish a test execution and results guide covering available execution environments, outcome interpretation and failure investigation
