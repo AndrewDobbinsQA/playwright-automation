@@ -110,7 +110,7 @@ Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/) in a browser from the mach
 | Database validation scenarios | 5 |
 | Configured standard regression executions | 131 |
 | Standard Playwright projects | 8 |
-| Independent framework regression scenarios | 932 (10 expected-failure safeguards, 152 evidence schema tests, 154 inventory safeguards, 315 semantic and integration safeguards, 275 capture and adapter safeguards and 26 aggregation safeguards) |
+| Independent framework regression scenarios | 966 (10 expected-failure safeguards, 152 evidence schema tests, 154 inventory safeguards, 315 semantic and integration safeguards, 275 capture and adapter safeguards, 26 aggregation safeguards and 34 inventory association safeguards) |
 | Expected executions across all execution sources | 142 (131 Playwright, 9 BrowserStack and 2 k6) |
 | Independent API performance scenarios | 2 |
 | Supported browser engines | 3 |
@@ -476,7 +476,7 @@ The current locally validated inventory comprises:
 
 These figures describe configured expectations, not completed executions or passing results. The inventory excludes framework regression tests and retries. BrowserStack entries represent supported combinations across separate targeted runs, rather than a single remote regression run.
 
-The inventory is generated in memory; it is not yet a published evidence artefact. A dirty working tree is identified as such, but the commit SHA and dirty state do not uniquely identify uncommitted content. The revision check does not detect every possible edit within an already dirty working tree.
+The inventory is generated in memory and snapshotted for an individual capture; its associated snapshot is persisted at capture finalisation. It is not a published evidence artefact. A dirty working tree is identified as such, but the commit SHA and dirty state do not uniquely identify uncommitted content. The revision check does not detect every possible edit within an already dirty working tree.
 
 The inventory is protected by 154 independent regression scenarios, including actual repository discovery, canonical identity checks, capability classification, source-specific inventory builders, scope selection and deterministic generation. These run as part of `npm run test:framework` without launching application tests or remote sessions.
 
@@ -506,7 +506,7 @@ The [source adapters](evidence/adapters/) translate native execution observation
 - **BrowserStack:** The same reporter captures selected remote browser/scenario combinations using the SDK-injected project and canonical functional test identity. Remote execution is recorded as a separate evidence source, even when initiated locally.
 - **k6:** An independent [TypeScript orchestrator](scripts/evidence/run-performance.ts) executes the selected workloads, processes native summaries against the shared scenario definitions and records workload-only metrics, response checks and threshold assessments. Temporary summaries are removed during normal finalisation. The orchestrator uses a controlled k6 configuration rather than allowing ambient k6 options to silently override the intended workloads.
 
-Validated JSON artefacts are written under the ignored `evidence-results/` directory. The common contract does not include raw assertion errors, stack traces, request bodies, product identifiers or BrowserStack credentials. Native diagnostics and reports remain separate. Failed or incomplete executions may produce valid evidence; completeness is not a pass rate. A capture that cannot be validated produces no evidence artefact, and an abrupt termination or failure before capture starts may likewise leave no artefact.
+Validated evidence JSON and associated reference inventory snapshots are written under the ignored `evidence-results/` directory. The common contract does not include raw assertion errors, stack traces, request bodies, product identifiers or BrowserStack credentials. Native diagnostics and reports remain separate. Failed or incomplete executions may produce valid evidence; completeness is not a pass rate. A capture that cannot be validated produces no evidence artefact, and an abrupt termination or failure before capture starts may likewise leave no artefact.
 
 Local integration validation on 22 December 2026 confirmed:
 
@@ -520,6 +520,23 @@ These are local integration checks of the capture pipeline, not a new full funct
 
 There are 275 additional independent capture and adapter regression scenarios. See [Capture Standardised Execution Evidence](#capture-standardised-execution-evidence) for the opt-in commands.
 
+#### Persistent Execution Inventory Association
+
+The [inventory association](evidence/capture/inventory-association.ts) preserves the complete independently generated reference inventory used to validate an execution, including entries outside its selected scope. The evidence schema and existing evidence JSON path are unchanged. Each new successful capture writes two associated files:
+
+```text
+evidence-results/
+├── <execution-id>.json
+└── inventories/
+    └── <execution-id>.json
+```
+
+The versioned inventory companion contains the execution ID, the SHA-256 digest of the exact evidence file bytes, the SHA-256 digest of the inventory snapshot's standard JSON serialisation and the inventory itself. Both files are written individually using exclusive atomic writes; the inventory is written first and the evidence last. Neither existing file is replaced. A capture interrupted between writes may leave an orphan inventory; the pair is not a cross-file transaction. Previously generated evidence without a companion remains unassociated and is not automatically retrofitted.
+
+An association integrity check rejects missing or malformed documents, mismatched execution IDs, unsupported association versions and digest mismatches. A compatible pair returns both documents as unknown input: matching digests do not authenticate the source or establish the structural validity or trustworthiness of an external inventory. Controlled ingestion must perform those checks and revalidate the evidence before aggregation. Capturing a snapshot also does not prove identical uncommitted working-tree contents or publication eligibility.
+
+There are 34 additional independent inventory association safeguards, including all three capture sources, missing and mismatched associations, non-overwriting persistence and interrupted or blocked persistence states.
+
 #### Execution Evidence Aggregation
 
 The [aggregation foundation](evidence/aggregation/) consumes execution documents paired with their independently supplied reference inventories. Each document is revalidated using the common structural and semantic validator before any summaries are returned. Invalid evidence or duplicate execution identifiers reject the batch rather than silently discarding records.
@@ -527,9 +544,9 @@ The [aggregation foundation](evidence/aggregation/) consumes execution documents
 - **Functional summaries:** Count all eight final outcome classifications separately, alongside recorded results, attempts, retries and independently derived coverage. A verified expected failure or an unexpected failure can both be complete evidence; neither is counted as an ordinary pass.
 - **Performance summaries:** Preserve individual scenario results, workload configuration, metrics and threshold assessments. An absent scenario is represented explicitly and is distinct from a recorded but unassessed result. Response-time percentiles are not averaged across workloads or executions.
 - **Execution history:** Retain each execution's source, scope, provenance, timestamps, execution status and coverage. The capability index references individual executions in deterministic newest-first order; targeted runs do not replace full regression records, and local and remote evidence remain identifiable.
-- **Validation boundary:** The supplied reference inventory must match the recorded framework provenance. Matching dirty working-tree states does not establish identical contents. This in-memory foundation does not discover historical artefacts, persist reference inventories or decide which records are eligible for publication or comparison.
+- **Validation boundary:** The supplied reference inventory must match the recorded framework provenance. Matching dirty working-tree states does not establish identical contents. This in-memory foundation does not discover historical artefacts or decide which records are eligible for publication or comparison.
 
-The aggregation logic is covered by 26 additional independent framework regression scenarios. It does not yet write a public aggregate data file, select a current regression baseline or calculate historical trends. Persistent inventory association, evidence ingestion, CI collection, controlled publication, historical reporting and capability page integration remain under development. CI will be authoritative for published CI evidence, and local evidence will require explicit publication. The capability pages continue to use their existing evidence presentation until dynamic reporting is implemented.
+The aggregation logic is covered by 26 additional independent framework regression scenarios. It does not yet write a public aggregate data file, select a current regression baseline or calculate historical trends. Controlled evidence ingestion (including runtime inventory validation and trust assessment), CI collection, controlled publication, historical reporting and capability page integration remain under development. CI will be authoritative for published CI evidence, and local evidence will require explicit publication. The capability pages continue to use their existing evidence presentation until dynamic reporting is implemented.
 
 ### Repository Structure
 
@@ -682,6 +699,7 @@ playwright-automation/
 │   │   ├── derive-completeness.ts
 │   │   ├── execution-context.ts
 │   │   ├── execution-provenance.ts
+│   │   ├── inventory-association.ts
 │   │   ├── repository-revision.ts
 │   │   └── write-evidence.ts
 │   ├── inventory/
@@ -803,6 +821,7 @@ playwright-automation/
 │   │   │   │   └── semantic-evidence.ts
 │   │   │   ├── functional-attempt.spec.ts
 │   │   │   ├── functional-outcomes.spec.ts
+│   │   │   ├── inventory-association.spec.ts
 │   │   │   ├── inventory-coverage.spec.ts
 │   │   │   ├── inventory-integration.spec.ts
 │   │   │   ├── k6-adapter.spec.ts
@@ -1249,7 +1268,7 @@ This command does not execute the independent framework regression scenarios or 
 npm run test:framework
 ```
 
-The independent framework regression suite comprises 932 scenarios: ten expected-failure safeguards, 152 evidence schema regression tests, 154 expected execution inventory safeguards, 315 semantic and integration safeguards, 275 capture and adapter safeguards and 26 aggregation safeguards. It requires installed Node.js dependencies but does not require Toolshop, Docker, browsers, database connectivity or application credentials. See [Expected Failures and Defect Traceability](#expected-failures-and-defect-traceability) and [Execution Evidence Architecture](#execution-evidence-architecture). The nine compile-time evidence contract assertions are evaluated separately by `npx tsc --noEmit`.
+The independent framework regression suite comprises 966 scenarios: ten expected-failure safeguards, 152 evidence schema regression tests, 154 expected execution inventory safeguards, 315 semantic and integration safeguards, 275 capture and adapter safeguards, 26 aggregation safeguards and 34 inventory association safeguards. It requires installed Node.js dependencies but does not require Toolshop, Docker, browsers, database connectivity or application credentials. See [Expected Failures and Defect Traceability](#expected-failures-and-defect-traceability) and [Execution Evidence Architecture](#execution-evidence-architecture). The nine compile-time evidence contract assertions are evaluated separately by `npx tsc --noEmit`.
 
 ### Execute API Performance Tests
 
@@ -1319,7 +1338,7 @@ npm run test:performance:evidence -- product-details
 
 The evidence command requires the standalone k6 runtime. It preserves the configured workload definitions and distinguishes performance threshold failures from interruptions or startup failures. Unlike the existing combined performance command, it continues to the next selected workload following a completed threshold-failing assessment.
 
-Each successfully validated capture writes its own JSON file to `evidence-results/`, with the path and coverage reported in the terminal. The separate Playwright and BrowserStack evidence configurations retain their own native HTML reports for diagnostics. No command above publishes results to GitHub Pages or changes the capability pages. Use the reported scope, outcome, completeness and provenance together when interpreting the evidence.
+Each successfully validated capture writes its own JSON file to `evidence-results/` and a matching inventory companion to `evidence-results/inventories/`. Both paths and the execution coverage are reported in the terminal. The separate Playwright and BrowserStack evidence configurations retain their own native HTML reports for diagnostics. No command above publishes results to GitHub Pages or changes the capability pages. Use the reported scope, outcome, completeness and provenance together when interpreting the evidence.
 
 ### Execute UI Tests Only
 
@@ -2568,7 +2587,7 @@ The following development opportunities reflect the current direction of the fra
 
 #### Accessible Execution and Reporting
 
-- [ ] Complete the dynamic results foundation with validated evidence aggregation (in-memory foundation implemented), persistent inventory association, evidence ingestion, CI collection and controlled publication
+- [ ] Complete the dynamic results foundation with validated evidence aggregation and persistent inventory association (foundations implemented), controlled evidence ingestion, CI collection and controlled publication
 - [ ] Enable authorised self-service functional test execution through a manually dispatched Playwright regression workflow with identifiable revisions
 - [ ] Extend dynamic reporting across all framework capabilities while retaining traceable execution evidence
 - [ ] Introduce execution history, historical trends and evidence freshness indicators based on validated, comparable evidence

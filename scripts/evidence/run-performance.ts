@@ -148,6 +148,7 @@ async function run(): Promise<number> {
     if (!written.written) throw new Error(`Performance ${written.validation.stage} validation failed`);
 
     console.log(`[Execution Evidence] Saved ${written.file}`);
+    console.log(`[Execution Evidence] Associated inventory: ${written.inventoryFile}`);
     const { coverage } = written;
     console.log(`[Execution Evidence] Coverage: ${coverage.complete} complete, ${coverage.partial} partial, ${coverage.missing} missing of ${coverage.expected} expected.`);
     return exitCode || (coverage.completeness === 'complete' && executionStatus === 'completed' ? 0 : 1);

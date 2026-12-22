@@ -165,6 +165,7 @@ export default class ExecutionEvidenceReporter implements Reporter {
 
       const { coverage } = written;
       console.log(`[Execution Evidence] Saved ${written.file}`);
+      console.log(`[Execution Evidence] Associated inventory: ${written.inventoryFile}`);
       console.log(`[Execution Evidence] Coverage: ${coverage.complete} complete, ${coverage.partial} partial, ${coverage.missing} missing of ${coverage.expected} expected.`);
 
       // Never turn a failing native run into a pass. Safeguard violations
