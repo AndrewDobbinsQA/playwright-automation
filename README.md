@@ -110,7 +110,7 @@ Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/) in a browser from the mach
 | Database validation scenarios | 5 |
 | Configured standard regression executions | 131 |
 | Standard Playwright projects | 8 |
-| Independent framework regression scenarios | 906 (10 expected-failure safeguards, 152 evidence schema tests, 154 inventory safeguards, 315 semantic and integration safeguards and 275 capture and adapter safeguards) |
+| Independent framework regression scenarios | 932 (10 expected-failure safeguards, 152 evidence schema tests, 154 inventory safeguards, 315 semantic and integration safeguards, 275 capture and adapter safeguards and 26 aggregation safeguards) |
 | Expected executions across all execution sources | 142 (131 Playwright, 9 BrowserStack and 2 k6) |
 | Independent API performance scenarios | 2 |
 | Supported browser engines | 3 |
@@ -520,7 +520,16 @@ These are local integration checks of the capture pipeline, not a new full funct
 
 There are 275 additional independent capture and adapter regression scenarios. See [Capture Standardised Execution Evidence](#capture-standardised-execution-evidence) for the opt-in commands.
 
-Aggregation, CI evidence collection, controlled publication, historical reporting and capability page integration remain under development. CI will be authoritative for published CI evidence, and local evidence will require explicit publication. The capability pages continue to use their existing evidence presentation until dynamic reporting is implemented.
+#### Execution Evidence Aggregation
+
+The [aggregation foundation](evidence/aggregation/) consumes execution documents paired with their independently supplied reference inventories. Each document is revalidated using the common structural and semantic validator before any summaries are returned. Invalid evidence or duplicate execution identifiers reject the batch rather than silently discarding records.
+
+- **Functional summaries:** Count all eight final outcome classifications separately, alongside recorded results, attempts, retries and independently derived coverage. A verified expected failure or an unexpected failure can both be complete evidence; neither is counted as an ordinary pass.
+- **Performance summaries:** Preserve individual scenario results, workload configuration, metrics and threshold assessments. An absent scenario is represented explicitly and is distinct from a recorded but unassessed result. Response-time percentiles are not averaged across workloads or executions.
+- **Execution history:** Retain each execution's source, scope, provenance, timestamps, execution status and coverage. The capability index references individual executions in deterministic newest-first order; targeted runs do not replace full regression records, and local and remote evidence remain identifiable.
+- **Validation boundary:** The supplied reference inventory must match the recorded framework provenance. Matching dirty working-tree states does not establish identical contents. This in-memory foundation does not discover historical artefacts, persist reference inventories or decide which records are eligible for publication or comparison.
+
+The aggregation logic is covered by 26 additional independent framework regression scenarios. It does not yet write a public aggregate data file, select a current regression baseline or calculate historical trends. Persistent inventory association, evidence ingestion, CI collection, controlled publication, historical reporting and capability page integration remain under development. CI will be authoritative for published CI evidence, and local evidence will require explicit publication. The capability pages continue to use their existing evidence presentation until dynamic reporting is implemented.
 
 ### Repository Structure
 
@@ -665,6 +674,9 @@ playwright-automation/
 │   │   ├── k6-summary.ts
 │   │   ├── playwright-results.ts
 │   │   └── playwright-scope.ts
+│   ├── aggregation/
+│   │   ├── aggregate-evidence.ts
+│   │   └── types.ts
 │   ├── capture/
 │   │   ├── artifact-file.ts
 │   │   ├── derive-completeness.ts
@@ -776,6 +788,7 @@ playwright-automation/
 │   │       └── catalogue-integrity.spec.ts
 │   ├── framework/
 │   │   ├── evidence/
+│   │   │   ├── aggregate-evidence.spec.ts
 │   │   │   ├── browserstack-adapter.spec.ts
 │   │   │   ├── browserstack-discovery.spec.ts
 │   │   │   ├── browserstack-inventory.spec.ts
@@ -1236,7 +1249,7 @@ This command does not execute the independent framework regression scenarios or 
 npm run test:framework
 ```
 
-The independent framework regression suite comprises 906 scenarios: ten expected-failure safeguards, 152 evidence schema regression tests, 154 expected execution inventory safeguards, 315 semantic and integration safeguards and 275 capture and adapter safeguards. It requires installed Node.js dependencies but does not require Toolshop, Docker, browsers, database connectivity or application credentials. See [Expected Failures and Defect Traceability](#expected-failures-and-defect-traceability) and [Execution Evidence Architecture](#execution-evidence-architecture). The nine compile-time evidence contract assertions are evaluated separately by `npx tsc --noEmit`.
+The independent framework regression suite comprises 932 scenarios: ten expected-failure safeguards, 152 evidence schema regression tests, 154 expected execution inventory safeguards, 315 semantic and integration safeguards, 275 capture and adapter safeguards and 26 aggregation safeguards. It requires installed Node.js dependencies but does not require Toolshop, Docker, browsers, database connectivity or application credentials. See [Expected Failures and Defect Traceability](#expected-failures-and-defect-traceability) and [Execution Evidence Architecture](#execution-evidence-architecture). The nine compile-time evidence contract assertions are evaluated separately by `npx tsc --noEmit`.
 
 ### Execute API Performance Tests
 
@@ -2555,7 +2568,7 @@ The following development opportunities reflect the current direction of the fra
 
 #### Accessible Execution and Reporting
 
-- [ ] Complete the dynamic results foundation with evidence aggregation, CI collection and controlled publication
+- [ ] Complete the dynamic results foundation with validated evidence aggregation (in-memory foundation implemented), persistent inventory association, evidence ingestion, CI collection and controlled publication
 - [ ] Enable authorised self-service functional test execution through a manually dispatched Playwright regression workflow with identifiable revisions
 - [ ] Extend dynamic reporting across all framework capabilities while retaining traceable execution evidence
 - [ ] Introduce execution history, historical trends and evidence freshness indicators based on validated, comparable evidence
