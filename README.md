@@ -110,7 +110,7 @@ Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/) in a browser from the mach
 | Database validation scenarios | 5 |
 | Configured standard regression executions | 131 |
 | Standard Playwright projects | 8 |
-| Independent framework regression scenarios | 1,022 (10 expected-failure safeguards, 152 evidence schema tests, 154 inventory safeguards, 315 semantic and integration safeguards, 275 capture and adapter safeguards, 26 aggregation safeguards, 34 inventory association safeguards and 56 controlled ingestion safeguards) |
+| Independent framework regression scenarios | 1,105 (10 expected-failure safeguards, 152 evidence schema tests, 154 inventory safeguards, 315 semantic and integration safeguards, 275 capture and adapter safeguards, 31 aggregation safeguards, 34 inventory association safeguards, 56 controlled ingestion safeguards and 78 dashboard projection and presentation safeguards) |
 | Expected executions across all execution sources | 142 (131 Playwright, 9 BrowserStack and 2 k6) |
 | Independent API performance scenarios | 2 |
 | Supported browser engines | 3 |
@@ -541,12 +541,12 @@ There are 34 additional independent inventory association safeguards, including 
 
 The [aggregation foundation](evidence/aggregation/) consumes execution documents paired with their independently supplied reference inventories. Each document is revalidated using the common structural and semantic validator before any summaries are returned. Invalid evidence or duplicate execution identifiers reject the batch rather than silently discarding records.
 
-- **Functional summaries:** Count all eight final outcome classifications separately, alongside recorded results, attempts, retries and independently derived coverage. A verified expected failure or an unexpected failure can both be complete evidence; neither is counted as an ordinary pass.
+- **Functional summaries:** Count all eight final outcome classifications separately, alongside recorded results, attempts, retries and independently derived coverage. Selected projects and deduplicated logical test titles, specification paths and canonical identities derive from the validated inventory, even if execution observations are missing. A verified expected failure or an unexpected failure can both be complete evidence; neither is counted as an ordinary pass.
 - **Performance summaries:** Preserve individual scenario results, workload configuration, metrics and threshold assessments. An absent scenario is represented explicitly and is distinct from a recorded but unassessed result. Response-time percentiles are not averaged across workloads or executions.
 - **Execution history:** Retain each execution's source, scope, provenance, timestamps, execution status and coverage. The capability index references individual executions in deterministic newest-first order; targeted runs do not replace full regression records, and local and remote evidence remain identifiable.
 - **Validation boundary:** The supplied reference inventory must match the recorded framework provenance. Matching dirty working-tree states does not establish identical contents. This in-memory foundation does not discover historical artefacts or decide which records are eligible for publication or comparison.
 
-The aggregation logic is covered by 26 additional independent framework regression scenarios. It does not yet select a current regression baseline or calculate historical trends.
+The aggregation logic is covered by 31 additional independent framework regression scenarios. Current result selection is a separate dashboard projection; aggregation itself does not select a baseline or calculate historical trends.
 
 #### Controlled Evidence Ingestion and Local Aggregate Generation
 
@@ -561,7 +561,19 @@ Any invalid selected record rejects the batch. The existing aggregation entry po
 
 The [local aggregate generator](scripts/evidence/aggregate-local.ts) writes a versioned preview JSON file under the ignored `evidence-results/aggregates/` directory without replacing earlier previews. It does not publish the data or update capability pages. The 56 additional independent ingestion safeguards cover runtime inventory validation, association and reference checks, file boundaries, multi-source aggregation and rejection of invalid batches.
 
-CI collection, authoritative reference supply, controlled publication, current result selection, historical comparisons and capability page integration remain under development. CI will be authoritative for published CI evidence, and local evidence will require explicit publication. The capability pages continue to use their existing evidence presentation until dynamic reporting is implemented.
+#### Capability Dashboard Projection and Local Preview
+
+The [dashboard projection](evidence/dashboard/build-dashboard.ts) consumes validated aggregation results and prepares a versioned, capability-specific execution history. It separates execution sources, local and CI origins, and exact execution scopes (including full regressions, project or test selections, cloud browser scenarios and performance workloads). Equivalent selection order does not create a new history.
+
+Each history identifies the latest recorded attempt and the last complete execution independently. A definitive failure with complete evidence is eligible as the last complete execution; a newer incomplete attempt remains visible without replacing that result. Coverage always refers to the selected inventory, not the entire configured suite. The overall execution must be completed and complete before the capability result is selected as a complete baseline.
+
+All six capability pages consume the shared dashboard projection and retain their previous recorded evidence in an explicitly historical section. The execution overview provides fixed Local and Continuous integration cards, plus a Cloud browser execution card on Standalone UI and Combined UI/API/database only. The overview cards are navigation controls that consistently show evidence availability and the latest recorded execution timestamp across scopes, without displaying pass fractions or conflating evidence availability with successful outcomes. The selected detail view identifies the last complete full regression (or full performance run) separately from targeted executions; it never promotes a targeted pass to a full regression result. Local and CI retain both scope controls even when evidence is unavailable, while cloud execution presents only targeted evidence without unnecessary scope controls. Each source opens a dedicated detail view; full and targeted evidence remain separate, and cloud execution origins remain traceable. Targeted scopes appear in a compact list with only one detail panel expanded at a time. Lists of ten or more scopes support search by test title, specification path, project, browser, scenario or origin, and initially display up to ten matching groups with a Show more control. The dynamic detail view shows outcome counts, coverage, timestamps, repository provenance and execution history. Dynamic and historical cards share a 2.5-second, viewport-triggered animation of their visible passed count and result bar, with the actual recorded outcome retained for assistive technologies. The final state is displayed without animation when reduced motion is preferred or viewport observation is unavailable. A single explicitly selected functional test displays its readable title, multiple explicitly selected tests use an expandable title list, and full or project-wide selections display capability-specific coverage summaries. Canonical identities and specification paths remain available inside expandable execution provenance. Each selected logical test has its own identity disclosure when multiple tests are selected. Lists of ten or more logical tests support case-insensitive search by title or specification path, independent of viewport size. Repository revisions display a twelve-character abbreviation and working tree state; the full commit SHA can be revealed and copied. Icon-only copy actions alongside the abbreviated revision or canonical identity preserve full identifiers, show a temporary checkmark after a successful copy and offer manual selection if clipboard access is unavailable. The layout wraps identifiers on narrow screens and retains larger touch targets. Expanded repository details do not reposition the copy controls, including in execution history. Performance workloads retain individual metrics and threshold assessments. The selected performance execution presents separate responsive workload panels with measured median, p95 and p99 latency bars on a shared zero-based scale, dashed markers derived from the recorded threshold expressions, throughput and workload request volume, response check totals and expandable threshold assessments. Request volume is compared with its configured minimum rather than an assumed requests-per-second target. Visualisations update with the selected run; missing measurements are not plotted and unrecognised threshold expressions remain as text. Metric bars animate over 2.5 seconds when visible, respecting reduced-motion preferences. Intra-workload time series and cross-execution trends remain future enhancements. A freshness indicator compares newer recorded attempt timestamps against what the same browser last displayed for the same source, origin and scope; a first visit does not claim new evidence, and older snapshots do not reset the remembered timestamp. This is a snapshot dashboard, not a real-time execution monitor.
+
+The [local dashboard preview generator](scripts/evidence/preview-dashboard.ts) revalidates explicitly selected evidence/inventory pairs through controlled ingestion, writes a private copy of the documentation site under ignored `evidence-results/dashboard-previews/`, and places only the dashboard projection in that copy. The original `docs/` tree is not modified. Local-preview data is rendered only on loopback hosts. See [Preview Dynamic Capability Pages](#preview-dynamic-capability-pages).
+
+The projection and presentation are covered by 71 additional independent framework regression scenarios, including 19 projection tests and 52 browser-independent presentation checks using a DOM double. The browser view is a presentation of the validated projection, not an independent evidence validator. Histories preserve different repository revisions and workload observations without claiming that those observations are directly comparable. Project-level functional outcome breakdowns and comparative trend charts are not yet derived by the current aggregate. Earlier static five-second performance time-series remain historical, because the standardised summary does not include raw time-series observations.
+
+CI collection, authoritative reference supply, controlled publication and comparable historical trend calculation remain under development. CI will be authoritative for published CI evidence, and local evidence will require explicit publication. No preview command publishes data.
 
 ### Repository Structure
 
@@ -635,6 +647,7 @@ playwright-automation/
 │   │   ├── css/
 │   │   │   ├── documentation-diagrams.css
 │   │   │   ├── documentation.css
+│   │   │   ├── execution-evidence.css
 │   │   │   ├── performance.css
 │   │   │   └── portfolio.css
 │   │   ├── diagrams/
@@ -671,6 +684,7 @@ playwright-automation/
 │   │   │   └── typescript.svg
 │   │   ├── js/
 │   │   │   ├── documentation-diagrams.js
+│   │   │   ├── execution-evidence.js
 │   │   │   ├── performance.js
 │   │   │   └── portfolio.js
 │   │   ├── technical-report-banner.png
@@ -717,6 +731,8 @@ playwright-automation/
 │   │   ├── inventory-association.ts
 │   │   ├── repository-revision.ts
 │   │   └── write-evidence.ts
+│   ├── dashboard/
+│   │   └── build-dashboard.ts
 │   ├── ingestion/
 │   │   ├── ingest-evidence.ts
 │   │   └── read-artifact.ts
@@ -795,6 +811,7 @@ playwright-automation/
 ├── scripts/
 │   ├── evidence/
 │   │   ├── aggregate-local.ts
+│   │   ├── preview-dashboard.ts
 │   │   └── run-performance.ts
 │   └── build_documentation.py
 ├── tests/
@@ -832,6 +849,7 @@ playwright-automation/
 │   │   │   ├── browserstack-inventory.spec.ts
 │   │   │   ├── capability-classification.spec.ts
 │   │   │   ├── capture-artifacts.spec.ts
+│   │   │   ├── dashboard.spec.ts
 │   │   │   ├── execution-context.spec.ts
 │   │   │   ├── evidence-ingestion.spec.ts
 │   │   │   ├── evidence-validator.spec.ts
@@ -1290,7 +1308,7 @@ This command does not execute the independent framework regression scenarios or 
 npm run test:framework
 ```
 
-The independent framework regression suite comprises 1,022 scenarios: ten expected-failure safeguards, 152 evidence schema regression tests, 154 expected execution inventory safeguards, 315 semantic and integration safeguards, 275 capture and adapter safeguards, 26 aggregation safeguards, 34 inventory association safeguards and 56 controlled ingestion safeguards. It requires installed Node.js dependencies but does not require Toolshop, Docker, browsers, database connectivity or application credentials. See [Expected Failures and Defect Traceability](#expected-failures-and-defect-traceability) and [Execution Evidence Architecture](#execution-evidence-architecture). The nine compile-time evidence contract assertions are evaluated separately by `npx tsc --noEmit`.
+The independent framework regression suite comprises 1,105 scenarios: ten expected-failure safeguards, 152 evidence schema regression tests, 154 expected execution inventory safeguards, 315 semantic and integration safeguards, 275 capture and adapter safeguards, 31 aggregation safeguards, 34 inventory association safeguards, 56 controlled ingestion safeguards and 78 dashboard projection and presentation safeguards. It requires installed Node.js dependencies but does not require Toolshop, Docker, browsers, database connectivity or application credentials. See [Expected Failures and Defect Traceability](#expected-failures-and-defect-traceability) and [Execution Evidence Architecture](#execution-evidence-architecture). The nine compile-time evidence contract assertions are evaluated separately by `npx tsc --noEmit`.
 
 ### Execute API Performance Tests
 
@@ -1371,6 +1389,18 @@ npx tsx scripts/evidence/aggregate-local.ts "$EXECUTION_ID"
 ```
 
 Set `EXECUTION_ID` to an actual identifier from the capture output; additional IDs can be supplied as separate arguments. Legacy captures without their original inventory companion are rejected. The command does not execute application tests, alter the evidence documents, select a release baseline or publish results. It reports the generated preview file under `evidence-results/aggregates/` and the number of executions and capabilities represented. The recorded origin and scope of each execution are retained even when several sources are aggregated together.
+
+### Preview Dynamic Capability Pages
+
+From the repository root, supply one or more explicit execution IDs with their original associated inventory companions:
+
+```bash
+npx tsx scripts/evidence/preview-dashboard.ts "$EXECUTION_ID"
+```
+
+The command prints a Python HTTP server command for the generated private preview directory. Run the printed command and open [http://127.0.0.1:8766/](http://127.0.0.1:8766/) on the same machine. Navigate to any capability page. Stop the server with Ctrl+C.
+
+Each invocation generates a new preview snapshot from the selected IDs; include previously selected IDs when you want their history to remain visible together with new executions. Serve only on loopback. The original documentation directory and evidence artefacts remain unchanged. A capability with no selected evidence displays an explicit unavailable state and retains historical records. The preview is not a publication command.
 
 ### Execute UI Tests Only
 
@@ -2619,10 +2649,10 @@ The following development opportunities reflect the current direction of the fra
 
 #### Accessible Execution and Reporting
 
-- [ ] Complete the dynamic results foundation with validated aggregation, persistent inventory association and controlled ingestion (local preview foundation implemented), CI collection and controlled publication
+- [ ] Complete the dynamic results foundation with CI collection and controlled publication (validated aggregation, inventory association, controlled ingestion and local dashboard projection implemented)
 - [ ] Enable authorised self-service functional test execution through a manually dispatched Playwright regression workflow with identifiable revisions
-- [ ] Extend dynamic reporting across all framework capabilities while retaining traceable execution evidence
-- [ ] Introduce execution history, historical trends and evidence freshness indicators based on validated, comparable evidence
+- [ ] Validate and publish dynamic reporting across all framework capabilities while retaining traceable execution evidence (local preview integration implemented)
+- [ ] Extend execution history and browser-local freshness indicators with comparable historical trend calculations and charts
 - [ ] Introduce a release readiness dashboard with transparent criteria, documented expected failures, unexpected failures and evidence freshness; support informed decisions rather than imply release approval
 - [ ] Produce a non-technical self-service execution guide and validate handover through practical execution and results interpretation
 - [ ] Publish a test execution and results guide covering available execution environments, outcome interpretation and failure investigation

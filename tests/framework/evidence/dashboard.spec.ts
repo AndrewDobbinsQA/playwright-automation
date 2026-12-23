@@ -1,0 +1,1216 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { runInNewContext } from 'node:vm';
+
+import { expect, test } from '@playwright/test';
+
+import { buildDashboard } from '../../../evidence/dashboard/build-dashboard';
+import type {
+  AggregatedExecutionEvidence,
+  BrowserStackExecutionSummary,
+  ExecutionSummary,
+  FunctionalCapabilitySummary,
+  PerformanceExecutionSummary,
+  PlaywrightExecutionSummary,
+} from '../../../evidence/aggregation/types';
+import type { CoverageCounts } from '../../../evidence/validation/inventory-coverage';
+import { createBrowserStackEvidence } from './fixtures/browserstack-evidence';
+import { createPerformanceEvidence } from './fixtures/performance-evidence';
+import { createPlaywrightEvidence } from './fixtures/playwright-evidence';
+
+const timestamp = '2026-12-23T12:00:00Z';
+const complete: CoverageCounts = { expected: 1, complete: 1, partial: 0, missing: 0, completeness: 'complete' };
+const missing: CoverageCounts = { expected: 1, complete: 0, partial: 0, missing: 1, completeness: 'missing' };
+
+function functional(): FunctionalCapabilitySummary {
+  const fixture = createPlaywrightEvidence().capabilities[0].results[0];
+  return {
+    kind: 'functional', capabilityId: 'standalone-ui', coverage: { ...complete },
+    selection: {
+      projects: ['chromium'],
+      logicalTests: [{
+        testId: fixture.testId,
+        file: fixture.file,
+        titlePath: [...fixture.titlePath],
+      }],
+    },
+    recordedResults: 1, attempts: 1, retries: 0,
+    outcomes: { passed: 1, failed: 0, flaky: 0, 'expected-failure': 0,
+      'unexpected-pass': 0, skipped: 0, 'timed-out': 0, interrupted: 0 },
+  };
+}
+
+function playwright(id: string): PlaywrightExecutionSummary {
+  const fixture = createPlaywrightEvidence();
+  return {
+    evidenceSchemaVersion: 1, executionId: id, source: 'playwright',
+    executionStatus: 'completed', scope: fixture.scope,
+    provenance: fixture.provenance, startedAt: fixture.startedAt,
+    finishedAt: fixture.finishedAt, coverage: { ...complete }, capabilities: [functional()],
+  };
+}
+
+function browserstack(id: string): BrowserStackExecutionSummary {
+  const fixture = createBrowserStackEvidence();
+  return {
+    ...playwright(id), source: 'browserstack', scope: fixture.scope,
+    provenance: fixture.provenance,
+    capabilities: [{ ...functional(), selection: {
+      ...functional().selection,
+      projects: [fixture.scope.project],
+    } }],
+  };
+}
+
+function performance(id: string): PerformanceExecutionSummary {
+  const fixture = createPerformanceEvidence();
+  return {
+    evidenceSchemaVersion: 1, executionId: id, source: 'k6',
+    executionStatus: 'completed', scope: fixture.scope, provenance: fixture.provenance,
+    startedAt: fixture.startedAt, finishedAt: fixture.finishedAt, coverage: { ...complete },
+    capabilities: [{
+      kind: 'performance', capabilityId: 'api-performance', coverage: { ...complete },
+      outcomes: { passed: 1, failed: 0, 'not-assessed': 0 }, recordedResults: 1,
+      scenarios: [{ scenario: 'catalogue-browsing', result: fixture.capabilities[0].results[0] }],
+    }],
+  };
+}
+
+function absent(id: string): PlaywrightExecutionSummary {
+  const execution = playwright(id);
+  execution.executionStatus = 'failed-to-start';
+  execution.coverage = { ...missing };
+  execution.capabilities[0] = {
+    ...functional(), coverage: { ...missing }, recordedResults: 0, attempts: 0,
+    outcomes: { ...functional().outcomes, passed: 0 },
+  };
+  return execution;
+}
+
+function dashboard(...executions: ExecutionSummary[]) {
+  // Production inputs are already sorted by aggregateExecutionEvidence.
+  const aggregation: AggregatedExecutionEvidence = { executions, capabilities: [] };
+  return buildDashboard(aggregation, timestamp);
+}
+
+function groups(...executions: ExecutionSummary[]) {
+  return dashboard(...executions).capabilities.find(entry => entry.capabilityId === 'standalone-ui')!.groups;
+}
+
+test.describe('Capability dashboard projection', () => {
+  test('retains all six capability pages with empty histories', () => {
+    const result = dashboard();
+    expect(result.capabilities).toHaveLength(6);
+    expect(result.capabilities.every(entry => entry.groups.length === 0)).toBe(true);
+  });
+
+  test('labels the default output as a versioned local preview', () => {
+    expect(dashboard()).toMatchObject({ dashboardVersion: 1, mode: 'local-preview', generatedAt: timestamp });
+  });
+
+  test('selects a complete execution as both latest attempt and last complete', () => {
+    expect(groups(playwright('one'))[0]).toMatchObject({
+      latestAttemptId: 'one', lastCompleteId: 'one',
+    });
+  });
+
+  test('preserves an older complete result alongside a newer incomplete attempt', () => {
+    const [group] = groups(absent('latest'), playwright('baseline'));
+    expect(group.latestAttemptId).toBe('latest');
+    expect(group.lastCompleteId).toBe('baseline');
+    expect(group.executions.map(entry => entry.executionId)).toEqual(['latest', 'baseline']);
+  });
+
+  test('does not invent a complete result where none exists', () => {
+    expect(groups(absent('missing'))[0].lastCompleteId).toBeNull();
+  });
+
+  test('retains a complete failed assessment as the current complete evidence', () => {
+    const failed = playwright('failed');
+    failed.capabilities[0].outcomes.passed = 0;
+    failed.capabilities[0].outcomes.failed = 1;
+    expect(groups(failed, playwright('passed'))[0].lastCompleteId).toBe('failed');
+  });
+
+  test('requires completed execution status for a complete baseline', () => {
+    const interrupted = playwright('interrupted');
+    interrupted.executionStatus = 'interrupted';
+    expect(groups(interrupted)[0].lastCompleteId).toBeNull();
+  });
+
+  test('requires complete overall scope, even when this capability is complete', () => {
+    const partial = playwright('partial');
+    partial.coverage = { expected: 2, complete: 1, partial: 0, missing: 1, completeness: 'partial' };
+    expect(groups(partial)[0].lastCompleteId).toBeNull();
+  });
+
+  test('separates full and targeted executions and shows the full suite first', () => {
+    const full = playwright('full');
+    full.scope = { source: 'playwright', mode: 'full' };
+    const result = groups(playwright('targeted'), full);
+    expect(result.map(group => group.latestAttemptId)).toEqual(['full', 'targeted']);
+  });
+
+  test('groups equivalent targeted project and test selection order', () => {
+    const one = playwright('one');
+    one.scope = { source: 'playwright', mode: 'targeted', projects: ['chromium', 'firefox'], testIds: ['a', 'b'] };
+    const two = playwright('two');
+    two.scope = { source: 'playwright', mode: 'targeted', projects: ['firefox', 'chromium'], testIds: ['b', 'a'] };
+    expect(groups(one, two)).toHaveLength(1);
+    expect(groups(one, two)[0].executions).toHaveLength(2);
+  });
+
+  test('does not merge distinct targeted test selections', () => {
+    const one = playwright('one');
+    const two = playwright('two');
+    two.scope = { source: 'playwright', mode: 'targeted', projects: ['chromium'], testIds: ['another'] };
+    expect(groups(one, two)).toHaveLength(2);
+  });
+
+  test('does not merge project-wide targets with a specified test selection', () => {
+    const project = playwright('project');
+    project.scope = { source: 'playwright', mode: 'targeted', projects: ['chromium'] };
+    expect(groups(project, playwright('test'))).toHaveLength(2);
+  });
+
+  test('separates local and CI execution origins for identical scopes', () => {
+    const ci = playwright('ci');
+    ci.provenance = createBrowserStackEvidence().provenance;
+    expect(groups(ci, playwright('local')).map(group => group.origin)).toEqual(['github-actions', 'local']);
+  });
+
+  test('separates standard and cloud browser execution sources', () => {
+    expect(groups(browserstack('cloud'), playwright('local')).map(group => group.scope.source))
+      .toEqual(['browserstack', 'playwright']);
+  });
+
+  test('separates different cloud browser selections', () => {
+    const edge = browserstack('edge');
+    edge.scope = { ...edge.scope, project: 'browserstack-edge-windows' };
+    expect(groups(edge, browserstack('chrome'))).toHaveLength(2);
+  });
+
+  test('retains individual performance observations and thresholds', () => {
+    const run = performance('performance');
+    const group = dashboard(run).capabilities.find(entry => entry.capabilityId === 'api-performance')!.groups[0];
+    expect(group.executions[0].result).toEqual(run.capabilities[0]);
+    expect(group.scope.source).toBe('k6');
+  });
+
+  test('does not attribute an execution to unrelated capability pages', () => {
+    const result = dashboard(playwright('ui'), performance('performance'));
+    expect(result.capabilities.filter(entry => entry.groups.length).map(entry => entry.capabilityId))
+      .toEqual(['standalone-ui', 'api-performance']);
+  });
+
+  test('preserves full provenance and returns independent copies', () => {
+    const run = playwright('one');
+    const group = groups(run)[0];
+    expect(group.executions[0].provenance).toEqual(run.provenance);
+    group.executions[0].result.coverage.complete = 0;
+    expect(run.capabilities[0].coverage.complete).toBe(1);
+  });
+
+  test('uses the same freshness identity for subsequent runs in the same scope', () => {
+    expect(groups(playwright('new'))[0].groupId).toBe(groups(playwright('old'))[0].groupId);
+  });
+});
+
+// Exercise the actual shared browser script without requiring a browser or
+// application services in the independent framework regression suite.
+class ViewNode {
+  className = '';
+  text = '';
+  children: (ViewNode | string)[] = [];
+  dataset: Record<string, string> = {};
+  open = false;
+  hidden = false;
+  value = '';
+  id = '';
+  private attributes = new Map<string, string>();
+  private listeners = new Map<string, (() => void | Promise<void>)[]>();
+  private styleProperties = new Map<string, string>();
+  style = {
+    transform: '',
+    setProperty: (name: string, value: string) => { this.styleProperties.set(name, value); },
+    getPropertyValue: (name: string) => this.styleProperties.get(name) ?? '',
+  };
+
+  get textContent(): string {
+    return this.text + this.children.map(child => typeof child === 'string' ? child : child.textContent).join(' ');
+  }
+
+  set textContent(value: string) {
+    this.text = value;
+    this.children = [];
+  }
+
+  append(...children: (ViewNode | string)[]): void { this.children.push(...children); }
+  prepend(child: ViewNode): void { this.children.unshift(child); }
+  replaceChildren(...children: (ViewNode | string)[]): void { this.text = ''; this.children = children; }
+  setAttribute(name: string, value: string): void { this.attributes.set(name, value); }
+  getAttribute(name: string): string | null { return this.attributes.get(name) ?? null; }
+
+  addEventListener(event: string, listener: () => void | Promise<void>): void {
+    const listeners = this.listeners.get(event) ?? [];
+    listeners.push(listener);
+    this.listeners.set(event, listeners);
+  }
+
+  async dispatch(event: string): Promise<void> {
+    for (const listener of this.listeners.get(event) ?? []) await listener();
+  }
+
+  querySelectorAll(selector: string): ViewNode[] {
+    return this.findClass(selector.slice(1));
+  }
+
+  querySelector(selector: string): ViewNode | undefined {
+    if (selector === '[data-passed][data-total]') {
+      if (this.dataset.passed !== undefined && this.dataset.total !== undefined) return this;
+      for (const child of this.children) {
+        if (typeof child !== 'string') {
+          const match = child.querySelector(selector);
+          if (match) return match;
+        }
+      }
+      return undefined;
+    }
+    if (selector === '.result-bar span') {
+      return this.findClass('result-bar')[0]?.children[0] as ViewNode | undefined;
+    }
+    return this.findClass(selector.slice(1))[0];
+  }
+
+  findClass(name: string): ViewNode[] {
+    return [
+      ...(this.className.split(' ').includes(name) ? [this] : []),
+      ...this.children.flatMap(child => typeof child === 'string' ? [] : child.findClass(name)),
+    ];
+  }
+}
+
+async function renderView(
+  projection: unknown,
+  options: {
+    capabilityId?: string;
+    responseStatus?: number;
+    hostname?: string;
+    storage?: Map<string, string>;
+    clipboardDenied?: boolean;
+    reducedMotion?: boolean;
+    observerUnavailable?: boolean;
+    observerFails?: boolean;
+    historicalResult?: { passed: number; total: number };
+  } = {},
+) {
+  const root = new ViewNode();
+  root.dataset.evidenceCapability = options.capabilityId ?? 'standalone-ui';
+  const statusNode = new ViewNode();
+  const content = new ViewNode();
+  const archive = new ViewNode();
+  archive.open = true;
+  if (options.historicalResult) {
+    const { passed, total } = options.historicalResult;
+    const card = new ViewNode();
+    card.className = 'result-card';
+    const counter = new ViewNode();
+    counter.dataset.passed = String(passed);
+    counter.dataset.total = String(total);
+    counter.textContent = `${passed}/${total}`;
+    const track = new ViewNode();
+    track.className = 'result-bar';
+    const fill = new ViewNode();
+    fill.style.setProperty('--result-width', `${passed / total * 100}%`);
+    track.append(fill);
+    card.append(counter, track);
+    archive.append(card);
+  }
+  const storage = options.storage ?? new Map<string, string>();
+  Object.assign(root, {
+    querySelector: (selector: string) => selector === '.evidence-status' ? statusNode : content,
+  });
+  const animationScript = readFileSync(resolve('docs/assets/js/portfolio.js'), 'utf8');
+  const script = readFileSync(resolve('docs/assets/js/execution-evidence.js'), 'utf8');
+  const responseStatus = options.responseStatus ?? 200;
+  const clipboardWrites: string[] = [];
+  const timers = new Map<number, { callback: () => void; delay: number }>();
+  let nextTimer = 0;
+  function runTimers(): void {
+    for (const [id, timer] of timers) {
+      timers.delete(id);
+      timer.callback();
+    }
+  }
+
+  type ObservedEntry = { target: ViewNode; isIntersecting: boolean };
+  const observed = new Set<ViewNode>();
+  const intersectionCallbacks = new Map<ViewNode, (entries: ObservedEntry[]) => void>();
+  class Observer {
+    private targets = new Set<ViewNode>();
+    constructor(private callback: (entries: ObservedEntry[]) => void) {}
+    observe(target: ViewNode): void {
+      if (options.observerFails) throw new Error('Observation failed');
+      this.targets.add(target);
+      observed.add(target);
+      intersectionCallbacks.set(target, this.callback);
+    }
+    unobserve(target: ViewNode): void {
+      this.targets.delete(target);
+      observed.delete(target);
+    }
+    disconnect(): void {
+      for (const target of this.targets) observed.delete(target);
+      this.targets.clear();
+    }
+  }
+  function intersect(target: ViewNode, isIntersecting: boolean): void {
+    // Deliver even a stale entry to exercise the once-only state guard.
+    intersectionCallbacks.get(target)?.([{ target, isIntersecting }]);
+  }
+
+  const frames: ((timestamp: number) => void)[] = [];
+  function advanceFrame(timestamp: number): void {
+    for (const callback of frames.splice(0)) callback(timestamp);
+  }
+  // Other presentation tests inspect the final values, not transitional
+  // counter values. Animation-specific tests opt into normal motion.
+  const motionPreference = { matches: options.reducedMotion ?? true };
+  runInNewContext(`${animationScript}\n${script}`, {
+    matchMedia: () => motionPreference,
+    IntersectionObserver: options.observerUnavailable ? undefined : Observer,
+    requestAnimationFrame: (callback: (timestamp: number) => void) => frames.push(callback),
+    document: {
+      querySelector: (selector: string) => selector === '.evidence-archive' ? archive : root,
+      querySelectorAll: (selector: string) => archive.findClass(selector.slice(1)),
+      createElement: () => new ViewNode(),
+      createElementNS: () => new ViewNode(),
+      createDocumentFragment: () => new ViewNode(),
+      createTextNode: (text: string) => text,
+    },
+    setTimeout: (callback: () => void, delay: number) => {
+      const id = ++nextTimer;
+      timers.set(id, { callback, delay });
+      return id;
+    },
+    clearTimeout: (id: number) => timers.delete(id),
+    location: { hostname: options.hostname ?? '127.0.0.1' },
+    navigator: { clipboard: {
+      writeText: async (text: string) => {
+        if (options.clipboardDenied) throw new Error('Clipboard access denied');
+        clipboardWrites.push(text);
+      },
+    } },
+    localStorage: {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => storage.set(key, value),
+    },
+    fetch: async () => ({
+      status: responseStatus,
+      ok: responseStatus === 200,
+      json: async () => projection,
+    }),
+  });
+
+  // Allow the fetch and JSON promises, rendering and fallback to settle.
+  await new Promise<void>(done => setImmediate(done));
+  return { statusNode, content, archive, storage, clipboardWrites, timers, runTimers, observed, intersect, advanceFrame, frames, motionPreference };
+}
+
+function inventorySelection(size: number): PlaywrightExecutionSummary {
+  const run = playwright('selection');
+  const result = run.capabilities[0];
+  for (let i = 1; i < size; i++) {
+    result.selection.logicalTests.push({
+      testId: `fixture-test-${i}`,
+      titlePath: [`Scenario ${i}`],
+      file: i === 3 ? 'tests/ui/auth.spec.ts' : 'tests/ui/products.spec.ts',
+    });
+  }
+  run.scope = {
+    source: 'playwright', mode: 'targeted', projects: ['chromium'],
+    testIds: result.selection.logicalTests.map(test => test.testId),
+  };
+  result.coverage = { expected: size, complete: size, partial: 0, missing: 0, completeness: 'complete' };
+  run.coverage = { ...result.coverage };
+  result.outcomes.passed = size;
+  result.recordedResults = size;
+  result.attempts = size;
+  return run;
+}
+
+test.describe('Capability dashboard presentation behaviour', () => {
+  test('renders a private preview and collapses historical evidence when a result exists', async () => {
+    const view = await renderView(dashboard(playwright('one')));
+    expect(view.statusNode.textContent).toContain('Local preview — not published');
+    expect(view.content.textContent).toContain('Passed / selected executions');
+    expect(view.content.textContent).toContain('1/1');
+    expect(view.archive.open).toBe(false);
+  });
+
+  test('animates each dynamically inserted result bar once when it enters the viewport', async () => {
+    const full = playwright('full');
+    full.scope = { source: 'playwright', mode: 'full' };
+    const view = await renderView(dashboard(playwright('targeted'), full), { reducedMotion: false });
+    const first = view.content.findClass('result-bar')[0];
+    expect(view.content.findClass('result-bar')).toHaveLength(1);
+    expect(view.observed).toEqual(new Set([first]));
+    expect(first.dataset.animationState).toBe('pending');
+    view.intersect(first, false);
+    expect(first.dataset.animationState).toBe('pending');
+    view.intersect(first, true);
+    expect(first.dataset.animationState).toBe('playing');
+    expect(view.observed.has(first)).toBe(false);
+    view.advanceFrame(0);
+    view.advanceFrame(2500);
+    expect(first.dataset.animationState).toBe('complete');
+    const targeted = view.content.findClass('evidence-scope-choice').find(choice => choice.dataset.scope === 'targeted')!;
+    await targeted.dispatch('click');
+    const second = view.content.findClass('result-bar')[0];
+    expect(second).not.toBe(first);
+    expect(second.dataset.animationState).toBe('pending');
+    view.intersect(second, true);
+    expect(second.dataset.animationState).toBe('playing');
+    view.advanceFrame(3000);
+    view.advanceFrame(5500);
+    expect(second.dataset.animationState).toBe('complete');
+    const fullChoice = view.content.findClass('evidence-scope-choice').find(choice => choice.dataset.scope === 'full')!;
+    await fullChoice.dispatch('click');
+    expect(view.content.findClass('result-bar')[0]).toBe(first);
+    view.intersect(first, true);
+    expect(view.frames).toHaveLength(0);
+    expect(view.observed.size).toBe(0);
+  });
+
+  test('animates the visible count and correct fill together over 2.5 seconds', async () => {
+    const run = inventorySelection(4);
+    run.capabilities[0].outcomes.passed = 3;
+    run.capabilities[0].outcomes.failed = 1;
+    const view = await renderView(dashboard(run), { reducedMotion: false });
+    const bar = view.content.findClass('result-bar')[0];
+    const fill = bar.children[0] as ViewNode;
+    const counter = view.content.findClass('evidence-result-count')[0];
+    const accessibleCount = view.content.findClass('visually-hidden')[0];
+    expect(fill.style.getPropertyValue('--result-width')).toBe('75%');
+    expect(bar.getAttribute('aria-hidden')).toBe('true');
+    expect(counter.getAttribute('aria-hidden')).toBe('true');
+    expect(counter.textContent).toBe('0/4');
+    expect(accessibleCount.textContent).toBe('3 out of 4');
+    view.intersect(bar, true);
+    view.advanceFrame(10);
+    expect(fill.style.transform).toBe('scaleX(0)');
+    view.advanceFrame(1260);
+    expect(counter.textContent).toBe('2/4');
+    expect(fill.style.transform).toBe('scaleX(0.875)');
+    expect(accessibleCount.textContent).toBe('3 out of 4');
+    expect(fill.style.getPropertyValue('--result-width')).toBe('75%');
+    view.advanceFrame(2510);
+    expect(counter.textContent).toBe('3/4');
+    expect(fill.style.transform).toBe('scaleX(1)');
+    expect(view.frames).toHaveLength(0);
+    expect(bar.dataset.animationState).toBe('complete');
+  });
+
+  test('shares the same animation timing for historical and dynamic results', async () => {
+    const view = await renderView(dashboard(playwright('one')), {
+      reducedMotion: false, historicalResult: { passed: 8, total: 10 },
+    });
+    const historicalBar = view.archive.findClass('result-bar')[0];
+    const dynamicBar = view.content.findClass('result-bar')[0];
+    const historicalCount = view.archive.querySelector('[data-passed][data-total]')!;
+    const dynamicCount = view.content.findClass('evidence-result-count')[0];
+    expect(historicalCount.textContent).toBe('0/10');
+    expect(dynamicCount.textContent).toBe('0/1');
+    view.intersect(historicalBar, true);
+    view.intersect(dynamicBar, true);
+    view.advanceFrame(0);
+    view.advanceFrame(1250);
+    expect(historicalCount.textContent).toBe('7/10');
+    expect((historicalBar.children[0] as ViewNode).style.transform)
+      .toBe((dynamicBar.children[0] as ViewNode).style.transform);
+    view.advanceFrame(2500);
+    expect(dynamicCount.textContent).toBe('1/1');
+    expect(historicalCount.textContent).toBe('8/10');
+    expect(view.frames).toHaveLength(0);
+  });
+
+  test('finishes an active animation immediately when reduced motion is enabled', async () => {
+    const view = await renderView(dashboard(playwright('one')), { reducedMotion: false });
+    const bar = view.content.findClass('result-bar')[0];
+    view.intersect(bar, true);
+    view.advanceFrame(0);
+    view.motionPreference.matches = true;
+    view.advanceFrame(50);
+    expect(view.content.findClass('evidence-result-count')[0].textContent).toBe('1/1');
+    expect((bar.children[0] as ViewNode).style.transform).toBe('scaleX(1)');
+    expect(view.frames).toHaveLength(0);
+  });
+
+  test('keeps a zero-pass result at zero width', async () => {
+    const view = await renderView(dashboard(absent('zero')), { reducedMotion: false });
+    const bar = view.content.findClass('result-bar')[0];
+    view.intersect(bar, true);
+    expect((bar.children[0] as ViewNode).style.getPropertyValue('--result-width')).toBe('0%');
+    expect(view.content.findClass('result-total')[0].textContent).toContain('0/1');
+  });
+
+  for (const options of [
+    { reducedMotion: true },
+    { observerUnavailable: true },
+    { observerFails: true },
+  ]) {
+    test(`preserves the final result without animation when ${Object.keys(options)[0]}`, async () => {
+      const view = await renderView(dashboard(playwright('one')), { reducedMotion: false, ...options });
+      const bar = view.content.findClass('result-bar')[0];
+      expect(view.observed.size).toBe(0);
+      expect(bar.dataset.animationState).not.toBe('pending');
+      expect(bar.dataset.animationState).not.toBe('playing');
+      expect((bar.children[0] as ViewNode).style.getPropertyValue('--result-width')).toBe('100%');
+      expect(view.content.findClass('result-total')[0].textContent).toContain('1/1');
+      expect(view.archive.open).toBe(false);
+    });
+  }
+
+  test('labels full suite and targeted histories separately', async () => {
+    const full = playwright('full');
+    full.scope = { source: 'playwright', mode: 'full' };
+    const view = await renderView(dashboard(playwright('targeted'), full));
+    expect(view.content.textContent).toContain('Full suite evidence');
+    expect(view.content.textContent).toContain('Targeted execution evidence');
+    expect(view.content.findClass('evidence-card')).toHaveLength(1);
+    expect(view.content.findClass('evidence-card')[0].textContent).toContain('Full configured suite');
+    const targeted = view.content.findClass('evidence-scope-choice').find(choice => choice.dataset.scope === 'targeted')!;
+    await targeted.dispatch('click');
+    expect(targeted.getAttribute('aria-pressed')).toBe('true');
+    expect(view.content.findClass('evidence-card')).toHaveLength(1);
+    expect(view.content.findClass('evidence-card')[0].textContent).toContain('Targeted execution');
+    expect(view.content.findClass('evidence-card')[0].textContent).not.toContain('Full configured suite');
+  });
+
+  for (const capabilityId of [
+    'standalone-ui', 'standalone-api', 'standalone-database',
+    'combined-ui-api', 'combined-ui-api-database', 'api-performance',
+  ]) {
+    test(`provides only the applicable overview cards for ${capabilityId}`, async () => {
+      const view = await renderView(dashboard(), { capabilityId });
+      const cloud = ['standalone-ui', 'combined-ui-api-database'].includes(capabilityId);
+      const cards = view.content.findClass('evidence-source-card');
+      expect(cards.map(card => card.dataset.lane)).toEqual(cloud ? ['local', 'ci', 'cloud'] : ['local', 'ci']);
+      expect(view.content.findClass(cloud ? 'evidence-overview-3' : 'evidence-overview-2')).toHaveLength(1);
+      expect(view.content.findClass('evidence-card')).toHaveLength(0);
+      expect(view.archive.open).toBe(true);
+    });
+  }
+
+  test('uses identical empty overview states and only applicable scope navigation', async () => {
+    const view = await renderView(dashboard());
+    const cards = view.content.findClass('evidence-source-card');
+    expect(cards).toHaveLength(3);
+    for (const card of cards) {
+      expect(card.findClass('evidence-source-availability')[0].textContent).toBe('Awaiting evidence');
+      expect(card.findClass('evidence-source-date')[0].textContent).toBe('Not recorded');
+      expect(card.findClass('result-bar')).toHaveLength(0);
+    }
+    expect(view.content.findClass('evidence-scope-choice')).toHaveLength(2);
+    await cards[1].dispatch('click');
+    expect(view.content.findClass('evidence-scope-choice')).toHaveLength(2);
+    await cards[2].dispatch('click');
+    expect(view.content.findClass('evidence-scope-choice')).toHaveLength(0);
+    expect(view.content.findClass('evidence-cloud-scope')[0].textContent).toBe('Targeted execution evidence');
+  });
+
+  test('does not promote a targeted pass into a full regression overview', async () => {
+    const view = await renderView(dashboard(playwright('targeted')));
+    const local = view.content.findClass('evidence-source-card')[0];
+    expect(local.textContent).toContain('Evidence available');
+    expect(local.textContent).toContain('Latest recorded execution');
+    expect(local.textContent).not.toContain('1/1');
+    expect(local.textContent).not.toContain('targeted scope');
+    expect(local.findClass('result-bar')).toHaveLength(0);
+    expect(local.getAttribute('aria-pressed')).toBe('true');
+    expect(view.content.findClass('evidence-card')[0].textContent).toContain('1/1');
+    const full = view.content.findClass('evidence-scope-choice').find(choice => choice.dataset.scope === 'full')!;
+    await full.dispatch('click');
+    expect(view.content.findClass('evidence-source-panel')[0].textContent).toContain('No full regression evidence recorded');
+    await view.content.findClass('evidence-source-card')[1].dispatch('click');
+    expect(local.getAttribute('aria-pressed')).toBe('false');
+    expect(view.content.findClass('evidence-card')).toHaveLength(0);
+    expect(view.content.findClass('evidence-scope-choice')).toHaveLength(2);
+    expect(view.content.findClass('evidence-source-panel')[0].textContent)
+      .toContain('No full regression evidence recorded');
+    const targeted = view.content.findClass('evidence-scope-choice').find(choice => choice.dataset.scope === 'targeted')!;
+    await targeted.dispatch('click');
+    expect(view.content.findClass('evidence-source-panel')[0].textContent)
+      .toContain('No targeted execution evidence recorded');
+  });
+
+  test('prefers the complete CI regression and preserves separate local evidence', async () => {
+    const local = inventorySelection(2);
+    local.scope = { source: 'playwright', mode: 'full' };
+    const ci = inventorySelection(4);
+    ci.executionId = 'ci';
+    ci.scope = { source: 'playwright', mode: 'full' };
+    ci.provenance = {
+      ...ci.provenance, origin: 'github-actions', workflow: 'Regression',
+      runId: '1234', runAttempt: 1, ref: 'refs/heads/main', eventName: 'workflow_dispatch',
+    };
+    const view = await renderView(dashboard(ci, local));
+    const [localCard, ciCard] = view.content.findClass('evidence-source-card');
+    expect(localCard.textContent).toContain('Evidence available');
+    expect(ciCard.textContent).toContain('Evidence available');
+    expect(localCard.textContent).not.toContain('2/2');
+    expect(ciCard.textContent).not.toContain('4/4');
+    expect(ciCard.getAttribute('aria-pressed')).toBe('true');
+    expect(view.content.findClass('evidence-card')[0].textContent).toContain('Playwright · CI');
+    expect(view.content.findClass('evidence-result-count')[0].textContent).toBe('4/4');
+    await localCard.dispatch('click');
+    expect(localCard.getAttribute('aria-pressed')).toBe('true');
+    expect(ciCard.getAttribute('aria-pressed')).toBe('false');
+    expect(view.content.findClass('evidence-card')[0].textContent).toContain('Playwright · Local');
+    expect(view.content.findClass('evidence-result-count')[0].textContent).toBe('2/2');
+    expect(view.content.findClass('evidence-card')).toHaveLength(1);
+  });
+
+  test('shows the newest attempt in the overview without replacing the complete full regression', async () => {
+    const full = inventorySelection(3);
+    full.scope = { source: 'playwright', mode: 'full' };
+    const incomplete = absent('interrupted');
+    incomplete.scope = { source: 'playwright', mode: 'full' };
+    incomplete.finishedAt = '2026-12-23T13:00:00Z';
+    const targeted = playwright('new-target');
+    targeted.finishedAt = '2026-12-23T14:00:00Z';
+    const view = await renderView(dashboard(targeted, incomplete, full));
+    const local = view.content.findClass('evidence-source-card')[0];
+    expect(local.textContent).toContain('Evidence available');
+    expect(local.findClass('evidence-source-metadata')[0].children[1])
+      .toMatchObject({ dateTime: targeted.finishedAt });
+    expect(local.textContent).not.toContain('3/3');
+    expect(view.content.findClass('evidence-result-count')[0].textContent).toBe('3/3');
+    expect(view.content.findClass('evidence-notice')).toHaveLength(1);
+  });
+
+  test('does not show a full regression pass fraction for an incomplete baseline', async () => {
+    const full = absent('full-incomplete');
+    full.scope = { source: 'playwright', mode: 'full' };
+    const view = await renderView(dashboard(full));
+    const local = view.content.findClass('evidence-source-card')[0];
+    expect(local.textContent).toContain('Evidence available');
+    expect(local.textContent).not.toContain('0/1');
+    expect(local.findClass('result-bar')).toHaveLength(0);
+    expect(view.content.findClass('evidence-card')[0].textContent)
+      .toContain('Latest attempt · no complete execution');
+  });
+
+  test('groups cloud evidence by browser source without merging local and CI scope histories', async () => {
+    const local = browserstack('cloud-local');
+    local.provenance = {
+      origin: 'local',
+      framework: local.provenance.framework,
+      application: local.provenance.application,
+    };
+    const ci = browserstack('cloud-ci');
+    ci.provenance = {
+      ...ci.provenance, origin: 'github-actions', workflow: 'Cloud execution',
+      runId: '1234', runAttempt: 1, ref: 'refs/heads/main', eventName: 'workflow_dispatch',
+    };
+    const view = await renderView(dashboard(ci, local));
+    const cloud = view.content.findClass('evidence-source-card')[2];
+    expect(cloud.getAttribute('aria-pressed')).toBe('true');
+    expect(cloud.textContent).toContain('Evidence available');
+    expect(cloud.textContent).not.toContain('targeted scopes');
+    expect(view.content.findClass('evidence-cloud-scope')[0].textContent).toBe('Targeted execution evidence');
+    expect(cloud.findClass('result-bar')).toHaveLength(0);
+    expect(view.content.findClass('evidence-scope-choice')).toHaveLength(0);
+    const rows = view.content.findClass('evidence-group-toggle');
+    expect(rows).toHaveLength(2);
+    expect(rows[0].textContent).toContain('CI');
+    expect(rows[1].textContent).toContain('Local');
+    expect(view.content.findClass('evidence-card')).toHaveLength(0);
+    await rows[0].dispatch('click');
+    expect(rows[0].getAttribute('aria-expanded')).toBe('true');
+    expect(view.content.findClass('evidence-card')[0].textContent).toContain('BrowserStack · CI');
+    await rows[1].dispatch('click');
+    expect(rows[0].getAttribute('aria-expanded')).toBe('false');
+    expect(rows[1].getAttribute('aria-expanded')).toBe('true');
+    expect(view.content.findClass('evidence-card')).toHaveLength(1);
+    await rows[1].dispatch('click');
+    expect(view.content.findClass('evidence-card')).toHaveLength(0);
+  });
+
+  test('limits the initial targeted list and searches all scopes, including undisplayed groups', async () => {
+    const runs = Array.from({ length: 12 }, (_, index) => {
+      const run = playwright(`scope-${index}`);
+      const test = run.capabilities[0].selection.logicalTests[0];
+      test.testId = `fixture-scope-${index}`;
+      test.titlePath = [`Scope ${index}`];
+      test.file = index === 11 ? 'tests/ui/unique.spec.ts' : 'tests/ui/homepage.spec.ts';
+      run.scope = { source: 'playwright', mode: 'targeted', projects: ['chromium'], testIds: [test.testId] };
+      return run;
+    });
+    const view = await renderView(dashboard(...runs));
+    expect(view.content.findClass('evidence-source-card')).toHaveLength(3);
+    const rows = view.content.findClass('evidence-group-row');
+    const search = view.content.findClass('evidence-group-search')[0];
+    const more = view.content.findClass('evidence-show-more')[0];
+    expect(rows.filter(row => !row.hidden)).toHaveLength(10);
+    expect(view.content.findClass('evidence-card')).toHaveLength(0);
+    expect(more.hidden).toBe(false);
+    await more.dispatch('click');
+    expect(rows.filter(row => !row.hidden)).toHaveLength(12);
+    expect(more.hidden).toBe(true);
+    search.value = '  UNIQUE.SPEC.TS  ';
+    await search.dispatch('input');
+    expect(rows.filter(row => !row.hidden)).toHaveLength(1);
+    expect(rows[11].hidden).toBe(false);
+    await rows[11].findClass('evidence-group-toggle')[0].dispatch('click');
+    expect(view.content.findClass('evidence-card')).toHaveLength(1);
+    search.value = 'no match';
+    await search.dispatch('input');
+    expect(view.content.findClass('evidence-card')).toHaveLength(0);
+    expect(view.content.findClass('evidence-group-count')[0].textContent).toBe('No matching targeted scopes');
+    search.value = '';
+    await search.dispatch('input');
+    expect(rows.filter(row => !row.hidden)).toHaveLength(10);
+  });
+
+  test('displays a newer incomplete attempt without replacing the complete result', async () => {
+    const view = await renderView(dashboard(absent('latest'), playwright('baseline')));
+    expect(view.content.findClass('evidence-notice')[0].textContent).toContain('Newer attempt');
+    expect(view.content.findClass('result-total')[0].textContent).toContain('1/1');
+    expect(view.content.textContent).toContain('Execution history (2)');
+  });
+
+  test('keeps historical records available when there are no selected executions', async () => {
+    const view = await renderView(dashboard());
+    expect(view.content.textContent).toContain('No selected execution evidence');
+    expect(view.archive.open).toBe(true);
+  });
+
+  test('keeps historical records available when the dashboard is absent', async () => {
+    const view = await renderView(null, { responseStatus: 404 });
+    expect(view.statusNode.textContent).toContain('No standardised execution evidence available');
+    expect(view.archive.open).toBe(true);
+  });
+
+  test('falls back to historical records for unsupported dashboard versions', async () => {
+    const view = await renderView({ ...dashboard(), dashboardVersion: 99 });
+    expect(view.statusNode.textContent).toContain('could not be loaded');
+    expect(view.archive.open).toBe(true);
+  });
+
+  test('does not render private preview data on a non-loopback host', async () => {
+    const view = await renderView(dashboard(playwright('one')), { hostname: 'example.test' });
+    expect(view.content.findClass('evidence-card')).toHaveLength(0);
+    expect(view.archive.open).toBe(true);
+  });
+
+  test('does not mark the first visit or a repeat visit as new evidence', async () => {
+    const storage = new Map<string, string>();
+    const model = dashboard(playwright('one'));
+    expect((await renderView(model, { storage })).content.findClass('evidence-fresh')).toHaveLength(0);
+    expect((await renderView(model, { storage })).content.findClass('evidence-fresh')).toHaveLength(0);
+  });
+
+  test('marks a newer attempt once and does not rewind freshness for an older snapshot', async () => {
+    const storage = new Map<string, string>();
+    const old = playwright('old');
+    const next = playwright('new');
+    next.finishedAt = '2026-12-23T13:00:00Z';
+    await renderView(dashboard(old), { storage });
+    expect((await renderView(dashboard(next, old), { storage })).content.findClass('evidence-fresh')).toHaveLength(1);
+    await renderView(dashboard(old), { storage });
+    expect((await renderView(dashboard(next, old), { storage })).content.findClass('evidence-fresh')).toHaveLength(0);
+  });
+
+  test('shows a single readable targeted test and keeps its technical identity collapsed', async () => {
+    const run = playwright('one');
+    const view = await renderView(dashboard(run));
+    expect(view.content.findClass('evidence-test-title')[0].textContent).toBe('homepage loads successfully');
+    const technical = view.content.findClass('evidence-test-identities');
+    expect(technical.length).toBeGreaterThan(0);
+    expect(technical.every(node => !node.open)).toBe(true);
+    expect(technical[0].textContent).toContain(run.capabilities[0].selection.logicalTests[0].testId);
+    expect(view.content.findClass('evidence-test-title')[0].textContent).not.toContain(run.capabilities[0].selection.logicalTests[0].testId);
+  });
+
+  test('lists multiple readable test titles in a collapsed selection disclosure', async () => {
+    const run = playwright('multiple');
+    const first = run.capabilities[0].selection.logicalTests[0];
+    run.scope = {
+      source: 'playwright', mode: 'targeted', projects: ['chromium'],
+      testIds: [first.testId, 'another-test-id'],
+    };
+    run.capabilities[0].selection.logicalTests.push({
+      testId: 'another-test-id', file: 'tests/ui/auth.spec.ts', titlePath: ['Authentication', 'login succeeds'],
+    });
+    const view = await renderView(dashboard(run));
+    const selection = view.content.findClass('evidence-selection')[0];
+    expect(selection.textContent).toContain('Selected tests (2)');
+    expect(selection.textContent).toContain('homepage loads successfully');
+    expect(selection.textContent).toContain('Authentication › login succeeds');
+    expect(selection.textContent).not.toContain('another-test-id');
+    expect(selection.open).toBe(false);
+  });
+
+  test('summarises full regression coverage without displaying a test list by default', async () => {
+    const run = playwright('full');
+    run.scope = { source: 'playwright', mode: 'full' };
+    run.capabilities[0].selection.projects = ['chromium', 'firefox'];
+    run.capabilities[0].coverage = { expected: 2, complete: 2, partial: 0, missing: 0, completeness: 'complete' };
+    const view = await renderView(dashboard(run));
+    expect(view.content.textContent).toContain('Chromium, Firefox · Full configured suite');
+    expect(view.content.textContent).toContain('1 selected logical test · 2 selected executions');
+    expect(view.content.findClass('evidence-selection')).toHaveLength(0);
+    expect(view.content.findClass('evidence-test-title')).toHaveLength(0);
+  });
+
+  test('uses summary coverage for project-wide targeted runs', async () => {
+    const run = playwright('project');
+    run.scope = { source: 'playwright', mode: 'targeted', projects: ['chromium'] };
+    const view = await renderView(dashboard(run));
+    expect(view.content.textContent).toContain('Chromium · Targeted execution');
+    expect(view.content.textContent).toContain('1 selected logical test · 1 selected execution');
+    expect(view.content.findClass('evidence-test-title')).toHaveLength(0);
+  });
+
+  test('presents cloud browsers and scenarios by their readable names', async () => {
+    const view = await renderView(dashboard(browserstack('cloud')));
+    expect(view.content.textContent).toContain('Chrome / Windows 11 · Targeted execution');
+    expect(view.content.findClass('evidence-test-title')[0].textContent).toBe('homepage loads successfully');
+    expect(view.content.findClass('evidence-selection')).toHaveLength(0);
+  });
+
+  test('omits search controls when there are nine logical tests', async () => {
+    const view = await renderView(dashboard(inventorySelection(9)));
+    expect(view.content.findClass('evidence-test-search')).toHaveLength(0);
+  });
+
+  test('shows search controls at exactly ten logical tests', async () => {
+    const view = await renderView(dashboard(inventorySelection(10)));
+    const identities = view.content.findClass('evidence-test-identities')[0];
+    expect(identities.findClass('evidence-test-search')).toHaveLength(1);
+    expect(identities.findClass('evidence-search-count')[0].textContent).toBe('Showing 10 of 10 tests');
+    expect(identities.open).toBe(false);
+  });
+
+  test('filters logical test titles case-insensitively', async () => {
+    const view = await renderView(dashboard(inventorySelection(10)));
+    const identities = view.content.findClass('evidence-test-identities')[0];
+    const search = identities.findClass('evidence-test-search')[0];
+    search.value = '  SCENARIO 3  ';
+    await search.dispatch('input');
+    const visible = identities.findClass('evidence-identity-item').filter(item => !item.hidden);
+    expect(visible).toHaveLength(1);
+    expect(visible[0].textContent).toContain('Scenario 3');
+    expect(identities.findClass('evidence-search-count')[0].textContent).toBe('Showing 1 of 10 tests');
+  });
+
+  test('filters by specification path and restores the list when cleared', async () => {
+    const view = await renderView(dashboard(inventorySelection(10)));
+    const identities = view.content.findClass('evidence-test-identities')[0];
+    const search = identities.findClass('evidence-test-search')[0];
+    search.value = 'AUTH.SPEC.TS';
+    await search.dispatch('input');
+    expect(identities.findClass('evidence-identity-item').filter(item => !item.hidden)).toHaveLength(1);
+    search.value = 'nonexistent';
+    await search.dispatch('input');
+    expect(identities.findClass('evidence-search-count')[0].textContent).toBe('No matching tests');
+    search.value = '';
+    await search.dispatch('input');
+    expect(identities.findClass('evidence-identity-item').filter(item => !item.hidden)).toHaveLength(10);
+  });
+
+  test('provides search for larger readable selected test lists too', async () => {
+    const view = await renderView(dashboard(inventorySelection(10)));
+    const selection = view.content.findClass('evidence-selection')[0];
+    expect(selection.findClass('evidence-test-search')).toHaveLength(1);
+    expect(selection.textContent).not.toContain('fixture-test-1');
+  });
+
+  test('keeps each identity collapsed for multiple selected tests', async () => {
+    const view = await renderView(dashboard(inventorySelection(3)));
+    const identities = view.content.findClass('evidence-test-identities')[0];
+    const disclosures = identities.findClass('evidence-identity-disclosure');
+    expect(disclosures).toHaveLength(3);
+    expect(disclosures.every(item => !item.open)).toBe(true);
+    expect(disclosures[1].children[0]).toMatchObject({ text: 'Scenario 1' });
+  });
+
+  test('provides the single identity directly within its technical disclosure', async () => {
+    const view = await renderView(dashboard(playwright('one')));
+    const identities = view.content.findClass('evidence-test-identities')[0];
+    expect(identities.findClass('evidence-single-identity')).toHaveLength(1);
+    expect(identities.findClass('evidence-identity-disclosure')).toHaveLength(0);
+    expect(identities.findClass('evidence-canonical-id')).toHaveLength(1);
+  });
+
+  test('shows only a twelve-character SHA in collapsed revision summaries', async () => {
+    const run = playwright('one');
+    const view = await renderView(dashboard(run));
+    const framework = view.content.findClass('evidence-revision')[0];
+    const toggle = framework.findClass('evidence-revision-toggle')[0];
+    const full = framework.findClass('evidence-full-revision')[0];
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.getAttribute('aria-controls')).toBe(full.id);
+    expect(full.hidden).toBe(true);
+    expect(toggle.textContent).toBe(`${run.provenance.framework.commitSha!.slice(0, 12)} · clean`);
+    expect(full.findClass('evidence-full-sha')[0].textContent).toBe(run.provenance.framework.commitSha);
+  });
+
+  test('keeps both revision copy controls in their header rows when expanded', async () => {
+    const view = await renderView(dashboard(playwright('one')));
+    const revisions = view.content.findClass('evidence-revision');
+    const panels = revisions.map(revision => revision.findClass('evidence-full-revision')[0]);
+    expect(new Set(panels.map(panel => panel.id)).size).toBe(panels.length);
+    for (const revision of revisions) {
+      const header = revision.findClass('evidence-revision-controls')[0];
+      const toggle = revision.findClass('evidence-revision-toggle')[0];
+      const copy = revision.findClass('evidence-copy-button')[0];
+      const full = revision.findClass('evidence-full-revision')[0];
+      expect(header.children).toEqual([toggle, copy]);
+      expect(revision.children.slice(0, 2)).toEqual([header, full]);
+      await toggle.dispatch('click');
+      expect(toggle.getAttribute('aria-expanded')).toBe('true');
+      expect(full.hidden).toBe(false);
+      expect(header.children).toEqual([toggle, copy]);
+      await toggle.dispatch('click');
+      expect(full.hidden).toBe(true);
+    }
+  });
+
+  test('copies the full framework SHA without requiring the disclosure to open', async () => {
+    const run = playwright('one');
+    const view = await renderView(dashboard(run));
+    const revision = view.content.findClass('evidence-revision')[0];
+    const copy = revision.findClass('evidence-copy-button')[0];
+    const feedback = revision.findClass('evidence-copy-feedback')[0];
+    expect(copy.getAttribute('aria-label')).toBe('Copy full framework commit SHA');
+    expect(copy.dataset.copyState).toBe('idle');
+    await copy.dispatch('click');
+    expect(view.clipboardWrites).toEqual([run.provenance.framework.commitSha]);
+    expect(revision.findClass('evidence-full-revision')[0].hidden).toBe(true);
+    expect(copy.dataset.copyState).toBe('copied');
+    expect(feedback.getAttribute('role')).toBe('status');
+    expect(feedback.dataset.state).not.toBe('error');
+    expect(feedback.textContent).toContain('Copied full');
+    expect([...view.timers.values()].map(timer => timer.delay)).toEqual([2500]);
+    view.runTimers();
+    expect(copy.dataset.copyState).toBe('idle');
+    expect(feedback.textContent).toBe('');
+  });
+
+  test('restarts the confirmation timeout on repeated copies', async () => {
+    const view = await renderView(dashboard(playwright('one')));
+    const copy = view.content.findClass('evidence-copy-button')[0];
+    await copy.dispatch('click');
+    const firstTimer = [...view.timers.keys()][0];
+    await copy.dispatch('click');
+    expect(view.clipboardWrites).toHaveLength(2);
+    expect(view.timers.has(firstTimer)).toBe(false);
+    expect(view.timers.size).toBe(1);
+    expect(copy.dataset.copyState).toBe('copied');
+    view.runTimers();
+    expect(copy.dataset.copyState).toBe('idle');
+  });
+
+  test('reveals the full SHA for manual selection if clipboard access fails', async () => {
+    const view = await renderView(dashboard(playwright('one')), { clipboardDenied: true });
+    const revision = view.content.findClass('evidence-revision')[0];
+    const copy = revision.findClass('evidence-copy-button')[0];
+    await copy.dispatch('click');
+    expect(view.clipboardWrites).toHaveLength(0);
+    expect(revision.findClass('evidence-full-revision')[0].hidden).toBe(false);
+    expect(revision.findClass('evidence-revision-toggle')[0].getAttribute('aria-expanded')).toBe('true');
+    expect(copy.dataset.copyState).toBe('idle');
+    const feedback = revision.findClass('evidence-copy-feedback')[0];
+    expect(feedback.dataset.state).toBe('error');
+    expect(feedback.textContent).toContain('Unable to copy');
+    expect(view.timers.size).toBe(0);
+  });
+
+  test('does not offer a copy action for unavailable repository revisions', async () => {
+    const run = playwright('unknown');
+    run.provenance.application = { commitSha: null, workingTreeState: 'unknown' };
+    const view = await renderView(dashboard(run));
+    const revision = view.content.findClass('evidence-revision')[1];
+    expect(revision.textContent).toBe('Unavailable · unknown');
+    expect(revision.findClass('evidence-copy-button')).toHaveLength(0);
+  });
+
+  test('copies the selected full canonical test identity from beside its value', async () => {
+    const run = playwright('one');
+    const view = await renderView(dashboard(run));
+    const identities = view.content.findClass('evidence-test-identities')[0];
+    const controls = identities.findClass('evidence-identity-controls')[0];
+    const copy = controls.findClass('evidence-copy-button')[0];
+    const feedback = identities.findClass('evidence-copy-feedback')[0];
+    expect(controls.children).toEqual([controls.findClass('evidence-canonical-id')[0], copy]);
+    expect(copy.getAttribute('aria-label')).toBe('Copy full canonical test identity');
+    await copy.dispatch('click');
+    expect(view.clipboardWrites).toEqual([run.capabilities[0].selection.logicalTests[0].testId]);
+    expect(copy.dataset.copyState).toBe('copied');
+    expect(feedback.textContent).toContain('Copied full');
+    view.runTimers();
+    expect(copy.dataset.copyState).toBe('idle');
+    expect(feedback.textContent).toBe('');
+  });
+
+  test('keeps failed identity copies selectable without displaying a success tick', async () => {
+    const run = playwright('one');
+    const view = await renderView(dashboard(run), { clipboardDenied: true });
+    const identity = view.content.findClass('evidence-identity-detail')[0];
+    const copy = identity.findClass('evidence-copy-button')[0];
+    await copy.dispatch('click');
+    expect(view.clipboardWrites).toHaveLength(0);
+    expect(copy.dataset.copyState).toBe('idle');
+    expect(identity.findClass('evidence-copy-feedback')[0].dataset.state).toBe('error');
+    expect(identity.findClass('evidence-canonical-id')[0].textContent)
+      .toBe(run.capabilities[0].selection.logicalTests[0].testId);
+  });
+
+  test('uses the same independent copy controls in historical execution provenance', async () => {
+    const run = playwright('one');
+    const view = await renderView(dashboard(run));
+    const history = view.content.findClass('evidence-history')[0];
+    const historicalRevision = history.findClass('evidence-revision')[1];
+    const historicalCopy = historicalRevision.findClass('evidence-copy-button')[0];
+    const currentCopy = view.content.findClass('evidence-revision')[1].findClass('evidence-copy-button')[0];
+    const identityCopy = history.findClass('evidence-identity-controls')[0].findClass('evidence-copy-button')[0];
+    await historicalCopy.dispatch('click');
+    await identityCopy.dispatch('click');
+    expect(view.clipboardWrites).toEqual([
+      run.provenance.application.commitSha,
+      run.capabilities[0].selection.logicalTests[0].testId,
+    ]);
+    expect(currentCopy.dataset.copyState).toBe('idle');
+    expect(historicalCopy.dataset.copyState).toBe('copied');
+    expect(identityCopy.dataset.copyState).toBe('copied');
+    view.runTimers();
+    expect(historicalCopy.dataset.copyState).toBe('idle');
+    expect(identityCopy.dataset.copyState).toBe('idle');
+  });
+
+  test('renders zero-based performance bars and verified threshold markers from captured observations', async () => {
+    const view = await renderView(dashboard(performance('k6')), { capabilityId: 'api-performance' });
+    const metrics = view.content.findClass('evidence-performance-metric');
+    expect(metrics).toHaveLength(4);
+    expect(metrics[0].textContent).toContain('p50');
+    expect(metrics[0].findClass('evidence-metric-limit')).toHaveLength(0);
+    expect(metrics[1].textContent).toContain('37.56 ms');
+    expect(metrics[1].findClass('evidence-metric-limit')[0].style.getPropertyValue('--limit-position'))
+      .toBe(`${100 / 250 * 100}%`);
+    expect(metrics[2].findClass('evidence-metric-limit')[0].style.getPropertyValue('--limit-position'))
+      .toBe(`${200 / 250 * 100}%`);
+    expect(metrics[3].textContent).toContain('Minimum: 500');
+    expect(view.content.findClass('evidence-throughput')[0].textContent).toContain('9.83');
+    expect(view.content.textContent).toContain('5 passed · 0 failed · 0 not assessed');
+  });
+
+  test('uses comparable scales for both workloads within the same full execution', async () => {
+    const run = performance('both-workloads');
+    run.scope = { source: 'k6', mode: 'full' };
+    const original = run.capabilities[0].scenarios[0].result!;
+    const second = structuredClone(original);
+    second.scenario = 'product-details';
+    second.file = 'performance/tests/api/product-details.ts';
+    second.thresholds[1].expression = 'p(99)<150';
+    run.capabilities[0].scenarios.push({ scenario: 'product-details', result: second });
+    run.capabilities[0].coverage = { expected: 2, complete: 2, partial: 0, missing: 0, completeness: 'complete' };
+    run.capabilities[0].recordedResults = 2;
+    run.capabilities[0].outcomes.passed = 2;
+    run.coverage = { ...run.capabilities[0].coverage };
+    const view = await renderView(dashboard(run), { capabilityId: 'api-performance' });
+    const panels = view.content.findClass('evidence-scenario');
+    expect(panels).toHaveLength(2);
+    expect(panels[0].findClass('evidence-metric-scale')[0].textContent)
+      .toBe(panels[1].findClass('evidence-metric-scale')[0].textContent);
+    const firstLimit = panels[0].findClass('evidence-metric-limit')[0];
+    const secondLimit = panels[1].findClass('evidence-metric-limit')[0];
+    expect(firstLimit.style.getPropertyValue('--limit-position'))
+      .toBe(secondLimit.style.getPropertyValue('--limit-position'));
+    expect(panels[1].textContent).toContain('Limit < 150 ms');
+  });
+
+  test('shows failed latency beyond its threshold rather than clipping or reporting a pass', async () => {
+    const run = performance('k6-failed');
+    const result = run.capabilities[0].scenarios[0].result!;
+    result.metrics!.responseTime.p95Ms = 150;
+    result.metrics!.responseTime.p99Ms = 250;
+    result.metrics!.responseTime.maximumMs = 300;
+    result.thresholds[0].outcome = 'failed';
+    result.thresholds[0].actualValue = 150;
+    result.thresholds[1].outcome = 'failed';
+    result.thresholds[1].actualValue = 250;
+    result.outcome = 'failed';
+    run.capabilities[0].outcomes = { passed: 0, failed: 1, 'not-assessed': 0 };
+    const view = await renderView(dashboard(run), { capabilityId: 'api-performance' });
+    const p95 = view.content.findClass('evidence-performance-metric')[1];
+    const fill = parseFloat(p95.findClass('evidence-metric-fill')[0].style.getPropertyValue('--metric-width'));
+    const limit = parseFloat(p95.findClass('evidence-metric-limit')[0].style.getPropertyValue('--limit-position'));
+    expect(fill).toBeGreaterThan(limit);
+    expect(fill).toBeLessThanOrEqual(100);
+    expect(p95.findClass('evidence-metric-status-failed')[0].textContent).toBe('Failed');
+  });
+
+  test('omits performance visualisations without measured workload evidence', async () => {
+    const run = performance('no-measurements');
+    const result = run.capabilities[0].scenarios[0].result!;
+    const { metrics: _metrics, ...unmeasured } = result;
+    run.capabilities[0].scenarios[0].result = {
+      ...unmeasured, executionStatus: 'completed', outcome: 'not-assessed',
+      thresholds: result.thresholds.map(({ actualValue: _value, ...threshold }) => ({
+        ...threshold, outcome: 'not-assessed' as const,
+      })),
+    };
+    run.capabilities[0].outcomes = { passed: 0, failed: 0, 'not-assessed': 1 };
+    const view = await renderView(dashboard(run), { capabilityId: 'api-performance' });
+    expect(view.content.findClass('evidence-metric-track')).toHaveLength(0);
+    expect(view.content.textContent).toContain('No workload measurements recorded.');
+    expect(view.content.textContent).toContain('0 passed · 0 failed · 5 not assessed');
+  });
+
+  test('does not invent a threshold marker for an unsupported expression', async () => {
+    const run = performance('unsupported-limit');
+    run.capabilities[0].scenarios[0].result!.thresholds[0].expression = 'p(95)<=100';
+    const view = await renderView(dashboard(run), { capabilityId: 'api-performance' });
+    const p95 = view.content.findClass('evidence-performance-metric')[1];
+    expect(p95.textContent).toContain('37.56 ms');
+    expect(p95.findClass('evidence-metric-limit')).toHaveLength(0);
+    expect(view.content.textContent).toContain('p(95)<=100');
+  });
+
+  test('animates each metric bar independently when it enters the viewport', async () => {
+    const view = await renderView(dashboard(performance('k6')), {
+      capabilityId: 'api-performance', reducedMotion: false,
+    });
+    const tracks = view.content.findClass('evidence-metric-track');
+    expect(tracks).toHaveLength(4);
+    expect(tracks.every(track => track.dataset.metricMotion === 'pending')).toBe(true);
+    view.intersect(tracks[0], true);
+    expect(tracks[0].dataset.metricMotion).toBe('playing');
+    expect(tracks[1].dataset.metricMotion).toBe('pending');
+    expect(view.observed.has(tracks[0])).toBe(false);
+    view.intersect(tracks[0], true);
+    expect(tracks[0].dataset.metricMotion).toBe('playing');
+  });
+
+  test('preserves visible metrics when reduced motion is preferred or observation fails', async () => {
+    for (const options of [{ reducedMotion: true }, { reducedMotion: false, observerFails: true }]) {
+      const view = await renderView(dashboard(performance('k6')), {
+        capabilityId: 'api-performance', ...options,
+      });
+      const tracks = view.content.findClass('evidence-metric-track');
+      expect(tracks).toHaveLength(4);
+      expect(tracks.every(track => track.dataset.metricMotion !== 'pending')).toBe(true);
+      expect(view.content.textContent).toContain('37.56 ms');
+    }
+  });
+
+  test('displays performance workload observations and threshold assessments', async () => {
+    const view = await renderView(dashboard(performance('k6')), { capabilityId: 'api-performance' });
+    expect(view.content.textContent).toContain('Catalogue browsing');
+    expect(view.content.textContent).toContain('p95');
+    expect(view.content.textContent).toContain('Threshold assessments');
+    expect(view.content.textContent).toContain('590');
+  });
+});

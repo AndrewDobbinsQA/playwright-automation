@@ -1,5 +1,8 @@
 import { selectExpectedInventory } from '../inventory/scope-selection';
-import type { ExpectedExecutionInventory } from '../inventory/types';
+import type {
+  ExpectedExecutionInventory,
+  FunctionalInventoryEntry,
+} from '../inventory/types';
 import type { FunctionalCapabilityId } from '../types/capability-evidence';
 import type { CapabilityId } from '../types/common';
 import type {
@@ -19,6 +22,7 @@ import type {
   ExecutionSummary,
   FunctionalCapabilitySummary,
   PerformanceCapabilitySummary,
+  SelectedLogicalTest,
 } from './types';
 
 function compareText(left: string, right: string): number {
@@ -46,6 +50,7 @@ function summariseFunctional(
   capabilityId: FunctionalCapabilityId,
   coverage: CapabilityCoverage,
   results: readonly FunctionalResult[],
+  selected: readonly FunctionalInventoryEntry[],
 ): FunctionalCapabilitySummary {
   const outcomes: FunctionalCapabilitySummary['outcomes'] = {
     passed: 0,
@@ -66,9 +71,28 @@ function summariseFunctional(
     retries += result.attempts.length - 1;
   }
 
+  // Inventory selection, not observed results, determines the names displayed
+  // even for skipped or failed-to-start runs. A logical test can be selected
+  // in several browser projects but is listed only once on this capability.
+  const logicalTests = new Map<string, SelectedLogicalTest>();
+  for (const entry of selected) {
+    logicalTests.set(entry.testId, {
+      testId: entry.testId,
+      file: entry.file,
+      titlePath: [...entry.titlePath],
+    });
+  }
+
   return {
     kind: 'functional',
     capabilityId,
+    selection: {
+      projects: [...new Set(selected.map(entry => entry.project))].sort(compareText),
+      logicalTests: [...logicalTests.values()].sort((a, b) =>
+        compareText(a.titlePath.join(' › '), b.titlePath.join(' › ')) ||
+        compareText(a.testId, b.testId),
+      ),
+    },
     coverage: coverageCounts(coverage),
     outcomes,
     recordedResults: results.length,
@@ -141,6 +165,9 @@ function summariseExecution(
 
   // Iterate independently derived coverage, not the reported capabilities.
   // This preserves selected capabilities even if no result was recorded.
+  const selected = selectExpectedInventory(inventory, evidence.scope)
+    .filter((entry): entry is FunctionalInventoryEntry => entry.source !== 'k6');
+
   const capabilities = coverage.capabilities.map(entry => {
     if (entry.capabilityId === 'api-performance') {
       throw new Error('Unexpected performance capability in functional coverage');
@@ -149,7 +176,12 @@ function summariseExecution(
     const reported = evidence.capabilities.find(
       capability => capability.capabilityId === entry.capabilityId,
     );
-    return summariseFunctional(entry.capabilityId, entry, reported?.results ?? []);
+    return summariseFunctional(
+      entry.capabilityId,
+      entry,
+      reported?.results ?? [],
+      selected.filter(item => item.capabilityId === entry.capabilityId),
+    );
   });
 
   return evidence.source === 'playwright'

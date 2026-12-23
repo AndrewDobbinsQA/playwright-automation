@@ -6,6 +6,7 @@ import type {
   ExecutionSummary,
 } from '../../../evidence/aggregation/types';
 import type { ExpectedExecutionInventory } from '../../../evidence/inventory/types';
+import { createTestId } from '../../../evidence/inventory/test-identity';
 import type { ExecutionEvidence } from '../../../evidence/types/execution-evidence';
 import type {
   FunctionalAttempt,
@@ -83,6 +84,95 @@ test.describe('Standardised execution evidence aggregation', () => {
         partial: 0,
         missing: 0,
         completeness: 'complete',
+      },
+    });
+  });
+
+  test('preserves readable capability selection for an explicit targeted execution', () => {
+    const evidence = createSemanticPlaywrightEvidence();
+    const result = evidence.capabilities[0].results[0];
+    expect(summarise(evidence).capabilities[0]).toMatchObject({
+      selection: {
+        projects: ['chromium'],
+        logicalTests: [{ testId: result.testId, file: result.file, titlePath: result.titlePath }],
+      },
+    });
+  });
+
+  test('retains selected titles independently of missing execution observations', () => {
+    const evidence = createSemanticPlaywrightEvidence();
+    evidence.executionStatus = 'failed-to-start';
+    evidence.capabilities = [];
+    const summary = summarise(withDerivedCoverage(evidence));
+    expect(summary.capabilities[0]).toMatchObject({
+      recordedResults: 0,
+      selection: {
+        projects: ['chromium'],
+        logicalTests: [{ titlePath: ['homepage loads successfully'] }],
+      },
+    });
+  });
+
+  test('deduplicates logical tests across browser projects and separates capabilities', () => {
+    const evidence = createSemanticPlaywrightEvidence();
+    evidence.scope = { source: 'playwright', mode: 'full' };
+    evidence.executionStatus = 'interrupted';
+    const summary = summarise(withDerivedCoverage(evidence));
+    expect(summary.capabilities).toEqual([
+      expect.objectContaining({
+        capabilityId: 'standalone-database',
+        selection: {
+          projects: ['database'],
+          logicalTests: [expect.objectContaining({
+            titlePath: ['Product catalogue integrity', 'Product catalogue contains products'],
+          })],
+        },
+      }),
+      expect.objectContaining({
+        capabilityId: 'standalone-ui',
+        selection: {
+          projects: ['chromium', 'firefox'],
+          logicalTests: [expect.objectContaining({ titlePath: ['homepage loads successfully'] })],
+        },
+      }),
+    ]);
+  });
+
+  test('retains multiple selected logical titles in deterministic order', () => {
+    const evidence = createSemanticPlaywrightEvidence();
+    const inventory = createSemanticInventory();
+    const original = inventory.playwright[0];
+    const file = 'tests/ui/auth.spec.ts';
+    const titlePath = ['Authentication', 'login succeeds'];
+    const testId = createTestId(file, titlePath);
+    inventory.playwright.push({ ...original, file, titlePath, testId });
+    evidence.scope = {
+      source: 'playwright', mode: 'targeted', projects: ['chromium'],
+      testIds: [original.testId, testId],
+    };
+    evidence.executionStatus = 'failed-to-start';
+    evidence.capabilities = [];
+    const derived = deriveExecutionCompleteness(evidence, inventory);
+    expect(derived.valid).toBe(true);
+    if (!derived.valid) throw new Error('Invalid selection fixture');
+    const result = requireAggregation([{ evidence: derived.evidence, inventory }]);
+    expect(result.executions[0].capabilities[0]).toMatchObject({
+      selection: {
+        projects: ['chromium'],
+        logicalTests: [
+          { testId, file, titlePath },
+          expect.objectContaining({ testId: original.testId }),
+        ],
+      },
+    });
+  });
+
+  test('preserves cloud scenario metadata from the selected browser inventory', () => {
+    const evidence = createSemanticBrowserStackEvidence();
+    expect(summarise(evidence).capabilities[0]).toMatchObject({
+      selection: {
+        projects: ['browserstack-chrome-windows'],
+        logicalTests: [{ titlePath: ['homepage loads successfully'] }],
       },
     });
   });

@@ -12,13 +12,30 @@ import type {
   PerformanceOutcome,
   PerformanceResult,
 } from '../types/performance-result';
-import type { PerformanceScenario } from '../types/scope';
+import type {
+  BrowserStackProject,
+  PerformanceScenario,
+  PlaywrightProject,
+} from '../types/scope';
 import type { EvidenceValidationResult } from '../validation/evidence-validator';
 import type { CoverageCounts } from '../validation/inventory-coverage';
+
+/** Selected logical test metadata from the independently reconciled inventory. */
+export interface SelectedLogicalTest {
+  testId: string;
+  titlePath: string[];
+  file: string;
+}
+
+export interface FunctionalSelection {
+  projects: (PlaywrightProject | BrowserStackProject)[];
+  logicalTests: SelectedLogicalTest[];
+}
 
 export interface FunctionalCapabilitySummary {
   kind: 'functional';
   capabilityId: FunctionalCapabilityId;
+  selection: FunctionalSelection;
   coverage: CoverageCounts;
   outcomes: Record<FunctionalOutcome, number>;
   recordedResults: number;
