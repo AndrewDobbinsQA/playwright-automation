@@ -110,7 +110,7 @@ Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/) in a browser from the mach
 | Database validation scenarios | 5 |
 | Configured standard regression executions | 131 |
 | Standard Playwright projects | 8 |
-| Independent framework regression scenarios | 1,239 (10 expected-failure safeguards, 152 evidence schema tests, 154 inventory safeguards, 315 semantic and integration safeguards, 301 capture, adapter and cloud selection safeguards, 31 aggregation safeguards, 34 inventory association safeguards, 56 controlled ingestion safeguards, 104 dashboard projection and presentation safeguards, and 51 publication admission safeguards and 31 persistent history safeguards) |
+| Independent framework regression scenarios | 1,283 (10 expected-failure safeguards, 152 evidence schema tests, 154 inventory safeguards, 315 semantic and integration safeguards, 301 capture, adapter and cloud selection safeguards, 31 aggregation safeguards, 34 inventory association safeguards, 56 controlled ingestion safeguards, 104 dashboard projection and presentation safeguards, 51 publication admission safeguards, 31 persistent history safeguards and 44 trusted publication integration safeguards) |
 | Expected executions across all execution sources | 142 (131 Playwright, 9 BrowserStack and 2 k6) |
 | Independent API performance scenarios | 2 |
 | Supported browser engines | 3 |
@@ -587,9 +587,40 @@ This policy does not authenticate an authority object by itself or acquire autho
 
 The [publication history layer](evidence/publication/publication-history.ts) prepares versioned admission records from the selected bounded evidence and inventory files. Each captured inventory must match the independently regenerated reference in full, and each execution must satisfy the publication policy. A record retains the validated standardised execution document, independently verified reference inventory, admission time and allowlisted authority observations (including the CI artifact digest where applicable). It does not retain raw workflow responses, reports, logs, screenshots, videos, credentials or downloaded ZIP contents.
 
-The dedicated history records directory is intended to be retained on a trusted, evidence-only Git branch, outside the published site. Each execution has an immutable file. Rediscovery of the same record is idempotent and retains its original admission time; conflicting execution IDs and duplicate CI run attempts are rejected. Reopening retained receipts revalidates the evidence against its recorded reference inventory and admission observations, rather than using the current inventory or requiring a still-downloadable CI artifact. Receipt authenticity relies on the trusted archive ref and its authorised writers; an arbitrary file containing a CI authority object is not independent proof. The workflow must serialize writers and avoid force-pushing history.
+The dedicated history records directory is retained on the trusted, evidence-only `execution-evidence` Git branch, outside the published site. Each execution has an immutable file. Rediscovery of the same record is idempotent and retains its original admission time; conflicting execution IDs and duplicate CI run attempts are rejected. Reopening retained receipts revalidates the evidence against its recorded reference inventory and admission observations, rather than using the current inventory or requiring a still-downloadable CI artifact. Receipt authenticity relies on the trusted archive ref and its authorised writers; an arbitrary file containing a CI authority object is not independent proof. The Pages workflow serializes its CI writers and pushes only fast-forward updates; a conflicting owner update prevents that workflow from deploying its earlier projection. Restrict archive branch writes to authorised owners and the trusted workflow and do not force-push the archive.
 
-Projection revalidates all records and retains separate histories across scopes, sources, origins and revisions. The latest attempt and last complete result remain independent. The archive supports more than the 100-record private preview limit, with explicit initial operational limits of 1,000 records and 256 MiB total, and the existing per-file size limit. When a limit is reached, publication stops without deleting history; retention policy and archive segmentation can be addressed separately if required. The public site receives only the dashboard projection, never the history records or authority receipts. Thirty-one additional safeguards cover preparation, archive integrity, replay, conflicting records, size limits, historical revisions and incomplete attempts. This implementation is a local persistence and projection foundation; the actual trusted history branch, GitHub collection/approval entry points and Pages deployment remain to be connected.
+Projection revalidates all records and retains separate histories across scopes, sources, origins and revisions. The latest attempt and last complete result remain independent. The archive supports more than the 100-record private preview limit, with explicit initial operational limits of 1,000 records and 256 MiB total, and the existing per-file size limit. When a limit is reached, publication stops without deleting history; retention policy and archive segmentation can be addressed separately if required. The public site receives only the dashboard projection, never the history records or authority receipts. Thirty-one additional safeguards cover preparation, archive integrity, replay, conflicting records, size limits, historical revisions and incomplete attempts. The trusted deployment workflow connects this persistence and projection foundation to GitHub Actions and Pages. Its genuine main-branch deployment and owner-approved local publication still require operational verification.
+
+#### Trusted CI Publication and GitHub Pages Deployment
+
+The [GitHub Pages workflow](.github/workflows/pages.yml) runs from a clean checkout of `main` on relevant main pushes, completion of supported main-branch test workflows and manual main dispatch. The [CI publication entry point](scripts/evidence/publish-ci-dashboard.ts) reconciles the paginated GitHub Actions artifact listing rather than relying solely on the run that triggered deployment. The [independent GitHub metadata adapter](evidence/publication/github-artifacts.ts) checks the repository, head repository, branch, event, workflow path and identity, specific run attempt, commit and matching artifact ID and digest. Feature branches, PRs, forks, unrelated reports, expired artifacts and pending or cancelled runs do not become public evidence. The GitHub token is not provided to reference inventory discovery.
+
+New eligible artifacts are downloaded using their independently observed IDs, bounded in size, checked against GitHub's SHA-256 digest and extracted using the [restricted ZIP reader](scripts/evidence/unpack-publication-artifact.py). It accepts only a standardised evidence JSON and the matching inventory companion, rejects unsafe or unexpected entries, and never executes archive contents. [CI reconciliation](evidence/publication/reconcile-ci.ts) independently regenerates the inventory at the verified main-ancestor framework commit, validates the new selection and stages immutable history records. Identical retained artifacts require no repeated download or inventory discovery. Conflicting records or failed validation stop publication. Expired source artifacts do not remove previously admitted history.
+
+The workflow automatically initialises or checks out the `execution-evidence` archive branch, stages a separate copy of the documentation, writes only the validated capability projection to `execution-evidence/dashboard.json` within that site, and pushes persistent history without force before deploying. The workflow uses Actions read, contents write (for the history branch), Pages write and ID-token permissions. It does not commit generated documents to `main` or deploy raw evidence, inventory companions or admission receipts. Repository settings must allow its token to write the history branch and deploy to the existing GitHub Pages environment. A failed validation or conflicting history push prevents deployment; a successful history push followed by a failed Pages deployment can be reconciled by manually dispatching the workflow again on `main`. Every reconciliation catches up on retained, eligible artifacts; use manual dispatch if a publication job needs to be retried.
+
+The 44 additional independent regressions cover GitHub metadata, bounded archive extraction and CI reconciliation with controlled inputs. Real publication from `main` is a separate integration check; feature-branch evidence is deliberately ineligible. Existing historical cards remain available during the transition.
+
+#### Explicit Local Evidence Publication
+
+Local evidence is never published automatically. After the first successful main deployment establishes the archive branch, an authorised owner may clone the dedicated branch alongside the framework repository:
+
+```bash
+git clone --single-branch --branch execution-evidence \
+  https://github.com/AndrewDobbinsQA/playwright-automation.git \
+  ~/Projects/playwright-automation-evidence
+mkdir -p ~/Projects/playwright-automation-evidence/records
+```
+
+From the clean framework checkout at the revision that originally captured the selected execution, synchronise the separate history checkout and explicitly approve one local evidence ID. The following example uses the repository's numeric GitHub ID, 1466991328, and the default ignored capture directory.
+
+```bash
+git -C ~/Projects/playwright-automation-evidence pull --ff-only
+npx --no-install tsx scripts/evidence/approve-local-publication.ts \
+  --approve "$EXECUTION_ID" ~/Projects/playwright-automation-evidence 1466991328
+```
+
+The command independently discovers the reference inventory and verifies the captured pair and publication policy before adding an immutable record to the separate checkout. A dirty or different framework revision, missing application provenance or CI-origin artifact is rejected. It does not commit, push or deploy. Review the new record in the history checkout before staging and committing only that approved record, push without force, then manually dispatch Deploy GitHub Pages from `main`. All admitted records on the public repository's archive branch are accessible as repository data; never add raw logs, reports, credentials or unrelated files to that branch.
 
 ### Repository Structure
 
@@ -766,9 +797,11 @@ playwright-automation/
 │   │   ├── test-identity.ts
 │   │   └── types.ts
 │   ├── publication/
+│   │   ├── github-artifacts.ts
 │   │   ├── prepare-publication.ts
 │   │   ├── publication-history.ts
-│   │   └── publication-policy.ts
+│   │   ├── publication-policy.ts
+│   │   └── reconcile-ci.ts
 │   ├── schemas/
 │   │   └── execution-evidence.v1.schema.json
 │   ├── types/
@@ -831,8 +864,11 @@ playwright-automation/
 ├── scripts/
 │   ├── evidence/
 │   │   ├── aggregate-local.ts
+│   │   ├── approve-local-publication.ts
 │   │   ├── preview-dashboard.ts
-│   │   └── run-performance.ts
+│   │   ├── publish-ci-dashboard.ts
+│   │   ├── run-performance.ts
+│   │   └── unpack-publication-artifact.py
 │   └── build_documentation.py
 ├── tests/
 │   ├── api/
@@ -881,6 +917,7 @@ playwright-automation/
 │   │   │   │   └── semantic-evidence.ts
 │   │   │   ├── functional-attempt.spec.ts
 │   │   │   ├── functional-outcomes.spec.ts
+│   │   │   ├── github-publication.spec.ts
 │   │   │   ├── inventory-association.spec.ts
 │   │   │   ├── inventory-coverage.spec.ts
 │   │   │   ├── inventory-integration.spec.ts
@@ -899,8 +936,10 @@ playwright-automation/
 │   │   │   ├── schema-validator.spec.ts
 │   │   │   ├── scope-selection.spec.ts
 │   │   │   ├── prepare-publication.spec.ts
+│   │   │   ├── publication-archive.spec.ts
 │   │   │   ├── publication-history.spec.ts
 │   │   │   ├── publication-policy.spec.ts
+│   │   │   ├── reconcile-ci-publication.spec.ts
 │   │   │   ├── semantic-foundation.spec.ts
 │   │   │   ├── semantic-validator.spec.ts
 │   │   │   ├── test-identity.spec.ts
@@ -1332,7 +1371,7 @@ This command does not execute the independent framework regression scenarios or 
 npm run test:framework
 ```
 
-The independent framework regression suite comprises 1,239 scenarios: ten expected-failure safeguards, 152 evidence schema regression tests, 154 expected execution inventory safeguards, 315 semantic and integration safeguards, 301 capture, adapter and cloud selection safeguards, 31 aggregation safeguards, 34 inventory association safeguards, 56 controlled ingestion safeguards, 104 dashboard projection and presentation safeguards, and 51 publication admission safeguards and 31 persistent history safeguards. It requires installed Node.js dependencies but does not require Toolshop, Docker, browsers, database connectivity or application credentials. See [Expected Failures and Defect Traceability](#expected-failures-and-defect-traceability) and [Execution Evidence Architecture](#execution-evidence-architecture). The nine compile-time evidence contract assertions are evaluated separately by `npx tsc --noEmit`.
+The independent framework regression suite comprises 1,283 scenarios: ten expected-failure safeguards, 152 evidence schema regression tests, 154 expected execution inventory safeguards, 315 semantic and integration safeguards, 301 capture, adapter and cloud selection safeguards, 31 aggregation safeguards, 34 inventory association safeguards, 56 controlled ingestion safeguards, 104 dashboard projection and presentation safeguards, 51 publication admission safeguards, 31 persistent history safeguards and 44 trusted publication integration safeguards. It requires installed Node.js dependencies and Python 3 for the bounded publication ZIP extraction regressions, but does not require Toolshop, Docker, browsers, database connectivity or application credentials. See [Expected Failures and Defect Traceability](#expected-failures-and-defect-traceability) and [Execution Evidence Architecture](#execution-evidence-architecture). The nine compile-time evidence contract assertions are evaluated separately by `npx tsc --noEmit`.
 
 ### Execute API Performance Tests
 
@@ -2678,7 +2717,7 @@ The following development opportunities reflect the current direction of the fra
 
 #### Accessible Execution and Reporting
 
-- [ ] Complete the dynamic results foundation with CI collection and controlled publication (validated aggregation, inventory association, controlled ingestion, dashboard projection, CI capture, publication admission and persistent history implemented; trusted publication workflow pending)
+- [ ] Complete the dynamic results foundation with CI collection and controlled publication (validated aggregation, inventory association, controlled ingestion, dashboard projection, CI capture, publication admission, persistent history and trusted publication workflow implemented; genuine main deployment validation pending)
 - [ ] Enable authorised self-service functional test execution through a manually dispatched Playwright regression workflow with identifiable revisions
 - [ ] Validate and publish dynamic reporting across all framework capabilities while retaining traceable execution evidence (local preview integration implemented)
 - [ ] Extend execution history and browser-local freshness indicators with comparable historical trend calculations and charts

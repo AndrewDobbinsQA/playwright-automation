@@ -5,12 +5,20 @@ on:
     branches: [main]
     paths:
       - 'docs/**'
+      - 'evidence/**'
+      - 'scripts/evidence/**'
       - '.github/workflows/pages.yml'
+
+  workflow_run:
+    workflows: [Playwright Tests, BrowserStack Tests, API Performance Tests]
+    types: [completed]
+    branches: [main]
 
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+  actions: read
   pages: write
   id-token: write
 
@@ -20,24 +28,107 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main'
+    # workflow_run is privileged. Do not run from a feature branch, a fork or
+    # a pull request. API-based verification is also required for every artifact.
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.head_branch == 'main' &&
+        github.event.workflow_run.head_repository.id == github.event.repository.id &&
+        github.event.workflow_run.event != 'pull_request' &&
+        github.event.workflow_run.event != 'pull_request_target'))
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
-      - name: Checkout repository
+      - name: Checkout trusted main
         uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install publication dependencies
+        run: npm ci
+
+      - name: Checkout persistent evidence history
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          history="$RUNNER_TEMP/publication-history"
+          git init -q "$history"
+          git -C "$history" remote add origin "https://github.com/$GITHUB_REPOSITORY.git"
+          gh auth setup-git --hostname github.com
+
+          if git -C "$history" ls-remote --exit-code --heads origin refs/heads/execution-evidence > /dev/null; then
+            git -C "$history" fetch --no-tags origin refs/heads/execution-evidence
+            git -C "$history" switch -c execution-evidence FETCH_HEAD
+          else
+            status=$?
+            if [[ "$status" -ne 2 ]]; then
+              echo "::error::Unable to establish whether the history branch exists"
+              exit 1
+            fi
+            git -C "$history" switch --orphan execution-evidence
+            printf '%s\n' '# Approved execution evidence history' \
+              'Immutable validated publication records only. No application reports or diagnostics.' > "$history/README.md"
+          fi
+
+          # Empty Git directories are not tracked. Reject redirected records.
+          if [[ -L "$history/records" || ( -e "$history/records" && ! -d "$history/records" ) ]]; then
+            echo "::error::Unsafe history directory"
+            exit 1
+          fi
+          mkdir -p "$history/records"
+
+      - name: Reconcile validated main execution evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          site="$RUNNER_TEMP/publication-site"
+          mkdir "$site"
+          cp -R docs/. "$site/"
+          npx --no-install tsx scripts/evidence/publish-ci-dashboard.ts \
+            "$RUNNER_TEMP/publication-history/records" "$site"
+
+      - name: Persist admitted evidence history
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          history="$RUNNER_TEMP/publication-history"
+          git -C "$history" config user.name "github-actions[bot]"
+          git -C "$history" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$history" add -- README.md records
+          if ! git -C "$history" diff --cached --quiet; then
+            git -C "$history" commit -m "chore: retain validated execution evidence"
+          fi
+          # Never force-push. A concurrent owner publication rejects a stale
+          # update and prevents this job from deploying its older projection.
+          git -C "$history" push origin HEAD:refs/heads/execution-evidence
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload documentation
+      - name: Upload documentation and dashboard projection
         uses: actions/upload-pages-artifact@v4
         with:
-          path: docs
+          path: ${{ runner.temp }}/publication-site
 
       - name: Deploy to GitHub Pages
         id: deployment
