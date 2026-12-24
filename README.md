@@ -573,7 +573,7 @@ The [local dashboard preview generator](scripts/evidence/preview-dashboard.ts) r
 
 The projection and presentation are covered by 71 additional independent framework regression scenarios, including 19 projection tests and 52 browser-independent presentation checks using a DOM double. The browser view is a presentation of the validated projection, not an independent evidence validator. Histories preserve different repository revisions and workload observations without claiming that those observations are directly comparable. Project-level functional outcome breakdowns and comparative trend charts are not yet derived by the current aggregate. Earlier static five-second performance time-series remain historical, because the standardised summary does not include raw time-series observations.
 
-CI collection, authoritative reference supply, controlled publication and comparable historical trend calculation remain under development. CI will be authoritative for published CI evidence, and local evidence will require explicit publication. No preview command publishes data.
+Standard Playwright CI is configured to capture the full suite using the existing evidence reporter and the actual independently checked-out Toolshop revision. The nested application checkout is excluded from framework Git status, while its own revision and working tree state remain independently recorded. After the regression step, controlled ingestion revalidates the associated evidence and inventory using the persisted snapshot. Valid failing or incomplete evidence may be retained without overriding the regression's native failure status. Only the validated pair is uploaded in a separate run- and attempt-scoped GitHub Actions artifact with 30-day retention; the HTML report remains separate. Genuine CI collection validation, BrowserStack and k6 CI collection, authoritative reference supply, controlled publication and comparable historical trend calculation remain under development. CI will be authoritative for published CI evidence, and local evidence will require explicit publication. No preview command publishes data.
 
 ### Repository Structure
 
@@ -2267,8 +2267,9 @@ The complete workflow configuration is available in [playwright.yml](.github/wor
 14. Execute the independent framework regression suite using `npm run test:framework`.
 15. Verify authenticated MariaDB connectivity from the runner using `SELECT 1`.
 16. Install Playwright browsers and system dependencies.
-17. Execute the standalone UI, API, combined and database test projects.
+17. Execute the standalone UI, API, combined and database test projects with standardised full-suite evidence capture.
 18. Upload the Playwright HTML report.
+19. Revalidate the captured evidence and associated inventory, then upload the validated pair as a separate run-scoped artifact.
 
 ### CI Configuration
 

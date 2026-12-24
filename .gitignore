@@ -25,5 +25,8 @@ node_modules/
 # macOS
 .DS_Store
 
+# Independently checked-out Toolshop application (CI)
+/toolshop/
+
 # Local standardised execution evidence
 /evidence-results/
