@@ -13,6 +13,7 @@ node_modules/
 # BrowserStack
 /log/
 /local.log
+/playwright-browserstack-sdk.config.ts
 
 # Performance testing
 /performance-results/
