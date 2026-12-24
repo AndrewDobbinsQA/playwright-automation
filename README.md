@@ -110,7 +110,7 @@ Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/) in a browser from the mach
 | Database validation scenarios | 5 |
 | Configured standard regression executions | 131 |
 | Standard Playwright projects | 8 |
-| Independent framework regression scenarios | 1,205 (10 expected-failure safeguards, 152 evidence schema tests, 154 inventory safeguards, 315 semantic and integration safeguards, 298 capture and adapter safeguards, 31 aggregation safeguards, 34 inventory association safeguards, 56 controlled ingestion safeguards, 104 dashboard projection and presentation safeguards, and 51 publication admission safeguards) |
+| Independent framework regression scenarios | 1,239 (10 expected-failure safeguards, 152 evidence schema tests, 154 inventory safeguards, 315 semantic and integration safeguards, 301 capture, adapter and cloud selection safeguards, 31 aggregation safeguards, 34 inventory association safeguards, 56 controlled ingestion safeguards, 104 dashboard projection and presentation safeguards, and 51 publication admission safeguards and 31 persistent history safeguards) |
 | Expected executions across all execution sources | 142 (131 Playwright, 9 BrowserStack and 2 k6) |
 | Independent API performance scenarios | 2 |
 | Supported browser engines | 3 |
@@ -581,7 +581,15 @@ The [publication policy](evidence/publication/publication-policy.ts) separates v
 
 The [publication preparation layer](evidence/publication/prepare-publication.ts) requires reference-checked ingestion and independently supplied authority observations before producing a published-mode projection in memory. The trusted publication orchestrator must verify the repository and run identity, workflow, event, ref, commit, attempt, completed status, exact artifact identity and downloaded archive digest against independent GitHub API metadata, and independently regenerate the full reference inventory at each recorded framework revision. A local run requires explicit approval. Both origins require a known clean framework revision and a known application revision and working tree state; a known dirty application is labelled as such, rather than presented as a clean revision. This accommodates recorded Toolshop setup changes without treating the application as an exact clean checkout. Duplicate CI run attempts and batches containing any rejected selection are rejected.
 
-This foundation does not authenticate an authority object by itself, acquire authoritative metadata, persist publication history, write a public snapshot or deploy GitHub Pages. Those responsibilities remain with the subsequent trusted publication workflow. The 51 independent publication safeguards cover admission and reference-checked preparation, including rejection of otherwise valid PR evidence and preservation of the last complete execution alongside newer incomplete attempts.
+This policy does not authenticate an authority object by itself or acquire authoritative metadata. Those responsibilities remain with the trusted publication workflow. The 51 independent publication safeguards cover admission and reference-checked preparation, including rejection of otherwise valid PR evidence and preservation of the last complete execution alongside newer incomplete attempts.
+
+#### Persistent Publication History
+
+The [publication history layer](evidence/publication/publication-history.ts) prepares versioned admission records from the selected bounded evidence and inventory files. Each captured inventory must match the independently regenerated reference in full, and each execution must satisfy the publication policy. A record retains the validated standardised execution document, independently verified reference inventory, admission time and allowlisted authority observations (including the CI artifact digest where applicable). It does not retain raw workflow responses, reports, logs, screenshots, videos, credentials or downloaded ZIP contents.
+
+The dedicated history records directory is intended to be retained on a trusted, evidence-only Git branch, outside the published site. Each execution has an immutable file. Rediscovery of the same record is idempotent and retains its original admission time; conflicting execution IDs and duplicate CI run attempts are rejected. Reopening retained receipts revalidates the evidence against its recorded reference inventory and admission observations, rather than using the current inventory or requiring a still-downloadable CI artifact. Receipt authenticity relies on the trusted archive ref and its authorised writers; an arbitrary file containing a CI authority object is not independent proof. The workflow must serialize writers and avoid force-pushing history.
+
+Projection revalidates all records and retains separate histories across scopes, sources, origins and revisions. The latest attempt and last complete result remain independent. The archive supports more than the 100-record private preview limit, with explicit initial operational limits of 1,000 records and 256 MiB total, and the existing per-file size limit. When a limit is reached, publication stops without deleting history; retention policy and archive segmentation can be addressed separately if required. The public site receives only the dashboard projection, never the history records or authority receipts. Thirty-one additional safeguards cover preparation, archive integrity, replay, conflicting records, size limits, historical revisions and incomplete attempts. This implementation is a local persistence and projection foundation; the actual trusted history branch, GitHub collection/approval entry points and Pages deployment remain to be connected.
 
 ### Repository Structure
 
@@ -759,6 +767,7 @@ playwright-automation/
 │   │   └── types.ts
 │   ├── publication/
 │   │   ├── prepare-publication.ts
+│   │   ├── publication-history.ts
 │   │   └── publication-policy.ts
 │   ├── schemas/
 │   │   └── execution-evidence.v1.schema.json
@@ -860,6 +869,7 @@ playwright-automation/
 │   │   │   ├── browserstack-inventory.spec.ts
 │   │   │   ├── capability-classification.spec.ts
 │   │   │   ├── capture-artifacts.spec.ts
+│   │   │   ├── browserstack-ci-selection.spec.ts
 │   │   │   ├── dashboard.spec.ts
 │   │   │   ├── execution-context.spec.ts
 │   │   │   ├── evidence-ingestion.spec.ts
@@ -889,6 +899,7 @@ playwright-automation/
 │   │   │   ├── schema-validator.spec.ts
 │   │   │   ├── scope-selection.spec.ts
 │   │   │   ├── prepare-publication.spec.ts
+│   │   │   ├── publication-history.spec.ts
 │   │   │   ├── publication-policy.spec.ts
 │   │   │   ├── semantic-foundation.spec.ts
 │   │   │   ├── semantic-validator.spec.ts
@@ -1321,7 +1332,7 @@ This command does not execute the independent framework regression scenarios or 
 npm run test:framework
 ```
 
-The independent framework regression suite comprises 1,205 scenarios: ten expected-failure safeguards, 152 evidence schema regression tests, 154 expected execution inventory safeguards, 315 semantic and integration safeguards, 298 capture and adapter safeguards, 31 aggregation safeguards, 34 inventory association safeguards, 56 controlled ingestion safeguards, 104 dashboard projection and presentation safeguards, and 51 publication admission safeguards. It requires installed Node.js dependencies but does not require Toolshop, Docker, browsers, database connectivity or application credentials. See [Expected Failures and Defect Traceability](#expected-failures-and-defect-traceability) and [Execution Evidence Architecture](#execution-evidence-architecture). The nine compile-time evidence contract assertions are evaluated separately by `npx tsc --noEmit`.
+The independent framework regression suite comprises 1,239 scenarios: ten expected-failure safeguards, 152 evidence schema regression tests, 154 expected execution inventory safeguards, 315 semantic and integration safeguards, 301 capture, adapter and cloud selection safeguards, 31 aggregation safeguards, 34 inventory association safeguards, 56 controlled ingestion safeguards, 104 dashboard projection and presentation safeguards, and 51 publication admission safeguards and 31 persistent history safeguards. It requires installed Node.js dependencies but does not require Toolshop, Docker, browsers, database connectivity or application credentials. See [Expected Failures and Defect Traceability](#expected-failures-and-defect-traceability) and [Execution Evidence Architecture](#execution-evidence-architecture). The nine compile-time evidence contract assertions are evaluated separately by `npx tsc --noEmit`.
 
 ### Execute API Performance Tests
 
@@ -1945,6 +1956,8 @@ Configure the existing test account secrets and the two BrowserStack secrets und
 | Scenario | `homepage` (default), `customer-profile-persistence`, `customer-profile-integrity` |
 
 The workflow provisions the pinned Toolshop revision on Ubuntu, migrates and seeds the database, checks application readiness, installs dependencies, performs TypeScript validation, runs the independent framework regression suite and executes the selected remote test. It uses a shared concurrency group to prevent simultaneous execution of this workflow and a 60-minute job timeout. The BrowserStack build identifier includes the GitHub Actions run ID for cross-platform traceability.
+
+Playwright grep includes capability tags after the test title. The scenario selector permits trailing tags while retaining its title-end boundary; three independent list-only discovery regressions verify the exact selected identity for every supported scenario without consuming BrowserStack sessions.
 
 For either customer profile selection, the workflow now obtains database connection settings from the MariaDB container, masks the password and verifies authenticated runner-side connectivity using `SELECT 1`. Both additional steps are conditional; the homepage scenario skips them. Authenticated database connectivity has been verified for both profile selections in safeguard-enabled CI. The integrity selection exercises defect #24 and validates expected-failure handling through the SDK.
 
@@ -2665,7 +2678,7 @@ The following development opportunities reflect the current direction of the fra
 
 #### Accessible Execution and Reporting
 
-- [ ] Complete the dynamic results foundation with CI collection and controlled publication (validated aggregation, inventory association, controlled ingestion, dashboard projection, CI capture and publication admission implemented; trusted publication workflow pending)
+- [ ] Complete the dynamic results foundation with CI collection and controlled publication (validated aggregation, inventory association, controlled ingestion, dashboard projection, CI capture, publication admission and persistent history implemented; trusted publication workflow pending)
 - [ ] Enable authorised self-service functional test execution through a manually dispatched Playwright regression workflow with identifiable revisions
 - [ ] Validate and publish dynamic reporting across all framework capabilities while retaining traceable execution evidence (local preview integration implemented)
 - [ ] Extend execution history and browser-local freshness indicators with comparable historical trend calculations and charts

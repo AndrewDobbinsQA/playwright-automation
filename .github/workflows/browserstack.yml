@@ -255,11 +255,12 @@ jobs:
 
           export EVIDENCE_SCOPE="$(printf '{"source":"browserstack","mode":"targeted","project":"%s","scenario":"%s"}' "$PROJECT" "$SELECTED_SCENARIO")"
 
+          # Playwright includes capability tags after the test title in grep matching.
           npx --no-install browserstack-node-sdk playwright test \
             --config=playwright.browserstack-evidence.config.ts \
             --project="$PROJECT" \
             "$TEST_FILE" \
-            --grep="${TEST_TITLE}$" \
+            --grep="${TEST_TITLE}(?: @[^ ]+)*$" \
             --workers=1 \
             --retries=0
 
