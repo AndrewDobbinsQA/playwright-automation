@@ -1,10 +1,10 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { pipeline } from 'node:stream/promises';
 
 import { classifyPerformanceExecution, createK6PerformanceResult, type K6ProcessResult } from '../../evidence/adapters/k6-results';
-import { parsePerformanceScope } from '../../evidence/adapters/k6-scope';
 import { beginExecutionCapture } from '../../evidence/capture/execution-context';
 import { deriveExecutionCompleteness } from '../../evidence/capture/derive-completeness';
 import { writeExecutionEvidence } from '../../evidence/capture/write-evidence';
@@ -13,6 +13,14 @@ import { selectExpectedInventory } from '../../evidence/inventory/scope-selectio
 import type { PerformanceInventoryEntry } from '../../evidence/inventory/types';
 import type { PerformanceExecutionEvidence } from '../../evidence/types/execution-evidence';
 import type { PerformanceResult } from '../../evidence/types/performance-result';
+import {
+  buildK6Arguments,
+  hasRetainedPerformanceMetrics,
+  parsePerformanceCaptureArguments,
+  preparePerformanceDiagnostics,
+  retainPerformanceAssessment,
+  withPerformanceLog,
+} from './performance-diagnostics';
 
 const SUMMARY_LIMIT_BYTES = 16 * 1024 * 1024;
 const SCENARIO_TIMEOUT_MS = 180_000;
@@ -38,7 +46,7 @@ function k6Environment(summaryFile: string): NodeJS.ProcessEnv {
 
 async function run(): Promise<number> {
   const root = process.cwd();
-  const scope = parsePerformanceScope(process.argv.slice(2));
+  const { scope, retainDiagnostics } = parsePerformanceCaptureArguments(process.argv.slice(2));
   const inventory = generateExpectedInventory(root);
   const selected = selectExpectedInventory(inventory, scope).filter(
     (entry): entry is PerformanceInventoryEntry => entry.source === 'k6',
@@ -49,6 +57,10 @@ async function run(): Promise<number> {
     scope,
     inventory,
   });
+
+  const diagnostics = retainDiagnostics
+    ? preparePerformanceDiagnostics(root, selected.map(entry => entry.scenario))
+    : undefined;
 
   const temporary = mkdtempSync(join(tmpdir(), 'portfolio-k6-evidence-'));
   const results: PerformanceResult[] = [];
@@ -75,39 +87,47 @@ async function run(): Promise<number> {
       const entryPoint = resolve(root, 'performance/evidence', `${expected.scenario}.ts`);
       console.log(`[Execution Evidence] Running k6 scenario: ${expected.scenario}`);
 
-      const processResult = await new Promise<K6ProcessResult>(resolveResult => {
-        let started = false;
-        let timedOut = false;
-        let escalation: ReturnType<typeof setTimeout> | undefined;
-        const child = spawn('k6', ['run', '--config', config, '--no-color', entryPoint], {
-          cwd: root,
-          env: k6Environment(file),
-          stdio: ['ignore', 'inherit', 'inherit'],
-        });
-        active = child;
-        child.once('spawn', () => { started = true; });
-        child.once('error', () => {
-          // The close event is still emitted following a spawn failure.
-          console.error('[Execution Evidence] Unable to start or signal k6.');
-        });
-        const timeout = setTimeout(() => {
-          timedOut = true;
-          child.kill('SIGTERM');
-          escalation = setTimeout(() => child.kill('SIGKILL'), 5_000);
-        }, SCENARIO_TIMEOUT_MS);
-
-        child.once('close', (code, signal) => {
-          active = undefined;
-          clearTimeout(timeout);
-          if (escalation) clearTimeout(escalation);
-          resolveResult({
-            exitCode: code,
-            signal,
-            started,
-            interrupted: stopRequested || timedOut,
+      const output = diagnostics?.get(expected.scenario);
+      const processResult = await withPerformanceLog(output, consoleOutput =>
+        new Promise<K6ProcessResult>(resolveResult => {
+          let started = false;
+          let timedOut = false;
+          let escalation: ReturnType<typeof setTimeout> | undefined;
+          const child = spawn('k6', buildK6Arguments(config, entryPoint, output), {
+            cwd: root,
+            env: k6Environment(file),
+            stdio: ['ignore', consoleOutput, consoleOutput],
           });
-        });
-      });
+          active = child;
+          child.once('spawn', () => { started = true; });
+          child.once('error', () => {
+            // The close event is still emitted following a spawn failure.
+            console.error('[Execution Evidence] Unable to start or signal k6.');
+          });
+          const timeout = setTimeout(() => {
+            timedOut = true;
+            child.kill('SIGTERM');
+            escalation = setTimeout(() => child.kill('SIGKILL'), 5_000);
+          }, SCENARIO_TIMEOUT_MS);
+
+          child.once('close', (code, signal) => {
+            active = undefined;
+            clearTimeout(timeout);
+            if (escalation) clearTimeout(escalation);
+            resolveResult({
+              exitCode: code,
+              signal,
+              started,
+              interrupted: stopRequested || timedOut,
+            });
+          });
+        }));
+
+      // Replay the retained native console output once the child has closed.
+      // Local capture without diagnostics continues to stream directly.
+      if (output) {
+        await pipeline(createReadStream(output.logFile), process.stdout, { end: false });
+      }
 
       const summary = readSummary(file);
       let result: PerformanceResult;
@@ -120,6 +140,15 @@ async function run(): Promise<number> {
       }
       results.push(result);
       console.log(`[Execution Evidence] ${expected.scenario}: ${result.executionStatus} / ${result.outcome}`);
+
+      if (output) {
+        console.log(retainPerformanceAssessment(output, result).trimEnd());
+        if (result.executionStatus === 'completed' && !hasRetainedPerformanceMetrics(output)) {
+          // A diagnostics failure must fail CI but must not erase valid evidence.
+          console.error('[Execution Evidence] Expected granular performance metrics were not retained.');
+          if (!exitCode || exitCode === 99) exitCode = 1;
+        }
+      }
 
       if (processResult.exitCode !== 0 || result.outcome !== 'passed') {
         const failure = processResult.exitCode !== null && processResult.exitCode > 0 ? processResult.exitCode : 1;

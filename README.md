@@ -110,7 +110,7 @@ Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/) in a browser from the mach
 | Database validation scenarios | 5 |
 | Configured standard regression executions | 131 |
 | Standard Playwright projects | 8 |
-| Independent framework regression scenarios | 1,131 (10 expected-failure safeguards, 152 evidence schema tests, 154 inventory safeguards, 315 semantic and integration safeguards, 275 capture and adapter safeguards, 31 aggregation safeguards, 34 inventory association safeguards, 56 controlled ingestion safeguards and 104 dashboard projection and presentation safeguards) |
+| Independent framework regression scenarios | 1,154 (10 expected-failure safeguards, 152 evidence schema tests, 154 inventory safeguards, 315 semantic and integration safeguards, 298 capture and adapter safeguards, 31 aggregation safeguards, 34 inventory association safeguards, 56 controlled ingestion safeguards and 104 dashboard projection and presentation safeguards) |
 | Expected executions across all execution sources | 142 (131 Playwright, 9 BrowserStack and 2 k6) |
 | Independent API performance scenarios | 2 |
 | Supported browser engines | 3 |
@@ -518,7 +518,7 @@ Local integration validation on 22 December 2026 confirmed:
 
 These are local integration checks of the capture pipeline, not a new full functional or cloud regression baseline. The recorded local framework and application revisions identify their checkouts and working tree states, not proof that every running application component was built from those revisions.
 
-There are 275 additional independent capture and adapter regression scenarios. See [Capture Standardised Execution Evidence](#capture-standardised-execution-evidence) for the opt-in commands.
+There are 298 additional independent capture and adapter regression scenarios, including 23 performance diagnostics safeguards. See [Capture Standardised Execution Evidence](#capture-standardised-execution-evidence) for the opt-in commands.
 
 #### Persistent Execution Inventory Association
 
@@ -573,7 +573,7 @@ The [local dashboard preview generator](scripts/evidence/preview-dashboard.ts) r
 
 The projection and presentation are covered by 71 additional independent framework regression scenarios, including 19 projection tests and 52 browser-independent presentation checks using a DOM double. The browser view is a presentation of the validated projection, not an independent evidence validator. Histories preserve different repository revisions and workload observations without claiming that those observations are directly comparable. Project-level functional outcome breakdowns and comparative trend charts are not yet derived by the current aggregate. Earlier static five-second performance time-series remain historical, because the standardised summary does not include raw time-series observations.
 
-Standard Playwright CI is configured to capture the full suite using the existing evidence reporter and the actual independently checked-out Toolshop revision. The nested application checkout is excluded from framework Git status, while its own revision and working tree state remain independently recorded. After the regression step, controlled ingestion revalidates the associated evidence and inventory using the persisted snapshot. Valid failing or incomplete evidence may be retained without overriding the regression's native failure status. Only the validated pair is uploaded in a separate run- and attempt-scoped GitHub Actions artifact with 30-day retention; the HTML report remains separate. BrowserStack CI is configured to capture its explicitly selected remote project and scenario, using the same post-execution validation and run-scoped artifact retention. Genuine CI collection validation, k6 CI collection, authoritative reference supply, controlled publication and comparable historical trend calculation remain under development. CI will be authoritative for published CI evidence, and local evidence will require explicit publication. No preview command publishes data.
+Standard Playwright CI is configured to capture the full suite using the existing evidence reporter and the actual independently checked-out Toolshop revision. The nested application checkout is excluded from framework Git status, while its own revision and working tree state remain independently recorded. After the regression step, controlled ingestion revalidates the associated evidence and inventory using the persisted snapshot. Valid failing or incomplete evidence may be retained without overriding the regression's native failure status. Only the validated pair is uploaded in a separate run- and attempt-scoped GitHub Actions artifact with 30-day retention; the HTML report remains separate. BrowserStack CI is configured to capture its explicitly selected remote project and scenario, using the same post-execution validation and run-scoped artifact retention. k6 CI is configured to capture both workloads as one full-scope execution, retaining separate granular metric and console diagnostics alongside the independently validated evidence and inventory pair. Genuine CI collection validation, authoritative reference supply, controlled publication and comparable historical trend calculation remain under development. CI will be authoritative for published CI evidence, and local evidence will require explicit publication. No preview command publishes data.
 
 ### Repository Structure
 
@@ -1308,7 +1308,7 @@ This command does not execute the independent framework regression scenarios or 
 npm run test:framework
 ```
 
-The independent framework regression suite comprises 1,131 scenarios: ten expected-failure safeguards, 152 evidence schema regression tests, 154 expected execution inventory safeguards, 315 semantic and integration safeguards, 275 capture and adapter safeguards, 31 aggregation safeguards, 34 inventory association safeguards, 56 controlled ingestion safeguards and 104 dashboard projection and presentation safeguards. It requires installed Node.js dependencies but does not require Toolshop, Docker, browsers, database connectivity or application credentials. See [Expected Failures and Defect Traceability](#expected-failures-and-defect-traceability) and [Execution Evidence Architecture](#execution-evidence-architecture). The nine compile-time evidence contract assertions are evaluated separately by `npx tsc --noEmit`.
+The independent framework regression suite comprises 1,154 scenarios: ten expected-failure safeguards, 152 evidence schema regression tests, 154 expected execution inventory safeguards, 315 semantic and integration safeguards, 298 capture and adapter safeguards, 31 aggregation safeguards, 34 inventory association safeguards, 56 controlled ingestion safeguards and 104 dashboard projection and presentation safeguards. It requires installed Node.js dependencies but does not require Toolshop, Docker, browsers, database connectivity or application credentials. See [Expected Failures and Defect Traceability](#expected-failures-and-defect-traceability) and [Execution Evidence Architecture](#execution-evidence-architecture). The nine compile-time evidence contract assertions are evaluated separately by `npx tsc --noEmit`.
 
 ### Execute API Performance Tests
 
@@ -1374,9 +1374,10 @@ Capture both configured workloads, or explicitly select an individual scenario:
 npm run test:performance:evidence
 npm run test:performance:evidence -- catalogue-browsing
 npm run test:performance:evidence -- product-details
+npm run test:performance:evidence -- --retain-diagnostics
 ```
 
-The evidence command requires the standalone k6 runtime. It preserves the configured workload definitions and distinguishes performance threshold failures from interruptions or startup failures. Unlike the existing combined performance command, it continues to the next selected workload following a completed threshold-failing assessment.
+The evidence command requires the standalone k6 runtime. It preserves the configured workload definitions and distinguishes performance threshold failures from interruptions or startup failures. Unlike the existing combined performance command, it continues to the next selected workload following a completed threshold-failing assessment. The optional leading `--retain-diagnostics` flag retains the existing per-workload JSON metric series and console logs under `performance-results/`, appends the normalised assessment to each log and rejects existing output filenames rather than overwriting them. Without this flag the local evidence command is unchanged.
 
 Each successfully validated capture writes its own JSON file to `evidence-results/` and a matching inventory companion to `evidence-results/inventories/`. Both paths and the execution coverage are reported in the terminal. The separate Playwright and BrowserStack evidence configurations retain their own native HTML reports for diagnostics. No command above publishes results to GitHub Pages or changes the capability pages. Use the reported scope, outcome, completeness and provenance together when interpreting the evidence.
 
@@ -1740,9 +1741,10 @@ The workflow provisions an API-only Toolshop environment using the same pinned S
 5. Start Nginx, validate its configuration and verify REST API readiness.
 6. Set up Node.js, install npm dependencies and execute the independent performance TypeScript check.
 7. Install the pinned Grafana k6 runtime and record execution environment metadata.
-8. Execute the catalogue browsing and product details workloads sequentially.
-9. Upload the available performance evidence, including on threshold failure.
-10. Collect service diagnostics if the workflow fails and tear down the provisioned Docker environment.
+8. Execute the catalogue browsing and product details workloads sequentially as one full-suite evidence capture, retaining separate granular metrics and console logs.
+9. Upload the available raw performance diagnostics, including on threshold failure.
+10. Revalidate the standardised execution evidence and associated inventory, then upload the validated pair separately.
+11. Collect service diagnostics if the workflow fails and tear down the provisioned Docker environment.
 
 The pinned upstream Nginx configuration includes a server block referencing the unused phpMyAdmin service. The workflow verifies the expected server block structure, removes that block from the checked-out CI copy, retains the Laravel API configuration and validates the resulting configuration with `nginx -t`. This avoids an unnecessary application service dependency without modifying the upstream repository.
 
@@ -1756,7 +1758,7 @@ The pinned upstream Nginx configuration includes a server block referencing the 
 | Trigger | Manual workflow dispatch |
 | Artifact retention | 30 days |
 
-Unlike the combined local npm command, the CI workflow executes product details even when catalogue browsing fails, provided the catalogue step ran and the workflow has not been cancelled. Explicit Bash execution preserves pipeline failures when output is captured through `tee`; a failed threshold is not converted into a successful step. Available artifacts are uploaded on non-cancelled executions, failure diagnostics are collected and Docker cleanup is attempted even after unsuccessful execution.
+The CI workflow uses the evidence orchestrator to run each selected workload once. It continues after a completed threshold breach and preserves a non-zero exit code; startup failures, interruptions and invalid evidence stop further workloads rather than recording fictitious results. Native k6 console output is retained separately and replayed after each process closes. The evidence-specific machine-readable summary replaces the default native text summary; the validated workload assessment is appended to each workload log. Missing or empty granular metric output for a completed workload also fails the workflow without discarding otherwise valid evidence. Available raw diagnostic artifacts are uploaded on non-cancelled executions, failure diagnostics are collected and Docker cleanup is attempted even after unsuccessful execution.
 
 The workflow can be executed from the repository's Actions tab by selecting **API Performance Tests → Run workflow**. The temporary feature-branch push trigger used for initial validation has been removed. Manual execution from the default branch was successfully verified on 17 December 2026.
 
@@ -1797,7 +1799,7 @@ The initial successful CI run also completed 600 measured requests per scenario,
 
 #### Performance Reporting and Evidence Retention
 
-The workflow publishes the separate `performance-results` artifact with the following configured outputs:
+The workflow uploads the separate `performance-results` artifact with the following configured outputs. The standardised evidence and inventory companion are revalidated and retained separately in a run- and attempt-scoped `k6-execution-evidence-<run-id>-<run-attempt>` artifact; neither is automatically published to GitHub Pages.
 
 | File | Purpose |
 | --- | --- |
