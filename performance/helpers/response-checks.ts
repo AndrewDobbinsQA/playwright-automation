@@ -1,5 +1,6 @@
 import { check } from 'k6';
 import type { Response } from 'k6/http';
+import { PERFORMANCE_CHECK_NAMES } from '../config/scenario-definitions.ts';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' &&
@@ -42,18 +43,18 @@ export function checkCatalogueResponse(response: Response): boolean {
   return check(
     response,
     {
-      'status is 200': (res) => res.status === 200,
+      [PERFORMANCE_CHECK_NAMES.status]: (res) => res.status === 200,
 
-      'response contains valid JSON': () =>
+      [PERFORMANCE_CHECK_NAMES.validJson]: () =>
         body !== undefined,
 
-      'current page is 1': () =>
+      [PERFORMANCE_CHECK_NAMES.currentPage]: () =>
         catalogue?.current_page === 1,
 
-      'product catalogue is non-empty': () =>
+      [PERFORMANCE_CHECK_NAMES.nonEmptyCatalogue]: () =>
         Array.isArray(products) && products.length > 0,
 
-      'products contain essential attributes': () =>
+      [PERFORMANCE_CHECK_NAMES.catalogueAttributes]: () =>
         Array.isArray(products) &&
         products.length > 0 &&
         products.every(hasEssentialProductAttributes),
@@ -75,22 +76,22 @@ export function checkProductDetailsResponse(
   return check(
     response,
     {
-      'status is 200': (res) => res.status === 200,
+      [PERFORMANCE_CHECK_NAMES.status]: (res) => res.status === 200,
 
-      'response contains valid JSON': () =>
+      [PERFORMANCE_CHECK_NAMES.validJson]: () =>
         body !== undefined,
 
-      'product ID matches requested ID': () =>
+      [PERFORMANCE_CHECK_NAMES.matchingProductId]: () =>
         product?.id === productId,
 
-      'product contains essential attributes': () =>
+      [PERFORMANCE_CHECK_NAMES.productAttributes]: () =>
         hasEssentialProductAttributes(product),
 
-      'product contains category and brand': () =>
+      [PERFORMANCE_CHECK_NAMES.categoryAndBrand]: () =>
         hasValidNamedEntity(product?.category) &&
         hasValidNamedEntity(product?.brand),
 
-      'product specifications are valid': () =>
+      [PERFORMANCE_CHECK_NAMES.productSpecifications]: () =>
         Array.isArray(specs) &&
         specs.every(
           (spec: unknown) =>

@@ -10,7 +10,9 @@
     <title>Standalone database | Andrew Dobbins</title>
     <link rel="stylesheet" href="../assets/css/portfolio.css" />
     <link rel="icon" type="image/svg+xml" href="../assets/brand/favicon.svg" />
+    <link rel="stylesheet" href="../assets/css/execution-evidence.css" />
     <script src="../assets/js/portfolio.js" defer></script>
+    <script src="../assets/js/execution-evidence.js" defer></script>
   </head>
 
   <body>
@@ -72,9 +74,19 @@
         </div>
       </section>
 
+      <section class="capability-results evidence-dashboard" data-evidence-capability="standalone-database" aria-labelledby="evidence-heading">
+        <div class="container">
+          <h2 id="evidence-heading">Execution results</h2>
+          <p class="evidence-status" role="status">Standardised execution evidence is unavailable. Historical records are available below.</p>
+          <div class="evidence-content"></div>
+        </div>
+      </section>
+
+      <details class="evidence-archive" open>
+        <summary class="container">Historical recorded evidence</summary>
       <section class="capability-results">
         <div class="container">
-          <h2>Execution results</h2>
+          <h2>Recorded execution results</h2>
 
           <div class="results-grid results-grid-two">
             <article class="result-card accent-db">
@@ -154,6 +166,7 @@
           </div>
         </div>
       </section>
+      </details>
 
       <section class="capability-coverage">
         <div class="container">

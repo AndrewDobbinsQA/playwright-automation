@@ -172,8 +172,11 @@ jobs:
         run: npx playwright install --with-deps chromium firefox webkit
 
       - name: Run Playwright tests
-        run: npx playwright test
+        id: functional_regression
+        run: npx playwright test --config=playwright.evidence.config.ts
         env:
+          EVIDENCE_SCOPE: '{"source":"playwright","mode":"full"}'
+          EVIDENCE_APPLICATION_ROOT: ${{ github.workspace }}/toolshop
           TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
           TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
           TEST_ADMIN_EMAIL: ${{ secrets.TEST_ADMIN_EMAIL }}
@@ -184,5 +187,33 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: playwright-report
-          path: playwright-report/
+          path: playwright-report-evidence/
           retention-days: 30
+
+      - name: Validate captured execution evidence
+        id: verify_evidence
+        if: ${{ !cancelled() && (steps.functional_regression.outcome == 'success' || steps.functional_regression.outcome == 'failure') }}
+        shell: bash
+        run: |
+          shopt -s nullglob
+          evidence=(evidence-results/*.json)
+          inventories=(evidence-results/inventories/*.json)
+
+          if [[ ${#evidence[@]} -ne 1 || ${#inventories[@]} -ne 1 ]]; then
+            echo "::error::Expected exactly one execution evidence and inventory pair"
+            exit 1
+          fi
+
+          execution_id=$(basename "${evidence[0]}" .json)
+          npx --no-install tsx scripts/evidence/aggregate-local.ts "$execution_id"
+
+      - name: Upload validated execution evidence
+        if: ${{ !cancelled() && steps.verify_evidence.outcome == 'success' }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: playwright-execution-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            evidence-results/*.json
+            evidence-results/inventories/*.json
+          retention-days: 30
+          if-no-files-found: error

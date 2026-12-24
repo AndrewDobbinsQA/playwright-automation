@@ -4,6 +4,8 @@ node_modules/
 /test-results-*/
 /playwright-report/
 /playwright-report-browserstack/
+/playwright-report-browserstack-evidence/
+/playwright-report-evidence/
 /blob-report/
 /playwright/.cache/
 /playwright/.auth/
@@ -11,6 +13,7 @@ node_modules/
 # BrowserStack
 /log/
 /local.log
+/playwright-browserstack-sdk.config.ts
 
 # Performance testing
 /performance-results/
@@ -22,3 +25,9 @@ node_modules/
 
 # macOS
 .DS_Store
+
+# Independently checked-out Toolshop application (CI)
+/toolshop/
+
+# Local standardised execution evidence
+/evidence-results/

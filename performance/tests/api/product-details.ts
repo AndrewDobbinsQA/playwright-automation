@@ -1,9 +1,10 @@
 import { sleep } from 'k6';
 import execution from 'k6/execution';
 import type { Options } from 'k6/options';
+import { PERFORMANCE_SCENARIO_DEFINITIONS } from '../../config/scenario-definitions.ts';
+import { createScenarioOptions } from '../../config/scenario-options.ts';
 
 import {
-  THINK_TIME_SECONDS,
   sharedPerformanceOptions,
 } from '../../config/performance.config.ts';
 
@@ -18,27 +19,11 @@ interface SetupData {
   productIds: string[];
 }
 
+const definition = PERFORMANCE_SCENARIO_DEFINITIONS['product-details'];
+
 export const options: Options = {
   ...sharedPerformanceOptions,
-
-  scenarios: {
-    product_details: {
-      executor: 'constant-vus',
-      vus: 10,
-      duration: '60s',
-      gracefulStop: '5s',
-    },
-  },
-
-  thresholds: {
-    'http_req_duration{phase:workload}': [
-      'p(95)<100',
-      'p(99)<150',
-    ],
-    'http_req_failed{phase:workload}': ['rate==0'],
-    'checks{phase:workload}': ['rate==1'],
-    'http_reqs{phase:workload}': ['count>=500'],
-  },
+  ...createScenarioOptions(definition),
 };
 
 const productsClient = new ProductsClient();
@@ -82,5 +67,5 @@ export default function (data: SetupData) {
 
   checkProductDetailsResponse(response, productId);
 
-  sleep(THINK_TIME_SECONDS);
+  sleep(definition.workload.thinkTimeMs / 1_000);
 }

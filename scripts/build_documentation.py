@@ -73,7 +73,9 @@ def inline_text(inlines):
         elif kind in ("Strong", "Emph"):
             result.append(inline_text(item["c"]))
         else:
-            raise ValueError(f"Unexpected inline content in heading or metadata: {kind}")
+            raise ValueError(
+                f"Unexpected inline content in heading or metadata: {kind}"
+            )
     return "".join(result).strip()
 
 
@@ -90,7 +92,9 @@ def load_metadata(path, table_header, required_fields):
         raise ValueError(f"{path.name}: expected a level-one document title.")
     title = inline_text(blocks[0]["c"][2])
     if blocks[1]["t"] != "Table":
-        raise ValueError(f"{path.name}: expected a document information table after the title.")
+        raise ValueError(
+            f"{path.name}: expected a document information table after the title."
+        )
     table = blocks[1]["c"]
     if cell_text(table[3][1][0][1][0]) != table_header:
         raise ValueError(f"{path.name}: invalid document information table.")
@@ -99,7 +103,9 @@ def load_metadata(path, table_header, required_fields):
         for row in body[3]:
             cells = row[1]
             if len(cells) != 2:
-                raise ValueError(f"{path.name}: document information must have two columns.")
+                raise ValueError(
+                    f"{path.name}: document information must have two columns."
+                )
             key, value = map(cell_text, cells)
             if key in metadata:
                 raise ValueError(f"{path.name}: duplicate metadata field: {key}")
@@ -120,13 +126,16 @@ def load_document(path):
     if status == "draft":
         return None
     if status not in ("initial edition", "published"):
-        raise ValueError(f"{path.name}: unrecognised publication status: {metadata['Status']}")
+        raise ValueError(
+            f"{path.name}: unrecognised publication status: {metadata['Status']}"
+        )
 
     # The Markdown contents remains useful on GitHub. Validate and render its
     # links as a sidebar rather than repeating it inside the article.
     content = ast["blocks"]
     contents = [
-        i for i, block in enumerate(content)
+        i
+        for i, block in enumerate(content)
         if block["t"] == "Header"
         and block["c"][0] == 2
         and inline_text(block["c"][2]) == "Contents"
@@ -137,7 +146,7 @@ def load_document(path):
     if index + 1 >= len(content) or content[index + 1]["t"] != "BulletList":
         raise ValueError(f"{path.name}: Contents must contain a list of section links.")
     toc = content[index + 1]
-    content = content[:index] + content[index + 2:]
+    content = content[:index] + content[index + 2 :]
     sections = [
         (block["c"][1][0], inline_text(block["c"][2]))
         for block in content
@@ -153,7 +162,9 @@ def load_document(path):
         link = inlines[0]["c"]
         toc_links.append((link[2][0], inline_text(link[1])))
     if toc_links != [(f"#{anchor}", label) for anchor, label in sections]:
-        raise ValueError(f"{path.name}: Contents links do not match the section headings.")
+        raise ValueError(
+            f"{path.name}: Contents links do not match the section headings."
+        )
 
     return {
         "stem": path.stem,
@@ -175,15 +186,18 @@ def render_diagrams(ast):
     blocks = []
     count = 0
     for block in ast["blocks"]:
-        if (block["t"] != "Para" or len(block["c"]) != 1
-                or block["c"][0]["t"] != "Image"):
+        if (
+            block["t"] != "Para"
+            or len(block["c"]) != 1
+            or block["c"][0]["t"] != "Image"
+        ):
             blocks.append(block)
             continue
         _, alt_nodes, (url, _) = block["c"][0]["c"]
         if not url.startswith("../assets/diagrams/"):
             blocks.append(block)
             continue
-        filename = url[len("../assets/diagrams/"):]
+        filename = url[len("../assets/diagrams/") :]
         if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*\.svg", filename):
             raise ValueError(f"Invalid documentation diagram: {url}")
         source = DOCS / "assets" / "diagrams" / filename
@@ -201,7 +215,12 @@ def render_diagrams(ast):
         else:
             # The inline version uses the existing site font. The standalone
             # asset retains its embedded typeface for Markdown and other uses.
-            inline_svg = re.sub(r"^[ \t]*<defs><style>.*?</style></defs>[ \t]*\n", "", svg, flags=re.S | re.M)
+            inline_svg = re.sub(
+                r"^[ \t]*<defs><style>.*?</style></defs>[ \t]*\n",
+                "",
+                svg,
+                flags=re.S | re.M,
+            )
             keys = set()
             panels = []
             for layer in layers:
@@ -209,22 +228,25 @@ def render_diagrams(ast):
                 if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", key) or key in keys:
                     raise ValueError(f"Invalid or duplicate diagram layer: {key}")
                 keys.add(key)
-                fields = [layer.get(f"data-diagram-{name}", "") for name in ("title", "description", "example")]
+                fields = [
+                    layer.get(f"data-diagram-{name}", "")
+                    for name in ("title", "description", "example")
+                ]
                 if not all(fields):
                     raise ValueError(f"Missing diagram layer guidance: {key}")
                 title, description, example = fields
                 panels.append(
                     f'<div class="doc-diagram-panel" data-diagram-panel="{escape(key)}">'
-                    f'<h4>{escape(title)}</h4><p>{escape(description)}</p>'
-                    f'<p><strong>Practical example:</strong> {escape(example)}</p></div>'
+                    f"<h4>{escape(title)}</h4><p>{escape(description)}</p>"
+                    f"<p><strong>Practical example:</strong> {escape(example)}</p></div>"
                 )
             markup = (
                 f'<figure class="doc-diagram doc-interactive-diagram" data-doc-diagram>'
-                f'{inline_svg.strip()}'
+                f"{inline_svg.strip()}"
                 '<p class="doc-diagram-instruction" hidden data-diagram-instruction>'
-                'Hover, tap or use the keyboard to explore each section.</p>'
+                "Hover, tap or use the keyboard to explore each section.</p>"
                 f'<div class="doc-diagram-panels" id="diagram-panels-{count}">{"".join(panels)}</div>'
-                '</figure>'
+                "</figure>"
             )
         blocks.append({"t": "RawBlock", "c": ["html", markup]})
     return {**ast, "blocks": blocks}, count > 0
@@ -234,7 +256,8 @@ def page(title, description, prefix, body, current="page", with_diagrams=False):
     diagram_assets = (
         f'    <link rel="stylesheet" href="{prefix}assets/css/documentation-diagrams.css" />\n'
         f'    <script src="{prefix}assets/js/documentation-diagrams.js" defer></script>\n'
-        if with_diagrams else ""
+        if with_diagrams
+        else ""
     )
     return f"""<!doctype html>
 {GENERATED}
@@ -289,7 +312,8 @@ def hub(documents):
         cards = []
         for doc in entries:
             meta = doc["metadata"]
-            cards.append(f"""            <a class="doc-card" href="standards/{escape(doc['stem'])}.html">
+            cards.append(
+                f"""            <a class="doc-card" href="standards/{escape(doc['stem'])}.html">
               <span class="doc-reference">{escape(meta['Document reference'])}</span>
               <h3>{escape(doc['title'])}</h3>
               <p>{escape(meta['Summary'])}</p>
@@ -297,14 +321,18 @@ def hub(documents):
                 <span class="doc-version">Version {escape(meta['Version'])}</span>
                 <span class="capability-arrow" aria-hidden="true">→</span>
               </div>
-            </a>""")
-        groups.append(f"""        <section class="doc-category">
+            </a>"""
+            )
+        groups.append(
+            f"""        <section class="doc-category">
           <h2>{escape(category)}</h2>
           <div class="doc-card-grid">
 {chr(10).join(cards)}
           </div>
-        </section>""")
-    groups.append("""        <section class="doc-category">
+        </section>"""
+        )
+    groups.append(
+        """        <section class="doc-category">
           <h2>Architecture decision records</h2>
           <a class="doc-card doc-card-wide" href="architecture/index.html">
             <h3>Architecture decision library</h3>
@@ -314,7 +342,8 @@ def hub(documents):
               <span class="capability-arrow" aria-hidden="true">→</span>
             </div>
           </a>
-        </section>""")
+        </section>"""
+    )
     body = f"""    <main id="main-content">
       <section class="capability-hero doc-hero">
         <div class="container">
@@ -331,7 +360,12 @@ def hub(documents):
 {chr(10).join(groups)}
       </div>
     </main>"""
-    return page("Engineering documentation", "Practical engineering standards and automation guidance.", "./", body)
+    return page(
+        "Engineering documentation",
+        "Practical engineering standards and automation guidance.",
+        "./",
+        body,
+    )
 
 
 def render_body(ast):
@@ -353,7 +387,9 @@ def render_body(ast):
         rendered,
     )
     # Any explicit Markdown task lists are reference content, not form controls.
-    rendered = rendered.replace('<input type="checkbox"', '<input disabled type="checkbox"')
+    rendered = rendered.replace(
+        '<input type="checkbox"', '<input disabled type="checkbox"'
+    )
     return rendered, with_diagrams
 
 
@@ -407,10 +443,24 @@ def article(doc):
         </article>
       </div>
     </main>"""
-    return page(title, meta["Summary"], "../", body, current="location", with_diagrams=with_diagrams)
+    return page(
+        title,
+        meta["Summary"],
+        "../",
+        body,
+        current="location",
+        with_diagrams=with_diagrams,
+    )
 
 
-ADR_FIELDS = ("Decision reference", "Status", "Recorded date", "Author", "Record type", "Summary")
+ADR_FIELDS = (
+    "Decision reference",
+    "Status",
+    "Recorded date",
+    "Author",
+    "Record type",
+    "Summary",
+)
 ADR_STATUSES = ("Proposed", "Accepted", "Superseded", "Deprecated", "Rejected")
 
 
@@ -419,8 +469,12 @@ def load_decision(path):
     reference = metadata["Decision reference"]
     if not re.fullmatch(r"ADR-[0-9]{3}", reference) or reference == "ADR-000":
         raise ValueError(f"{path.name}: invalid decision reference.")
-    if not re.fullmatch(r"adr-[0-9]{3}-[a-z0-9]+(?:-[a-z0-9]+)*", path.stem) or not path.stem.startswith(reference.lower() + "-"):
-        raise ValueError(f"{path.name}: filename must start with the matching decision reference.")
+    if not re.fullmatch(
+        r"adr-[0-9]{3}-[a-z0-9]+(?:-[a-z0-9]+)*", path.stem
+    ) or not path.stem.startswith(reference.lower() + "-"):
+        raise ValueError(
+            f"{path.name}: filename must start with the matching decision reference."
+        )
     if metadata["Status"] not in ADR_STATUSES:
         raise ValueError(f"{path.name}: invalid decision status.")
     if metadata["Record type"] not in ("Retrospective", "Prospective"):
@@ -428,15 +482,26 @@ def load_decision(path):
     try:
         datetime.strptime(metadata["Recorded date"], "%d %B %Y")
     except ValueError:
-        raise ValueError(f"{path.name}: expected a recorded date in Day Month Year format.")
+        raise ValueError(
+            f"{path.name}: expected a recorded date in Day Month Year format."
+        )
     if (metadata["Status"] == "Superseded") != bool(metadata.get("Superseded by")):
-        raise ValueError(f"{path.name}: only superseded records must identify a replacement ADR.")
+        raise ValueError(
+            f"{path.name}: only superseded records must identify a replacement ADR."
+        )
     headings = [
         inline_text(block["c"][2])
         for block in ast["blocks"]
         if block["t"] == "Header" and block["c"][0] == 2
     ]
-    if headings != ["Context", "Decision", "Alternatives", "Rationale", "Consequences", "Supporting references"]:
+    if headings != [
+        "Context",
+        "Decision",
+        "Alternatives",
+        "Rationale",
+        "Consequences",
+        "Supporting references",
+    ]:
         raise ValueError(f"{path.name}: decision sections must match the ADR template.")
     return {"stem": path.stem, "title": title, "metadata": metadata, "ast": ast}
 
@@ -460,39 +525,62 @@ def load_decisions():
         successor = doc["metadata"].get("Superseded by")
         while successor:
             if successor not in decisions or successor in visited:
-                raise ValueError(f"{reference}: invalid or circular superseding decision: {successor}")
+                raise ValueError(
+                    f"{reference}: invalid or circular superseding decision: {successor}"
+                )
             visited.add(successor)
             replacement = decisions[successor]["metadata"]
             if replacement["Status"] in ("Proposed", "Rejected"):
-                raise ValueError(f"{reference}: superseding decision {successor} has not been accepted.")
+                raise ValueError(
+                    f"{reference}: superseding decision {successor} has not been accepted."
+                )
             successor = replacement.get("Superseded by")
     return dict(sorted(decisions.items()))
 
 
 def decision_index(decisions):
-    ast = json.loads(pandoc((ARCHITECTURE / "README.md").read_text(encoding="utf-8"), "gfm-raw_html", "json"))
+    ast = json.loads(
+        pandoc(
+            (ARCHITECTURE / "README.md").read_text(encoding="utf-8"),
+            "gfm-raw_html",
+            "json",
+        )
+    )
     blocks = ast["blocks"]
-    if len(blocks) < 4 or blocks[0]["t"] != "Header" or blocks[0]["c"][0] != 1 or blocks[1]["t"] != "Para":
-        raise ValueError("Architecture README must start with a title and introductory paragraph.")
+    if (
+        len(blocks) < 4
+        or blocks[0]["t"] != "Header"
+        or blocks[0]["c"][0] != 1
+        or blocks[1]["t"] != "Para"
+    ):
+        raise ValueError(
+            "Architecture README must start with a title and introductory paragraph."
+        )
     title = inline_text(blocks[0]["c"][2])
     summary = inline_text(blocks[1]["c"])
     # The introductory Markdown link directs GitHub readers to this page.
     # Start rendering at the guidance heading instead of repeating that link.
-    index = next((i for i, b in enumerate(blocks) if b["t"] == "Header" and b["c"][0] == 2), None)
+    index = next(
+        (i for i, b in enumerate(blocks) if b["t"] == "Header" and b["c"][0] == 2), None
+    )
     if index is None or blocks[index]["c"][1][0] != "recording-architecture-decisions":
-        raise ValueError("Architecture README must contain the decision guidance heading.")
+        raise ValueError(
+            "Architecture README must contain the decision guidance heading."
+        )
     rendered, with_diagrams = render_body({**ast, "blocks": blocks[index:]})
     rows = []
     for doc in decisions.values():
         meta = doc["metadata"]
-        rows.append(f"""            <li>
+        rows.append(
+            f"""            <li>
               <a class="adr-row" href="{escape(doc['stem'])}.html">
                 <span class="doc-reference">{escape(meta['Decision reference'])}</span>
                 <span class="adr-row-title">{escape(doc['title'])}</span>
                 <span class="doc-version adr-status">{escape(meta['Status'])}</span>
                 <span class="capability-arrow" aria-hidden="true">→</span>
               </a>
-            </li>""")
+            </li>"""
+        )
     body = f"""    <main id="main-content">
       <section class="capability-hero doc-hero">
         <div class="container">
@@ -519,13 +607,53 @@ def decision_index(decisions):
         </article>
       </div>
     </main>"""
-    return page(title, summary, "../", body, current="location", with_diagrams=with_diagrams)
+    return page(
+        title, summary, "../", body, current="location", with_diagrams=with_diagrams
+    )
+
+
+def resolve_decision_links(ast, decisions):
+    """Resolve relative ADR references to their published HTML pages."""
+    known_sources = {f"{decision['stem']}.md" for decision in decisions.values()}
+
+    def transform(node):
+        if isinstance(node, list):
+            return [transform(item) for item in node]
+
+        if not isinstance(node, dict):
+            return node
+
+        if node.get("t") == "Link":
+            attributes, label, target = node["c"]
+            url, title = target
+            source, separator, fragment = url.partition("#")
+
+            if re.fullmatch(
+                r"adr-[0-9]{3}-[a-z0-9]+(?:-[a-z0-9]+)*\.md",
+                source,
+            ):
+                if source not in known_sources:
+                    raise ValueError(
+                        f"Unknown architecture decision reference: {source}"
+                    )
+
+                url = f"{source[:-3]}.html{separator}{fragment}"
+
+                return {
+                    **node,
+                    "c": [attributes, transform(label), [url, title]],
+                }
+
+        return {key: transform(value) for key, value in node.items()}
+
+    return transform(ast)
 
 
 def decision_article(doc, decisions):
     meta = doc["metadata"]
     title = doc["title"]
-    rendered, with_diagrams = render_body(doc["ast"])
+    ast = resolve_decision_links(doc["ast"], decisions)
+    rendered, with_diagrams = render_body(ast)
     metadata = "\n".join(
         f"            <div><dt>{escape(label)}</dt><dd>{escape(meta[label])}</dd></div>"
         for label in ("Status", "Recorded date", "Author", "Record type")
@@ -563,12 +691,23 @@ def decision_article(doc, decisions):
         </article>
       </div>
     </main>"""
-    return page(title, meta["Summary"], "../", body, current="location", with_diagrams=with_diagrams)
+    return page(
+        title,
+        meta["Summary"],
+        "../",
+        body,
+        current="location",
+        with_diagrams=with_diagrams,
+    )
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="Fail if generated HTML is missing or out of date.")
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Fail if generated HTML is missing or out of date.",
+    )
     args = parser.parse_args()
     if not shutil.which("pandoc"):
         parser.error("Pandoc is required. Install it before generating documentation.")
@@ -597,17 +736,23 @@ def main():
     decisions = load_decisions()
     outputs[ARCHITECTURE / "index.html"] = decision_index(decisions)
     for decision in decisions.values():
-        outputs[ARCHITECTURE / f"{decision['stem']}.html"] = decision_article(decision, decisions)
+        outputs[ARCHITECTURE / f"{decision['stem']}.html"] = decision_article(
+            decision, decisions
+        )
 
     # Do not silently leave an outdated published page behind when its source
     # is removed or moved to draft status.
     obsolete = [
-        path for directory in (STANDARDS, ARCHITECTURE)
+        path
+        for directory in (STANDARDS, ARCHITECTURE)
         for path in directory.glob("*.html")
         if path not in outputs and GENERATED in path.read_text(encoding="utf-8")
     ]
     if obsolete:
-        raise ValueError("Remove obsolete generated pages explicitly: " + ", ".join(path.name for path in obsolete))
+        raise ValueError(
+            "Remove obsolete generated pages explicitly: "
+            + ", ".join(path.name for path in obsolete)
+        )
 
     stale = []
     for path, content in outputs.items():
@@ -620,7 +765,10 @@ def main():
             print(f"Generated {path.relative_to(ROOT)}")
     if args.check:
         if stale:
-            print("Out-of-date generated documentation: " + ", ".join(map(str, stale)), file=sys.stderr)
+            print(
+                "Out-of-date generated documentation: " + ", ".join(map(str, stale)),
+                file=sys.stderr,
+            )
             return 1
         print(f"Documentation is up to date ({len(outputs)} pages).")
     return 0

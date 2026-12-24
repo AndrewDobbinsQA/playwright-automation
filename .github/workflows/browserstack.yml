@@ -196,7 +196,9 @@ jobs:
           NODE
 
       - name: Run BrowserStack tests
+        id: cloud_execution
         env:
+          EVIDENCE_APPLICATION_ROOT: ${{ github.workspace }}/toolshop
           BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
           BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
           TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
@@ -251,11 +253,14 @@ jobs:
           echo "BrowserStack project: $PROJECT"
           echo "Test scenario: $SELECTED_SCENARIO"
 
+          export EVIDENCE_SCOPE="$(printf '{"source":"browserstack","mode":"targeted","project":"%s","scenario":"%s"}' "$PROJECT" "$SELECTED_SCENARIO")"
+
+          # Playwright includes capability tags after the test title in grep matching.
           npx --no-install browserstack-node-sdk playwright test \
-            --config=playwright.browserstack.config.ts \
+            --config=playwright.browserstack-evidence.config.ts \
             --project="$PROJECT" \
             "$TEST_FILE" \
-            --grep="$TEST_TITLE" \
+            --grep="${TEST_TITLE}(?: @[^ ]+)*$" \
             --workers=1 \
             --retries=0
 
@@ -286,8 +291,36 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: browserstack-report-${{ inputs.browser || 'chrome' }}-${{ inputs.scenario || 'customer-profile-persistence' }}
-          path: playwright-report-browserstack/
+          path: playwright-report-browserstack-evidence/
           retention-days: 30
+
+      - name: Validate captured execution evidence
+        id: verify_evidence
+        if: ${{ !cancelled() && (steps.cloud_execution.outcome == 'success' || steps.cloud_execution.outcome == 'failure') }}
+        shell: bash
+        run: |
+          shopt -s nullglob
+          evidence=(evidence-results/*.json)
+          inventories=(evidence-results/inventories/*.json)
+
+          if [[ ${#evidence[@]} -ne 1 || ${#inventories[@]} -ne 1 ]]; then
+            echo "::error::Expected exactly one execution evidence and inventory pair"
+            exit 1
+          fi
+
+          execution_id=$(basename "${evidence[0]}" .json)
+          npx --no-install tsx scripts/evidence/aggregate-local.ts "$execution_id"
+
+      - name: Upload validated execution evidence
+        if: ${{ !cancelled() && steps.verify_evidence.outcome == 'success' }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: browserstack-execution-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            evidence-results/*.json
+            evidence-results/inventories/*.json
+          retention-days: 30
+          if-no-files-found: error
 
       - name: Stop Toolshop environment
         if: ${{ always() }}

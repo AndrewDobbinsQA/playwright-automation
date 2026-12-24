@@ -4,7 +4,7 @@ import { AccountPage } from '../../../pages/AccountPage';
 import { ProfilePage } from '../../../pages/ProfilePage';
 
 test.describe('Combined customer account', () => {
-  test('should authenticate an API-provisioned customer through the UI and display the correct profile details', async ({
+  test('should authenticate an API-provisioned customer through the UI and display the correct profile details', { tag: '@combined-ui-api' }, async ({
     page,
     temporaryCustomer,
   }) => {

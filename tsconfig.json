@@ -3,6 +3,7 @@
     "target": "ES2022",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
+    "resolveJsonModule": true,
     "strict": true,
     "noEmit": true,
     "types": ["node"]
@@ -10,14 +11,18 @@
   "include": [
     "playwright.config.ts",
     "playwright.browserstack.config.ts",
+    "playwright.browserstack-evidence.config.ts",
+    "playwright.evidence.config.ts",
     "playwright.framework.config.ts",
     "playwright.framework-probe.config.ts",
     "api/**/*.ts",
     "database/**/*.ts",
+    "evidence/**/*.ts",
     "fixtures/**/*.ts",
     "helpers/**/*.ts",
     "pages/**/*.ts",
     "reporters/**/*.ts",
+    "scripts/evidence/**/*.ts",
     "tests/**/*.ts"
   ]
 }

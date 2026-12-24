@@ -174,23 +174,11 @@ jobs:
             docker compose ps
           } | tee performance-results/environment.txt
 
-      - name: Run catalogue browsing performance test
-        id: catalogue
-        shell: bash
-        run: |
-          npm run test:performance:catalogue -- \
-            --no-color --quiet \
-            --out json=performance-results/catalogue-browsing.json \
-            2>&1 | tee performance-results/catalogue-browsing.log
-
-      - name: Run product details performance test
-        if: ${{ !cancelled() && (steps.catalogue.outcome == 'success' || steps.catalogue.outcome == 'failure') }}
-        shell: bash
-        run: |
-          npm run test:performance:product-details -- \
-            --no-color --quiet \
-            --out json=performance-results/product-details.json \
-            2>&1 | tee performance-results/product-details.log
+      - name: Run API performance suite and capture evidence
+        id: performance_suite
+        env:
+          EVIDENCE_APPLICATION_ROOT: ${{ github.workspace }}/toolshop
+        run: npm run test:performance:evidence -- --retain-diagnostics
 
       - name: Upload performance results
         if: ${{ !cancelled() }}
@@ -200,6 +188,34 @@ jobs:
           path: performance-results/
           retention-days: 30
           if-no-files-found: warn
+
+      - name: Validate captured execution evidence
+        id: verify_evidence
+        if: ${{ !cancelled() && (steps.performance_suite.outcome == 'success' || steps.performance_suite.outcome == 'failure') }}
+        shell: bash
+        run: |
+          shopt -s nullglob
+          evidence=(evidence-results/*.json)
+          inventories=(evidence-results/inventories/*.json)
+
+          if [[ ${#evidence[@]} -ne 1 || ${#inventories[@]} -ne 1 ]]; then
+            echo "::error::Expected exactly one execution evidence and inventory pair"
+            exit 1
+          fi
+
+          execution_id=$(basename "${evidence[0]}" .json)
+          npx --no-install tsx scripts/evidence/aggregate-local.ts "$execution_id"
+
+      - name: Upload validated execution evidence
+        if: ${{ !cancelled() && steps.verify_evidence.outcome == 'success' }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: k6-execution-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            evidence-results/*.json
+            evidence-results/inventories/*.json
+          retention-days: 30
+          if-no-files-found: error
 
       - name: Collect Toolshop diagnostics
         if: ${{ failure() && hashFiles('toolshop/.env') != '' }}
