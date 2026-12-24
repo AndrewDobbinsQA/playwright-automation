@@ -110,7 +110,7 @@ Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/) in a browser from the mach
 | Database validation scenarios | 5 |
 | Configured standard regression executions | 131 |
 | Standard Playwright projects | 8 |
-| Independent framework regression scenarios | 1,154 (10 expected-failure safeguards, 152 evidence schema tests, 154 inventory safeguards, 315 semantic and integration safeguards, 298 capture and adapter safeguards, 31 aggregation safeguards, 34 inventory association safeguards, 56 controlled ingestion safeguards and 104 dashboard projection and presentation safeguards) |
+| Independent framework regression scenarios | 1,205 (10 expected-failure safeguards, 152 evidence schema tests, 154 inventory safeguards, 315 semantic and integration safeguards, 298 capture and adapter safeguards, 31 aggregation safeguards, 34 inventory association safeguards, 56 controlled ingestion safeguards, 104 dashboard projection and presentation safeguards, and 51 publication admission safeguards) |
 | Expected executions across all execution sources | 142 (131 Playwright, 9 BrowserStack and 2 k6) |
 | Independent API performance scenarios | 2 |
 | Supported browser engines | 3 |
@@ -571,9 +571,17 @@ All six capability pages consume the shared dashboard projection and retain thei
 
 The [local dashboard preview generator](scripts/evidence/preview-dashboard.ts) revalidates explicitly selected evidence/inventory pairs through controlled ingestion, writes a private copy of the documentation site under ignored `evidence-results/dashboard-previews/`, and places only the dashboard projection in that copy. The original `docs/` tree is not modified. Local-preview data is rendered only on loopback hosts. See [Preview Dynamic Capability Pages](#preview-dynamic-capability-pages).
 
-The projection and presentation are covered by 71 additional independent framework regression scenarios, including 19 projection tests and 52 browser-independent presentation checks using a DOM double. The browser view is a presentation of the validated projection, not an independent evidence validator. Histories preserve different repository revisions and workload observations without claiming that those observations are directly comparable. Project-level functional outcome breakdowns and comparative trend charts are not yet derived by the current aggregate. Earlier static five-second performance time-series remain historical, because the standardised summary does not include raw time-series observations.
+The projection and presentation are covered by 104 independent framework regression scenarios, including projection tests and browser-independent presentation checks using a DOM double. The browser view is a presentation of the validated projection, not an independent evidence validator. Histories preserve different repository revisions and workload observations without claiming that those observations are directly comparable. Project-level functional outcome breakdowns and comparative trend charts are not yet derived by the current aggregate. Earlier static five-second performance time-series remain historical, because the standardised summary does not include raw time-series observations.
 
-Standard Playwright CI is configured to capture the full suite using the existing evidence reporter and the actual independently checked-out Toolshop revision. The nested application checkout is excluded from framework Git status, while its own revision and working tree state remain independently recorded. After the regression step, controlled ingestion revalidates the associated evidence and inventory using the persisted snapshot. Valid failing or incomplete evidence may be retained without overriding the regression's native failure status. Only the validated pair is uploaded in a separate run- and attempt-scoped GitHub Actions artifact with 30-day retention; the HTML report remains separate. BrowserStack CI is configured to capture its explicitly selected remote project and scenario, using the same post-execution validation and run-scoped artifact retention. k6 CI is configured to capture both workloads as one full-scope execution, retaining separate granular metric and console diagnostics alongside the independently validated evidence and inventory pair. Genuine CI collection validation, authoritative reference supply, controlled publication and comparable historical trend calculation remain under development. CI will be authoritative for published CI evidence, and local evidence will require explicit publication. No preview command publishes data.
+Standard Playwright CI is configured to capture the full suite using the existing evidence reporter and the actual independently checked-out Toolshop revision. The nested application checkout is excluded from framework Git status, while its own revision and working tree state remain independently recorded. After the regression step, controlled ingestion revalidates the associated evidence and inventory using the persisted snapshot. Valid failing or incomplete evidence may be retained without overriding the regression's native failure status. Only the validated pair is uploaded in a separate run- and attempt-scoped GitHub Actions artifact with 30-day retention; the HTML report remains separate. BrowserStack CI is configured to capture its explicitly selected remote project and scenario, using the same post-execution validation and run-scoped artifact retention. k6 CI is configured to capture both workloads as one full-scope execution, retaining separate granular metric and console diagnostics alongside the independently validated evidence and inventory pair. Representative genuine CI collection has been verified through successful [Playwright](https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/51555317047), [BrowserStack](https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/51555466931) and [k6](https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/51555549616) feature-branch executions. These runs are suitable for private previews but not public dashboard evidence. Comparable historical trend calculation remains under development. No preview command publishes data.
+
+#### Controlled Publication Admission
+
+The [publication policy](evidence/publication/publication-policy.ts) separates valid execution evidence from evidence authorised for public presentation. Only independently verified executions from the repository's `main` branch are eligible as published CI evidence. The allowed workflow identities, event types and scopes are explicit: Playwright full-suite push runs, BrowserStack targeted manual runs and k6 full-suite manual runs. Pull request merge refs, feature branches, forks, unsupported workflows and unverified or mismatched artifacts are rejected. A failed regression with valid evidence is eligible; completeness and success are not substitutes for trust.
+
+The [publication preparation layer](evidence/publication/prepare-publication.ts) requires reference-checked ingestion and independently supplied authority observations before producing a published-mode projection in memory. The trusted publication orchestrator must verify the repository and run identity, workflow, event, ref, commit, attempt, completed status, exact artifact identity and downloaded archive digest against independent GitHub API metadata, and independently regenerate the full reference inventory at each recorded framework revision. A local run requires explicit approval. Both origins require a known clean framework revision and a known application revision and working tree state; a known dirty application is labelled as such, rather than presented as a clean revision. This accommodates recorded Toolshop setup changes without treating the application as an exact clean checkout. Duplicate CI run attempts and batches containing any rejected selection are rejected.
+
+This foundation does not authenticate an authority object by itself, acquire authoritative metadata, persist publication history, write a public snapshot or deploy GitHub Pages. Those responsibilities remain with the subsequent trusted publication workflow. The 51 independent publication safeguards cover admission and reference-checked preparation, including rejection of otherwise valid PR evidence and preservation of the last complete execution alongside newer incomplete attempts.
 
 ### Repository Structure
 
@@ -749,6 +757,9 @@ playwright-automation/
 │   │   ├── scope-selection.ts
 │   │   ├── test-identity.ts
 │   │   └── types.ts
+│   ├── publication/
+│   │   ├── prepare-publication.ts
+│   │   └── publication-policy.ts
 │   ├── schemas/
 │   │   └── execution-evidence.v1.schema.json
 │   ├── types/
@@ -877,6 +888,8 @@ playwright-automation/
 │   │   │   ├── schema-scope.spec.ts
 │   │   │   ├── schema-validator.spec.ts
 │   │   │   ├── scope-selection.spec.ts
+│   │   │   ├── prepare-publication.spec.ts
+│   │   │   ├── publication-policy.spec.ts
 │   │   │   ├── semantic-foundation.spec.ts
 │   │   │   ├── semantic-validator.spec.ts
 │   │   │   ├── test-identity.spec.ts
@@ -1308,7 +1321,7 @@ This command does not execute the independent framework regression scenarios or 
 npm run test:framework
 ```
 
-The independent framework regression suite comprises 1,154 scenarios: ten expected-failure safeguards, 152 evidence schema regression tests, 154 expected execution inventory safeguards, 315 semantic and integration safeguards, 298 capture and adapter safeguards, 31 aggregation safeguards, 34 inventory association safeguards, 56 controlled ingestion safeguards and 104 dashboard projection and presentation safeguards. It requires installed Node.js dependencies but does not require Toolshop, Docker, browsers, database connectivity or application credentials. See [Expected Failures and Defect Traceability](#expected-failures-and-defect-traceability) and [Execution Evidence Architecture](#execution-evidence-architecture). The nine compile-time evidence contract assertions are evaluated separately by `npx tsc --noEmit`.
+The independent framework regression suite comprises 1,205 scenarios: ten expected-failure safeguards, 152 evidence schema regression tests, 154 expected execution inventory safeguards, 315 semantic and integration safeguards, 298 capture and adapter safeguards, 31 aggregation safeguards, 34 inventory association safeguards, 56 controlled ingestion safeguards, 104 dashboard projection and presentation safeguards, and 51 publication admission safeguards. It requires installed Node.js dependencies but does not require Toolshop, Docker, browsers, database connectivity or application credentials. See [Expected Failures and Defect Traceability](#expected-failures-and-defect-traceability) and [Execution Evidence Architecture](#execution-evidence-architecture). The nine compile-time evidence contract assertions are evaluated separately by `npx tsc --noEmit`.
 
 ### Execute API Performance Tests
 
@@ -2652,7 +2665,7 @@ The following development opportunities reflect the current direction of the fra
 
 #### Accessible Execution and Reporting
 
-- [ ] Complete the dynamic results foundation with CI collection and controlled publication (validated aggregation, inventory association, controlled ingestion and local dashboard projection implemented)
+- [ ] Complete the dynamic results foundation with CI collection and controlled publication (validated aggregation, inventory association, controlled ingestion, dashboard projection, CI capture and publication admission implemented; trusted publication workflow pending)
 - [ ] Enable authorised self-service functional test execution through a manually dispatched Playwright regression workflow with identifiable revisions
 - [ ] Validate and publish dynamic reporting across all framework capabilities while retaining traceable execution evidence (local preview integration implemented)
 - [ ] Extend execution history and browser-local freshness indicators with comparable historical trend calculations and charts
