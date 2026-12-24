@@ -116,9 +116,10 @@ export function checkPublicationEligibility(
 ): PublicationEligibility {
   const { provenance, scope, source } = execution;
 
-  if (!sha(provenance.framework.commitSha) || provenance.framework.workingTreeState !== 'clean') {
+  if (!sha(provenance.framework.commitSha)) {
     return deny('UNVERIFIABLE_FRAMEWORK_REVISION');
   }
+  const cleanFramework = provenance.framework.workingTreeState === 'clean';
   // CI intentionally configures its Toolshop checkout. A known dirty
   // application is admissible with the recorded state intact; it is not
   // represented as an exact clean application revision.
@@ -128,6 +129,7 @@ export function checkPublicationEligibility(
   }
 
   if (provenance.origin === 'local') {
+    if (!cleanFramework) return deny('UNVERIFIABLE_FRAMEWORK_REVISION');
     return record(authority) && authority.kind === 'local' && authority.explicitlyApproved === true
       ? { eligible: true }
       : deny('LOCAL_APPROVAL_REQUIRED');
@@ -176,5 +178,7 @@ export function checkPublicationEligibility(
     return deny('CI_ARTIFACT_DIGEST_MISMATCH');
   }
 
-  return { eligible: true };
+  // Check every independent CI binding first: a dirty framework must never
+  // mask a mismatched run, workflow or artifact during exclusion classification.
+  return cleanFramework ? { eligible: true } : deny('UNVERIFIABLE_FRAMEWORK_REVISION');
 }

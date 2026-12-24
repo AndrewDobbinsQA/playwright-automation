@@ -149,7 +149,10 @@ async function run(): Promise<void> {
   // dashboard accidentally left in a checked-in docs directory.
   mkdirSync(join(site, 'execution-evidence'), { mode: 0o700 });
   writeExclusiveJson(join(site, 'execution-evidence'), 'dashboard', projection.dashboard);
-  console.log(`[Publication] Added: ${summary.added}; retained: ${summary.retained}; ignored non-eligible or pending artifacts: ${summary.ignored}.`);
+  for (const id of summary.excludedDirtyFramework) {
+    console.warn(`[Publication] Excluded artifact ${id}: dirty CI framework (not published).`);
+  }
+  console.log(`[Publication] Added: ${summary.added}; retained: ${summary.retained}; ignored non-eligible or pending artifacts: ${summary.ignored}; excluded dirty CI framework artifacts: ${summary.excludedDirtyFramework.length}.`);
 }
 
 run().catch(error => {
