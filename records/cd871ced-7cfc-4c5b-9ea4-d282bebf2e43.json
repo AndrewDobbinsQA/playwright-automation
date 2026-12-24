@@ -1,0 +1,4786 @@
+{
+  "recordVersion": 1,
+  "admittedAt": "2026-12-24T12:46:51.742Z",
+  "authority": {
+    "kind": "ci",
+    "run": {
+      "id": "51586761160",
+      "attempt": 1,
+      "repositoryId": "1466991328",
+      "headRepositoryId": "1466991328",
+      "headBranch": "main",
+      "headSha": "2ab68e2818188868346d2c6dff2609ba6f25a766",
+      "workflowName": "Playwright Tests",
+      "workflowPath": ".github/workflows/playwright.yml",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    "artifact": {
+      "id": "17769410552",
+      "name": "playwright-execution-evidence-51586761160-1",
+      "runId": "51586761160",
+      "repositoryId": "1466991328",
+      "headRepositoryId": "1466991328",
+      "headBranch": "main",
+      "headSha": "2ab68e2818188868346d2c6dff2609ba6f25a766",
+      "expired": false,
+      "digest": "sha256:f5836c212b9ababd8901cb53372ee0082afd5ffab869025fbcc73aac491c57f8",
+      "downloadedDigest": "sha256:f5836c212b9ababd8901cb53372ee0082afd5ffab869025fbcc73aac491c57f8"
+    }
+  },
+  "evidence": {
+    "schemaVersion": 1,
+    "executionId": "cd871ced-7cfc-4c5b-9ea4-d282bebf2e43",
+    "scope": {
+      "source": "playwright",
+      "mode": "full"
+    },
+    "provenance": {
+      "origin": "github-actions",
+      "framework": {
+        "commitSha": "2ab68e2818188868346d2c6dff2609ba6f25a766",
+        "workingTreeState": "clean"
+      },
+      "application": {
+        "commitSha": "ae7caecb811dd8952c09d997e69be7cb946ecd44",
+        "workingTreeState": "dirty"
+      },
+      "workflow": "Playwright Tests",
+      "runId": "51586761160",
+      "runAttempt": 1,
+      "ref": "refs/heads/main",
+      "eventName": "push"
+    },
+    "startedAt": "2026-12-24T12:44:59.947Z",
+    "finishedAt": "2026-12-24T12:46:17.519Z",
+    "executionStatus": "completed",
+    "source": "playwright",
+    "completeness": "complete",
+    "capabilities": [
+      {
+        "kind": "functional",
+        "capabilityId": "combined-ui-api",
+        "completeness": "complete",
+        "results": [
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "combined-chromium",
+            "testId": "v1:16ebc66c4b0257a7553b5136c177a06be22b7fe8b7dd88a5e2d5a6b2450a3d47",
+            "file": "tests/combined/customer/account.spec.ts",
+            "titlePath": [
+              "Combined customer account",
+              "should authenticate an API-provisioned customer through the UI and display the correct profile details"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 1229,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "combined-firefox",
+            "testId": "v1:16ebc66c4b0257a7553b5136c177a06be22b7fe8b7dd88a5e2d5a6b2450a3d47",
+            "file": "tests/combined/customer/account.spec.ts",
+            "titlePath": [
+              "Combined customer account",
+              "should authenticate an API-provisioned customer through the UI and display the correct profile details"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 2697,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "combined-webkit",
+            "testId": "v1:16ebc66c4b0257a7553b5136c177a06be22b7fe8b7dd88a5e2d5a6b2450a3d47",
+            "file": "tests/combined/customer/account.spec.ts",
+            "titlePath": [
+              "Combined customer account",
+              "should authenticate an API-provisioned customer through the UI and display the correct profile details"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 2091,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          }
+        ]
+      },
+      {
+        "kind": "functional",
+        "capabilityId": "combined-ui-api-database",
+        "completeness": "complete",
+        "results": [
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "combined-chromium",
+            "testId": "v1:0494d6587d09a61923a2d520871f439dc6065a323ddd5d4e6f214ba2c9826e92",
+            "file": "tests/combined/products/details.spec.ts",
+            "titlePath": [
+              "Combined product details",
+              "should display product details consistent with the REST API and database"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 698,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "combined-chromium",
+            "testId": "v1:2a010919f89a771deee0acb628b087d6142d8fa003104d9f0ec145330b1c498b",
+            "file": "tests/combined/customer/profile.spec.ts",
+            "titlePath": [
+              "Combined customer profile",
+              "should preserve unmodified customer attributes following a UI profile update"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "failed",
+                "durationMs": 1451,
+                "expectedStatus": "failed",
+                "expectedFailure": {
+                  "status": "verified",
+                  "issueUrl": "https://github.com/AndrewDobbinsQA/playwright-automation/issues/24"
+                }
+              }
+            ],
+            "outcome": "expected-failure"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "combined-chromium",
+            "testId": "v1:7bb2415904831200b0e0d8f499e48411fb233873a96505071a4b732bc0ebc0fb",
+            "file": "tests/combined/customer/profile.spec.ts",
+            "titlePath": [
+              "Combined customer profile",
+              "should persist customer profile changes made through the UI"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 1548,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "combined-firefox",
+            "testId": "v1:0494d6587d09a61923a2d520871f439dc6065a323ddd5d4e6f214ba2c9826e92",
+            "file": "tests/combined/products/details.spec.ts",
+            "titlePath": [
+              "Combined product details",
+              "should display product details consistent with the REST API and database"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 1249,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "combined-firefox",
+            "testId": "v1:2a010919f89a771deee0acb628b087d6142d8fa003104d9f0ec145330b1c498b",
+            "file": "tests/combined/customer/profile.spec.ts",
+            "titlePath": [
+              "Combined customer profile",
+              "should preserve unmodified customer attributes following a UI profile update"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "failed",
+                "durationMs": 2126,
+                "expectedStatus": "failed",
+                "expectedFailure": {
+                  "status": "verified",
+                  "issueUrl": "https://github.com/AndrewDobbinsQA/playwright-automation/issues/24"
+                }
+              }
+            ],
+            "outcome": "expected-failure"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "combined-firefox",
+            "testId": "v1:7bb2415904831200b0e0d8f499e48411fb233873a96505071a4b732bc0ebc0fb",
+            "file": "tests/combined/customer/profile.spec.ts",
+            "titlePath": [
+              "Combined customer profile",
+              "should persist customer profile changes made through the UI"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 3011,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "combined-webkit",
+            "testId": "v1:0494d6587d09a61923a2d520871f439dc6065a323ddd5d4e6f214ba2c9826e92",
+            "file": "tests/combined/products/details.spec.ts",
+            "titlePath": [
+              "Combined product details",
+              "should display product details consistent with the REST API and database"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 1324,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "combined-webkit",
+            "testId": "v1:2a010919f89a771deee0acb628b087d6142d8fa003104d9f0ec145330b1c498b",
+            "file": "tests/combined/customer/profile.spec.ts",
+            "titlePath": [
+              "Combined customer profile",
+              "should preserve unmodified customer attributes following a UI profile update"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "failed",
+                "durationMs": 2182,
+                "expectedStatus": "failed",
+                "expectedFailure": {
+                  "status": "verified",
+                  "issueUrl": "https://github.com/AndrewDobbinsQA/playwright-automation/issues/24"
+                }
+              }
+            ],
+            "outcome": "expected-failure"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "combined-webkit",
+            "testId": "v1:7bb2415904831200b0e0d8f499e48411fb233873a96505071a4b732bc0ebc0fb",
+            "file": "tests/combined/customer/profile.spec.ts",
+            "titlePath": [
+              "Combined customer profile",
+              "should persist customer profile changes made through the UI"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 2261,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          }
+        ]
+      },
+      {
+        "kind": "functional",
+        "capabilityId": "standalone-api",
+        "completeness": "complete",
+        "results": [
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:035d39ec93b9b4e483aec946bfa0132eb1ef1fdf21f7ce6cb5091f49094bfc58",
+            "file": "tests/api/products/price-filtering.spec.ts",
+            "titlePath": [
+              "Product price filtering API",
+              "Price boundary validation",
+              "should handle exclusion of products below the minimum price"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 19,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:093682e79b77d40626f96583f9507ac17032adc6e1a627b0b148a88cce62f97b",
+            "file": "tests/api/auth/refresh.spec.ts",
+            "titlePath": [
+              "Authentication API - Token Refresh",
+              "should reject refresh requests with a tampered authentication token"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "failed",
+                "durationMs": 422,
+                "expectedStatus": "failed",
+                "expectedFailure": {
+                  "status": "verified",
+                  "issueUrl": "https://github.com/AndrewDobbinsQA/playwright-automation/issues/19"
+                }
+              }
+            ],
+            "outcome": "expected-failure"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:0c5763b8eac60e0e55f16694709f3fc2c4a9fd63d31514522a59bc1a16bdaeff",
+            "file": "tests/api/auth/login.spec.ts",
+            "titlePath": [
+              "Authentication API - Login",
+              "should authenticate an administrator with valid credentials"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 100,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:0dc22885d19eab2e74e7c4f30022f6e7099442c2c36d3c7d0103c8d69b53453c",
+            "file": "tests/api/auth/profile.spec.ts",
+            "titlePath": [
+              "Authentication API - User Profile",
+              "should reject profile requests with a tampered authentication token"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 405,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:112b3a275d3a68722667b2a898ed225f420508e8e618f447fd323e863554c425",
+            "file": "tests/api/products/filtering.spec.ts",
+            "titlePath": [
+              "Product filtering API",
+              "Brand filtering",
+              "should filter products by 'MightyCraft Hardware' brand"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 118,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:1680cacd708ba95fa8f11b1538c68cce1ed23fbeb868d06fae307f96815e34d4",
+            "file": "tests/api/auth/login.spec.ts",
+            "titlePath": [
+              "Authentication API - Login",
+              "should reject login with missing email"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 13,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:16bcb87298c2b3d425066d50b3e98b54b1e25efd40d340540d41e22fd151822a",
+            "file": "tests/api/products/related.spec.ts",
+            "titlePath": [
+              "Related products API",
+              "Valid product identifiers",
+              "should retrieve related products for Combination Pliers"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 93,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:1ea734aad881d7d0d0a09c9e34fba71acbf276c0afe7ed8bf3e08a2e0de6af66",
+            "file": "tests/api/products/catalogue.spec.ts",
+            "titlePath": [
+              "Product catalogue API",
+              "should handle pagination for page beyond the final page"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 15,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:21aaa18ab5c694a8dfa767394b74fe54d8ab7f619a0e62e937802f0f01d22ec4",
+            "file": "tests/api/products/rental-filtering.spec.ts",
+            "titlePath": [
+              "Product rental filtering API",
+              "Rental and category interactions",
+              "should return no rental products within the Pliers category"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 83,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:23a141726817c9ea3c1558fe0735bb4f4c5847f69966aeef44b03e059649d696",
+            "file": "tests/api/auth/login.spec.ts",
+            "titlePath": [
+              "Authentication API - Login",
+              "should reject an unknown email with an incorrect password"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 15,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:242f8eef0a7c0cf794cab04e73c0835d6ca7af043a55f2134a7bfc0e8cd3299d",
+            "file": "tests/api/products/rental-filtering.spec.ts",
+            "titlePath": [
+              "Product rental filtering API",
+              "Rental parameter filtering",
+              "should retrieve rental products using a boolean string"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 23,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:2a843d97451441a044633fc11b729106dc315a0db4cce2791cc1d9e9c946d019",
+            "file": "tests/api/products/combined-filtering.spec.ts",
+            "titlePath": [
+              "Product combined filtering API",
+              "should apply category, brand and matching price filters"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 93,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:2aa79416eb0673edbf472e6f621a16c99403dec2da5ffa1ec69ffc6458dab846",
+            "file": "tests/api/products/rental-filtering.spec.ts",
+            "titlePath": [
+              "Product rental filtering API",
+              "Rental and category interactions",
+              "should return non-rental Drill products by default"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 94,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:2fc2627799fe3d01743b1ebcfe2311db41c6a2b775763ba11e357e3436a185f8",
+            "file": "tests/api/products/price-filtering.spec.ts",
+            "titlePath": [
+              "Product price filtering API",
+              "Invalid price ranges",
+              "should return no products for a reversed price range"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 15,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:313ac2fd4ea247aa2ed860a834ed24cccf325e44ef2dd9f791c336456c14af01",
+            "file": "tests/api/auth/account-lockout.spec.ts",
+            "titlePath": [
+              "Authentication API - Account Lockout",
+              "should reject valid credentials once the account is locked"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 1082,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:3a7a74d463954f1e77ee2140d23c771e22a5407a12483bee1b8ba85776b21085",
+            "file": "tests/api/auth/logout.spec.ts",
+            "titlePath": [
+              "Authentication API - Logout",
+              "should successfully log out and invalidate the authentication token"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 400,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:3c60824f402d4aa0955ef4689bf2af13d70084d2986799cb5d192c0d01ae35f7",
+            "file": "tests/api/products/combined-filtering.spec.ts",
+            "titlePath": [
+              "Product combined filtering API",
+              "should apply category and brand filters"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 93,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:3d23438e6e1d5b642d6657b934998a4d45f0f4d3ed5e85ac3b4d7dcdb4798eff",
+            "file": "tests/api/products/search.spec.ts",
+            "titlePath": [
+              "Product search API",
+              "Successful product searches",
+              "should return matching products for a partial product name"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 18,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:40a848e7c046ac9c4b7ef151aad0208cebc879fcc4678a2b5c1dd100ee2ee917",
+            "file": "tests/api/products/search.spec.ts",
+            "titlePath": [
+              "Product search API",
+              "Successful product searches",
+              "should return matching products for leading whitespace"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 20,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:44e005a7170ba35c67e96de289ea0b50099d35bb19d029a9487769865cfd19e5",
+            "file": "tests/api/products/catalogue.spec.ts",
+            "titlePath": [
+              "Product catalogue API",
+              "should handle pagination for page zero"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 19,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:45f046552e1e7ef8bf670f5c5f7e0606a33ccc22d8dc076bc116241a5f7cf9b4",
+            "file": "tests/api/products/search.spec.ts",
+            "titlePath": [
+              "Product search API",
+              "Unsuccessful and empty searches",
+              "should return no products for an empty search term"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 14,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:47aa06662cef2b6697d830babb3a92354805a7c23252a4783259e6a2882e5860",
+            "file": "tests/api/auth/profile.spec.ts",
+            "titlePath": [
+              "Authentication API - User Profile",
+              "should retrieve the authenticated administrator profile"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 93,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:4e71c050ec978a4287a8a61bfc730d1a8486d315f104fc8e94db814da7a0c1e0",
+            "file": "tests/api/products/filtering.spec.ts",
+            "titlePath": [
+              "Product filtering API",
+              "Category filtering",
+              "should filter products by 'Hammer' category"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 97,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:5024fd4d4004ca099bd5a97f1d052b90f5a3bcbfe21b1bb40ba09932498e85ff",
+            "file": "tests/api/products/search.spec.ts",
+            "titlePath": [
+              "Product search API",
+              "Successful product searches",
+              "should return matching products for an exact product name"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 15,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:527b42834f5459c376f1c07c952c50969358ae32493d820dc23065b96f2f724d",
+            "file": "tests/api/auth/login.spec.ts",
+            "titlePath": [
+              "Authentication API - Login",
+              "should reject login with missing both credentials"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 12,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:53cb382a920408038e8a721235cac8828666dea0b01da7aaabc1ac33248002f5",
+            "file": "tests/api/products/related.spec.ts",
+            "titlePath": [
+              "Related products API",
+              "Invalid product identifiers",
+              "should return HTTP 404 for a nonexistent product ID"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "failed",
+                "durationMs": 14,
+                "expectedStatus": "failed",
+                "expectedFailure": {
+                  "status": "verified",
+                  "issueUrl": "https://github.com/AndrewDobbinsQA/playwright-automation/issues/12"
+                }
+              }
+            ],
+            "outcome": "expected-failure"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:544797c1b824162fc40e9cc4350095ac3e8f787a5a9d2276da89de6f75286a2c",
+            "file": "tests/api/auth/logout.spec.ts",
+            "titlePath": [
+              "Authentication API - Logout",
+              "should reject repeated logout requests using the same authentication token"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 452,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:562bae842cc5a718ac37ea318971f7f36e32531f73d830dfd9b1824cf5ff110b",
+            "file": "tests/api/products/sorting.spec.ts",
+            "titlePath": [
+              "Product sorting API",
+              "should sort products by name in descending order"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 247,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:5796fbafbcb74dc3fdd8f6a80dedc1e9f27e07b246d5c1d9ac401a5439de0ca2",
+            "file": "tests/api/products/filtering.spec.ts",
+            "titlePath": [
+              "Product filtering API",
+              "Brand filtering",
+              "should filter products by 'ForgeFlex Tools' brand"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 230,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:584b0d0e10b64cf0bcfdf5fcc2e405192efbc0e47013fbbdc6f4d987eda17c2f",
+            "file": "tests/api/products/search.spec.ts",
+            "titlePath": [
+              "Product search API",
+              "Unsuccessful and empty searches",
+              "should return no products for a nonexistent product name"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 12,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:58979764237f5b94218dc105b5d0d6c00c067e5833152d82c10b609b0d4ad846",
+            "file": "tests/api/products/search.spec.ts",
+            "titlePath": [
+              "Product search API",
+              "Search result pagination",
+              "should return matching search results across multiple pages"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 203,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:60acc66139d2525f9db8d1d640118ea2dd5c5710697c7ee6e9808cd85df68676",
+            "file": "tests/api/auth/refresh.spec.ts",
+            "titlePath": [
+              "Authentication API - Token Refresh",
+              "should refresh a valid authentication token and invalidate the original token"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 463,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:6edf877232be910d10ee67cf42aa1ad0a8e14845bf04803a5a30376715e5f0f8",
+            "file": "tests/api/products/search.spec.ts",
+            "titlePath": [
+              "Product search API",
+              "Successful product searches",
+              "should return matching products for a partial hammer search term"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 24,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:6f3721a746cf60772fa824274779370ecbe3c1580b8c3fcafbd11fb5051291c7",
+            "file": "tests/api/products/search.spec.ts",
+            "titlePath": [
+              "Product search API",
+              "Successful product searches",
+              "should return matching products for trailing whitespace"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 19,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:70985f2e65916f95aeedf508cba50326bed058f26b6423fa25732279e5d0290d",
+            "file": "tests/api/products/filtering.spec.ts",
+            "titlePath": [
+              "Product filtering API",
+              "Category filtering",
+              "should return no products for a nonexistent category"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 15,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:7099e75340800e0cd7e1977c717245fabf3208020bf8da896166cd897744fe3e",
+            "file": "tests/api/auth/profile.spec.ts",
+            "titlePath": [
+              "Authentication API - User Profile",
+              "should retrieve the authenticated customer profile"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 381,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:70f5159e9e634852fdf6c941b23283e95997766feb1d92b1d279532b68fd78fa",
+            "file": "tests/api/products/price-filtering.spec.ts",
+            "titlePath": [
+              "Product price filtering API",
+              "Invalid price ranges",
+              "should return no products for nonnumeric price boundaries"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 15,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:7232d22711263b893f683f9fede20761caec27dec4469db9c5dbfe897d85f784",
+            "file": "tests/api/auth/login.spec.ts",
+            "titlePath": [
+              "Authentication API - Login",
+              "should reject login with empty email"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 12,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:75775ec3b188e6da6c9c2cfa66735840a25337302fe6d88809fcd22f476073f9",
+            "file": "tests/api/products/sorting.spec.ts",
+            "titlePath": [
+              "Product sorting API",
+              "should sort products by price in ascending order"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 253,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:7939da20ca53507695cccc591e08375e1c4ac8a20d8913aac5534c9a0879591a",
+            "file": "tests/api/auth/refresh.spec.ts",
+            "titlePath": [
+              "Authentication API - Token Refresh",
+              "should reject refresh requests using a previously invalidated token"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 458,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:7ada6d65b917cd40fb4cbca54f8f00d34f80fbb2c2dbec863065f45c81bb7c07",
+            "file": "tests/api/products/details.spec.ts",
+            "titlePath": [
+              "Product details API",
+              "Invalid product identifiers",
+              "should return HTTP 404 for a malformed product ID"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 12,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:7e6da23849e3e4e20df797a628609e6e788016837ff212516f29fd5982500766",
+            "file": "tests/api/auth/account-lockout.spec.ts",
+            "titlePath": [
+              "Authentication API - Account Lockout",
+              "should increment the failed login attempt counter up to the lockout threshold"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 1254,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:7f7b59078597158fef2cbd6ba1377b32b35a74c85a5c0623cad9a3c14bed23dd",
+            "file": "tests/api/auth/logout.spec.ts",
+            "titlePath": [
+              "Authentication API - Logout",
+              "should reject logout requests without an authentication token"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 12,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:7fc227960146c629d82e6c58be30ebbd79619aef285b886b9ea1d4e353b04b63",
+            "file": "tests/api/products/related.spec.ts",
+            "titlePath": [
+              "Related products API",
+              "Valid product identifiers",
+              "should retrieve related products for Hammer"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 94,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:80901e4f2f55f77a266d5fb54deeef1887dcacc7a067bc825d4f59085ea2dc04",
+            "file": "tests/api/auth/login.spec.ts",
+            "titlePath": [
+              "Authentication API - Login",
+              "should reject login with empty password"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 12,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:81b43d8ba69013ecc5c319c3dd1acff9a6de8dd8e1ae1deafcc8c84f6b0bb9f6",
+            "file": "tests/api/products/price-filtering.spec.ts",
+            "titlePath": [
+              "Product price filtering API",
+              "Price boundary validation",
+              "should handle identical minimum and maximum prices"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 21,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:83d74ea22b33f75b97fcad10f60eb48cdaf041bcab49485f5f15205bdafb1f0c",
+            "file": "tests/api/auth/refresh.spec.ts",
+            "titlePath": [
+              "Authentication API - Token Refresh",
+              "should reject refresh requests without an authentication token"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "failed",
+                "durationMs": 16,
+                "expectedStatus": "failed",
+                "expectedFailure": {
+                  "status": "verified",
+                  "issueUrl": "https://github.com/AndrewDobbinsQA/playwright-automation/issues/19"
+                }
+              }
+            ],
+            "outcome": "expected-failure"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:84eb23e6e0f45d95330406ec64c8c85ef6fcd86fe5b18c077490def75e08d7a2",
+            "file": "tests/api/products/search.spec.ts",
+            "titlePath": [
+              "Product search API",
+              "Successful product searches",
+              "should return matching products for a partial Sledgehammer search term"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 20,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:865ecde502f7bc9d364f55abb12abeea779f9519d9442e5847e298446b7ca996",
+            "file": "tests/api/products/combined-filtering.spec.ts",
+            "titlePath": [
+              "Product combined filtering API",
+              "should apply category, brand and non-matching price filters"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 82,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:8d8e30b876f7f426655fef7bb8120cae6bcf02180d4dd85a90120a8da712e9b1",
+            "file": "tests/api/products/search.spec.ts",
+            "titlePath": [
+              "Product search API",
+              "Successful product searches",
+              "should return matching products for surrounding whitespace"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 19,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:901d13f043e19cfb5b93c9b27355b91531fc0c3c5e99570a69c8efa8931b8c29",
+            "file": "tests/api/auth/login.spec.ts",
+            "titlePath": [
+              "Authentication API - Login",
+              "should reject an unknown email with a valid password"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 15,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:98f03d468fbb6b334805c772d383aaf7ababca6d4058b68ca41b23b9d3be0f7c",
+            "file": "tests/api/products/catalogue.spec.ts",
+            "titlePath": [
+              "Product catalogue API",
+              "should handle pagination for negative page"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 21,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:9906993f88ff3b8db32c3a9417a77f9c5f9c3991b10a6c99548d8eb3f6d43833",
+            "file": "tests/api/auth/logout.spec.ts",
+            "titlePath": [
+              "Authentication API - Logout",
+              "should reject refresh requests using a token invalidated by logout"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 418,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:99c8e3471393f8e3bbd83276d7ad9da5b45afc6cdd8228c8fbe56d9a4b992e47",
+            "file": "tests/api/auth/login.spec.ts",
+            "titlePath": [
+              "Authentication API - Login",
+              "should authenticate a customer with valid credentials"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 405,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:9bb261c2c9cea5155a25695fb14d488f4100b5ce32c6ed15de523d3e06ae71e0",
+            "file": "tests/api/products/catalogue.spec.ts",
+            "titlePath": [
+              "Product catalogue API",
+              "should retrieve the product catalogue"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 36,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:9c5dac83695e98e00b68106d8457823075d78e07b797dffc6bf2ca4bc6e49f29",
+            "file": "tests/api/products/search.spec.ts",
+            "titlePath": [
+              "Product search API",
+              "Search result pagination",
+              "should handle search pagination boundaries"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 41,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:9da2891124927ab31399f73b1c932488019d649bafde57ddeeb9f5014be9d20e",
+            "file": "tests/api/products/sorting.spec.ts",
+            "titlePath": [
+              "Product sorting API",
+              "should sort products by price in descending order"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 243,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:a76dfd76817ba44f12e7a88e05b64d9564d64fe021462aece1b9c7fff5563518",
+            "file": "tests/api/products/catalogue.spec.ts",
+            "titlePath": [
+              "Product catalogue API",
+              "should handle pagination for second page"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 20,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:a9d05f6161f81f2318c96c2a3c4aff1e7552c85129eb70f7634f5c88d75f8934",
+            "file": "tests/api/auth/login.spec.ts",
+            "titlePath": [
+              "Authentication API - Login",
+              "should reject a malformed email address"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 13,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:b3e7dc391afca3ae74512f05805f0afa1639e3b46936f2cd4ca5dbbc7e359e59",
+            "file": "tests/api/products/search.spec.ts",
+            "titlePath": [
+              "Product search API",
+              "Unsuccessful and empty searches",
+              "should return no products for a whitespace-only search term"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 12,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:b5035a7123f037fbefe667d1a15d32b214943af882a37920e338c359b8c3d1fb",
+            "file": "tests/api/products/price-filtering.spec.ts",
+            "titlePath": [
+              "Product price filtering API",
+              "Price boundary validation",
+              "should handle inclusive lower and upper price boundaries"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 21,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:b942efd37625d07434deab98bd5a04fc5fd14e706dfed290e7e2a392f7125095",
+            "file": "tests/api/products/related.spec.ts",
+            "titlePath": [
+              "Related products API",
+              "Invalid product identifiers",
+              "should return HTTP 404 for a malformed product ID"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "failed",
+                "durationMs": 13,
+                "expectedStatus": "failed",
+                "expectedFailure": {
+                  "status": "verified",
+                  "issueUrl": "https://github.com/AndrewDobbinsQA/playwright-automation/issues/12"
+                }
+              }
+            ],
+            "outcome": "expected-failure"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:b99c040bc42bb552a4485c4281dd2d0a262c3f6ea0e0eaf764d51edc5956aee0",
+            "file": "tests/api/auth/login.spec.ts",
+            "titlePath": [
+              "Authentication API - Login",
+              "should reject a valid email with an incorrect password"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 401,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:c26881c04da7d7be6964f254fabd0cc6ccfa4aba9ad65e4846e8d7bf057525bc",
+            "file": "tests/api/products/rental-filtering.spec.ts",
+            "titlePath": [
+              "Product rental filtering API",
+              "Rental parameter filtering",
+              "should retrieve rental products using a numeric string"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 20,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:c3088c8d68478d6b519a0c6881ca59069aa0bfde7ca89af449043c315a58df26",
+            "file": "tests/api/auth/login.spec.ts",
+            "titlePath": [
+              "Authentication API - Login",
+              "should reject login with empty both credentials"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 13,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:c5aaae3d1b18d0861f76a64f6795090e5938a0fa4978f5c20b1eb2ff5e60465d",
+            "file": "tests/api/auth/logout.spec.ts",
+            "titlePath": [
+              "Authentication API - Logout",
+              "should reject logout requests with a tampered authentication token"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 438,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:c6286338e98456ecd7317964131e4cc9ec5c8155f7309161e8631860e1423082",
+            "file": "tests/api/auth/account-lockout.spec.ts",
+            "titlePath": [
+              "Authentication API - Account Lockout",
+              "should reset the failed login attempt counter after successful authentication"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 796,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:c67419189cd14fce5cebee9b49cee17cb5d375796734386108fec0da6d387f18",
+            "file": "tests/api/products/price-filtering.spec.ts",
+            "titlePath": [
+              "Product price filtering API",
+              "should filter products within a price range across multiple pages"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 126,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:cd8271a8047747330b7744b2f9f626759b9cb377ee02e272cc84928308c951ee",
+            "file": "tests/api/products/filtering.spec.ts",
+            "titlePath": [
+              "Product filtering API",
+              "Category filtering",
+              "should filter products by 'Pliers' category"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 96,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:cee6371bbfa9ae65f1104946a1b18874fb9b29c2bac5f5f56ebbd0d5d47339c0",
+            "file": "tests/api/products/sorting.spec.ts",
+            "titlePath": [
+              "Product sorting API",
+              "should sort products by name in ascending order"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 292,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:d671f32ec3a85a237207e4f0901c64c047714bb9f80510e5e868c12fb7c04fbd",
+            "file": "tests/api/products/details.spec.ts",
+            "titlePath": [
+              "Product details API",
+              "should retrieve individual product details and specifications"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 89,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:e1806790c54a6a29af24cf1ce62bfbcfbb95d7c569b0a1c0383ac68140982336",
+            "file": "tests/api/products/catalogue.spec.ts",
+            "titlePath": [
+              "Product catalogue API",
+              "should handle pagination for final page"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 19,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:e18faaa3c10ee9b86720105223d6693d7eb52129d31ab3f1df8bd58898a774c7",
+            "file": "tests/api/auth/profile.spec.ts",
+            "titlePath": [
+              "Authentication API - User Profile",
+              "should reject profile requests without an authentication token"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 11,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:e221ee2cc34741b6f78d18f720794a8fa8caaaf19b07e2b01027770f1ac3fdf2",
+            "file": "tests/api/products/search.spec.ts",
+            "titlePath": [
+              "Product search API",
+              "Successful product searches",
+              "should return matching products for a mixed-case search term"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 23,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:e4f81c0c6198dcd294ec4d2513478c97f78dcee82102ac78697c446e195adfe9",
+            "file": "tests/api/products/catalogue.spec.ts",
+            "titlePath": [
+              "Product catalogue API",
+              "should return unique products across catalogue pages"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 160,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:e64b2f3388740730882fdf2a4464e3253586f04284eef05a0a60c2dee7ffee93",
+            "file": "tests/api/products/rental-filtering.spec.ts",
+            "titlePath": [
+              "Product rental filtering API",
+              "Rental and category interactions",
+              "should return rental products within the Drill category"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 95,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:e870ca2161a438e51caa4865008f850c57345a935ba20f4297dc8006f0fd3abd",
+            "file": "tests/api/products/search.spec.ts",
+            "titlePath": [
+              "Product search API",
+              "Successful product searches",
+              "should return matching products for an uppercase search term"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 27,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:ec2c854e2f23b6e2f3678c92b5a26791556f3859f03ee1525a3014f3007ecce4",
+            "file": "tests/api/products/filtering.spec.ts",
+            "titlePath": [
+              "Product filtering API",
+              "Brand filtering",
+              "should return no products for a nonexistent brand"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 15,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:f2bfcfa6e2536058843732d6c20f8fde66a5e8f96fabc77b18f4726a5a198ea7",
+            "file": "tests/api/auth/refresh.spec.ts",
+            "titlePath": [
+              "Authentication API - Token Refresh",
+              "should reject refresh requests with a malformed authentication token"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "failed",
+                "durationMs": 13,
+                "expectedStatus": "failed",
+                "expectedFailure": {
+                  "status": "verified",
+                  "issueUrl": "https://github.com/AndrewDobbinsQA/playwright-automation/issues/19"
+                }
+              }
+            ],
+            "outcome": "expected-failure"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:f896595aea5284e865b18d5adb36dd0a862b1e46cd53af6188d831a5e556a460",
+            "file": "tests/api/products/details.spec.ts",
+            "titlePath": [
+              "Product details API",
+              "Invalid product identifiers",
+              "should return HTTP 404 for a nonexistent product ID"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 13,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:faeca76759c788056b2079db4cc38d6b3218158a28eae8ae26ab8b42db29053e",
+            "file": "tests/api/products/rental-filtering.spec.ts",
+            "titlePath": [
+              "Product rental filtering API",
+              "Rental and category interactions",
+              "should return non-rental Drill products explicitly"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 89,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:fc6fc327aa2ab845544971af999b717d186418b0ad8c5401266f42e5bfbc2faf",
+            "file": "tests/api/auth/profile.spec.ts",
+            "titlePath": [
+              "Authentication API - User Profile",
+              "should reject profile requests with a malformed authentication token"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 11,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:fe3cf966fcbb79be7db0db26ffdcf932c93d4bf8c3673f93a3118d13f99d1661",
+            "file": "tests/api/auth/login.spec.ts",
+            "titlePath": [
+              "Authentication API - Login",
+              "should reject login with missing password"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 19,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "api",
+            "testId": "v1:ff144a5d7414ee051d6a2d5821f2895debf4ca84c6bc109e074bee78a0969244",
+            "file": "tests/api/auth/logout.spec.ts",
+            "titlePath": [
+              "Authentication API - Logout",
+              "should reject logout requests with a malformed authentication token"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 12,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          }
+        ]
+      },
+      {
+        "kind": "functional",
+        "capabilityId": "standalone-database",
+        "completeness": "complete",
+        "results": [
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "database",
+            "testId": "v1:002f8da59903172924fac7f9c92f291e31a6b90a6e2ea1cbe2aa5f507c9292f9",
+            "file": "tests/database/products/catalogue-integrity.spec.ts",
+            "titlePath": [
+              "Product catalogue integrity",
+              "Product catalogue contains products"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 22,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "database",
+            "testId": "v1:32ad5ada66563a0cb975a401c329d53c3092d5370c689e425e4b639a7791fbef",
+            "file": "tests/database/products/catalogue-integrity.spec.ts",
+            "titlePath": [
+              "Product catalogue integrity",
+              "Product boolean flags contain valid values"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 2,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "database",
+            "testId": "v1:64e8c7429de7311694fb441b1cdd268069ef4ace6492492303fb3d7b700c1dc0",
+            "file": "tests/database/products/catalogue-integrity.spec.ts",
+            "titlePath": [
+              "Product catalogue integrity",
+              "Product descriptions respect maximum length"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 2,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "database",
+            "testId": "v1:864e786b27032d83dd3824325034f08388c3d297dceaecbf7e79a6149b9a02f8",
+            "file": "tests/database/products/catalogue-integrity.spec.ts",
+            "titlePath": [
+              "Product catalogue integrity",
+              "Product names are valid"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 2,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "database",
+            "testId": "v1:ecd048d946ed29b2e31c11aa4ca732071a8d89f0af435a6edad336174005b2d1",
+            "file": "tests/database/products/catalogue-integrity.spec.ts",
+            "titlePath": [
+              "Product catalogue integrity",
+              "Products have an assigned image"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 5,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          }
+        ]
+      },
+      {
+        "kind": "functional",
+        "capabilityId": "standalone-ui",
+        "completeness": "complete",
+        "results": [
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "chromium",
+            "testId": "v1:1c59ee7ac1977f08139f7fc4fb131d5a5cc67a5847cd7fda52c989b3bc82c10f",
+            "file": "tests/ui/products.spec.ts",
+            "titlePath": [
+              "product search returns expected results for 'sledgehammer'"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 529,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "chromium",
+            "testId": "v1:1c95224ad4c6994f28c192f06a4aed7beb90bec4e36e8a59d8888422fa44f608",
+            "file": "tests/ui/products.spec.ts",
+            "titlePath": [
+              "category filter returns expected products for 'Hammer'"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 516,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "chromium",
+            "testId": "v1:41375fe089ff8cb1135b99729412bf6345d16758445991f122702cd7f4b71dfd",
+            "file": "tests/ui/auth.spec.ts",
+            "titlePath": [
+              "login fails when required fields are empty"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 404,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "chromium",
+            "testId": "v1:5b60f2e85a70f667065c21156b499e9c71d0c3abe6828bd13cd732ceb7288329",
+            "file": "tests/ui/auth.spec.ts",
+            "titlePath": [
+              "login succeeds with valid credentials"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 742,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "chromium",
+            "testId": "v1:93e966c3c2b6a7b4fdddc9453da1d60cd4e2a44ad10a8c7f717ee596ca1cd81f",
+            "file": "tests/ui/products.spec.ts",
+            "titlePath": [
+              "product search returns no results for a nonexistent product"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 491,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "chromium",
+            "testId": "v1:962d90038c4d3b3a29c8a2e4631836744ad0c808c8789f35d95ed48a430217f3",
+            "file": "tests/ui/products.spec.ts",
+            "titlePath": [
+              "product search returns expected results for 'ham'"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 584,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "chromium",
+            "testId": "v1:aa15d9ca6db3c8751056ca409ede3dcbfe2ce2b85955bff99b0cbb81a10fb860",
+            "file": "tests/ui/auth.spec.ts",
+            "titlePath": [
+              "login fails with invalid credentials"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 599,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "chromium",
+            "testId": "v1:ba2e2cb068e247a725e5b2b374a6e807cfbdc118240f808558db1b3fa931fa29",
+            "file": "tests/ui/products.spec.ts",
+            "titlePath": [
+              "category filter returns expected products for 'Pliers'"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 523,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "chromium",
+            "testId": "v1:d23ab8bd742a57837fe64dab16e6374fdf502ecf92009f38d0dc6f3a21cc909c",
+            "file": "tests/ui/homepage.spec.ts",
+            "titlePath": [
+              "homepage loads successfully"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 374,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "chromium",
+            "testId": "v1:edd14411149f96f9f8fed850f0d77d8fb8a1da156fecfa7b55d6013f849488a3",
+            "file": "tests/ui/products.spec.ts",
+            "titlePath": [
+              "product search returns expected results for 'pliers'"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 623,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "firefox",
+            "testId": "v1:1c59ee7ac1977f08139f7fc4fb131d5a5cc67a5847cd7fda52c989b3bc82c10f",
+            "file": "tests/ui/products.spec.ts",
+            "titlePath": [
+              "product search returns expected results for 'sledgehammer'"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 1204,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "firefox",
+            "testId": "v1:1c95224ad4c6994f28c192f06a4aed7beb90bec4e36e8a59d8888422fa44f608",
+            "file": "tests/ui/products.spec.ts",
+            "titlePath": [
+              "category filter returns expected products for 'Hammer'"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 1627,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "firefox",
+            "testId": "v1:41375fe089ff8cb1135b99729412bf6345d16758445991f122702cd7f4b71dfd",
+            "file": "tests/ui/auth.spec.ts",
+            "titlePath": [
+              "login fails when required fields are empty"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 736,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "firefox",
+            "testId": "v1:5b60f2e85a70f667065c21156b499e9c71d0c3abe6828bd13cd732ceb7288329",
+            "file": "tests/ui/auth.spec.ts",
+            "titlePath": [
+              "login succeeds with valid credentials"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 1260,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "firefox",
+            "testId": "v1:93e966c3c2b6a7b4fdddc9453da1d60cd4e2a44ad10a8c7f717ee596ca1cd81f",
+            "file": "tests/ui/products.spec.ts",
+            "titlePath": [
+              "product search returns no results for a nonexistent product"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 907,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "firefox",
+            "testId": "v1:962d90038c4d3b3a29c8a2e4631836744ad0c808c8789f35d95ed48a430217f3",
+            "file": "tests/ui/products.spec.ts",
+            "titlePath": [
+              "product search returns expected results for 'ham'"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 1016,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "firefox",
+            "testId": "v1:aa15d9ca6db3c8751056ca409ede3dcbfe2ce2b85955bff99b0cbb81a10fb860",
+            "file": "tests/ui/auth.spec.ts",
+            "titlePath": [
+              "login fails with invalid credentials"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 1839,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "firefox",
+            "testId": "v1:ba2e2cb068e247a725e5b2b374a6e807cfbdc118240f808558db1b3fa931fa29",
+            "file": "tests/ui/products.spec.ts",
+            "titlePath": [
+              "category filter returns expected products for 'Pliers'"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 928,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "firefox",
+            "testId": "v1:d23ab8bd742a57837fe64dab16e6374fdf502ecf92009f38d0dc6f3a21cc909c",
+            "file": "tests/ui/homepage.spec.ts",
+            "titlePath": [
+              "homepage loads successfully"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 744,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "firefox",
+            "testId": "v1:edd14411149f96f9f8fed850f0d77d8fb8a1da156fecfa7b55d6013f849488a3",
+            "file": "tests/ui/products.spec.ts",
+            "titlePath": [
+              "product search returns expected results for 'pliers'"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 929,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "webkit",
+            "testId": "v1:1c59ee7ac1977f08139f7fc4fb131d5a5cc67a5847cd7fda52c989b3bc82c10f",
+            "file": "tests/ui/products.spec.ts",
+            "titlePath": [
+              "product search returns expected results for 'sledgehammer'"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 1115,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "webkit",
+            "testId": "v1:1c95224ad4c6994f28c192f06a4aed7beb90bec4e36e8a59d8888422fa44f608",
+            "file": "tests/ui/products.spec.ts",
+            "titlePath": [
+              "category filter returns expected products for 'Hammer'"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 1138,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "webkit",
+            "testId": "v1:41375fe089ff8cb1135b99729412bf6345d16758445991f122702cd7f4b71dfd",
+            "file": "tests/ui/auth.spec.ts",
+            "titlePath": [
+              "login fails when required fields are empty"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 2389,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "webkit",
+            "testId": "v1:5b60f2e85a70f667065c21156b499e9c71d0c3abe6828bd13cd732ceb7288329",
+            "file": "tests/ui/auth.spec.ts",
+            "titlePath": [
+              "login succeeds with valid credentials"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 1368,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "webkit",
+            "testId": "v1:93e966c3c2b6a7b4fdddc9453da1d60cd4e2a44ad10a8c7f717ee596ca1cd81f",
+            "file": "tests/ui/products.spec.ts",
+            "titlePath": [
+              "product search returns no results for a nonexistent product"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 1048,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "webkit",
+            "testId": "v1:962d90038c4d3b3a29c8a2e4631836744ad0c808c8789f35d95ed48a430217f3",
+            "file": "tests/ui/products.spec.ts",
+            "titlePath": [
+              "product search returns expected results for 'ham'"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 1109,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "webkit",
+            "testId": "v1:aa15d9ca6db3c8751056ca409ede3dcbfe2ce2b85955bff99b0cbb81a10fb860",
+            "file": "tests/ui/auth.spec.ts",
+            "titlePath": [
+              "login fails with invalid credentials"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 5013,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "webkit",
+            "testId": "v1:ba2e2cb068e247a725e5b2b374a6e807cfbdc118240f808558db1b3fa931fa29",
+            "file": "tests/ui/products.spec.ts",
+            "titlePath": [
+              "category filter returns expected products for 'Pliers'"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 1024,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "webkit",
+            "testId": "v1:d23ab8bd742a57837fe64dab16e6374fdf502ecf92009f38d0dc6f3a21cc909c",
+            "file": "tests/ui/homepage.spec.ts",
+            "titlePath": [
+              "homepage loads successfully"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 730,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          },
+          {
+            "kind": "functional",
+            "source": "playwright",
+            "project": "webkit",
+            "testId": "v1:edd14411149f96f9f8fed850f0d77d8fb8a1da156fecfa7b55d6013f849488a3",
+            "file": "tests/ui/products.spec.ts",
+            "titlePath": [
+              "product search returns expected results for 'pliers'"
+            ],
+            "attempts": [
+              {
+                "retry": 0,
+                "status": "passed",
+                "durationMs": 1754,
+                "expectedStatus": "passed",
+                "expectedFailure": {
+                  "status": "not-applicable"
+                }
+              }
+            ],
+            "outcome": "passed"
+          }
+        ]
+      }
+    ]
+  },
+  "referenceInventory": {
+    "framework": {
+      "commitSha": "2ab68e2818188868346d2c6dff2609ba6f25a766",
+      "workingTreeState": "clean"
+    },
+    "playwright": [
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/price-filtering.spec.ts",
+        "titlePath": [
+          "Product price filtering API",
+          "Price boundary validation",
+          "should handle exclusion of products below the minimum price"
+        ],
+        "testId": "v1:035d39ec93b9b4e483aec946bfa0132eb1ef1fdf21f7ce6cb5091f49094bfc58"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/auth/refresh.spec.ts",
+        "titlePath": [
+          "Authentication API - Token Refresh",
+          "should reject refresh requests with a tampered authentication token"
+        ],
+        "testId": "v1:093682e79b77d40626f96583f9507ac17032adc6e1a627b0b148a88cce62f97b"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/auth/login.spec.ts",
+        "titlePath": [
+          "Authentication API - Login",
+          "should authenticate an administrator with valid credentials"
+        ],
+        "testId": "v1:0c5763b8eac60e0e55f16694709f3fc2c4a9fd63d31514522a59bc1a16bdaeff"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/auth/profile.spec.ts",
+        "titlePath": [
+          "Authentication API - User Profile",
+          "should reject profile requests with a tampered authentication token"
+        ],
+        "testId": "v1:0dc22885d19eab2e74e7c4f30022f6e7099442c2c36d3c7d0103c8d69b53453c"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/filtering.spec.ts",
+        "titlePath": [
+          "Product filtering API",
+          "Brand filtering",
+          "should filter products by 'MightyCraft Hardware' brand"
+        ],
+        "testId": "v1:112b3a275d3a68722667b2a898ed225f420508e8e618f447fd323e863554c425"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/auth/login.spec.ts",
+        "titlePath": [
+          "Authentication API - Login",
+          "should reject login with missing email"
+        ],
+        "testId": "v1:1680cacd708ba95fa8f11b1538c68cce1ed23fbeb868d06fae307f96815e34d4"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/related.spec.ts",
+        "titlePath": [
+          "Related products API",
+          "Valid product identifiers",
+          "should retrieve related products for Combination Pliers"
+        ],
+        "testId": "v1:16bcb87298c2b3d425066d50b3e98b54b1e25efd40d340540d41e22fd151822a"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/catalogue.spec.ts",
+        "titlePath": [
+          "Product catalogue API",
+          "should handle pagination for page beyond the final page"
+        ],
+        "testId": "v1:1ea734aad881d7d0d0a09c9e34fba71acbf276c0afe7ed8bf3e08a2e0de6af66"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/rental-filtering.spec.ts",
+        "titlePath": [
+          "Product rental filtering API",
+          "Rental and category interactions",
+          "should return no rental products within the Pliers category"
+        ],
+        "testId": "v1:21aaa18ab5c694a8dfa767394b74fe54d8ab7f619a0e62e937802f0f01d22ec4"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/auth/login.spec.ts",
+        "titlePath": [
+          "Authentication API - Login",
+          "should reject an unknown email with an incorrect password"
+        ],
+        "testId": "v1:23a141726817c9ea3c1558fe0735bb4f4c5847f69966aeef44b03e059649d696"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/rental-filtering.spec.ts",
+        "titlePath": [
+          "Product rental filtering API",
+          "Rental parameter filtering",
+          "should retrieve rental products using a boolean string"
+        ],
+        "testId": "v1:242f8eef0a7c0cf794cab04e73c0835d6ca7af043a55f2134a7bfc0e8cd3299d"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/combined-filtering.spec.ts",
+        "titlePath": [
+          "Product combined filtering API",
+          "should apply category, brand and matching price filters"
+        ],
+        "testId": "v1:2a843d97451441a044633fc11b729106dc315a0db4cce2791cc1d9e9c946d019"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/rental-filtering.spec.ts",
+        "titlePath": [
+          "Product rental filtering API",
+          "Rental and category interactions",
+          "should return non-rental Drill products by default"
+        ],
+        "testId": "v1:2aa79416eb0673edbf472e6f621a16c99403dec2da5ffa1ec69ffc6458dab846"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/price-filtering.spec.ts",
+        "titlePath": [
+          "Product price filtering API",
+          "Invalid price ranges",
+          "should return no products for a reversed price range"
+        ],
+        "testId": "v1:2fc2627799fe3d01743b1ebcfe2311db41c6a2b775763ba11e357e3436a185f8"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/auth/account-lockout.spec.ts",
+        "titlePath": [
+          "Authentication API - Account Lockout",
+          "should reject valid credentials once the account is locked"
+        ],
+        "testId": "v1:313ac2fd4ea247aa2ed860a834ed24cccf325e44ef2dd9f791c336456c14af01"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/auth/logout.spec.ts",
+        "titlePath": [
+          "Authentication API - Logout",
+          "should successfully log out and invalidate the authentication token"
+        ],
+        "testId": "v1:3a7a74d463954f1e77ee2140d23c771e22a5407a12483bee1b8ba85776b21085"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/combined-filtering.spec.ts",
+        "titlePath": [
+          "Product combined filtering API",
+          "should apply category and brand filters"
+        ],
+        "testId": "v1:3c60824f402d4aa0955ef4689bf2af13d70084d2986799cb5d192c0d01ae35f7"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/search.spec.ts",
+        "titlePath": [
+          "Product search API",
+          "Successful product searches",
+          "should return matching products for a partial product name"
+        ],
+        "testId": "v1:3d23438e6e1d5b642d6657b934998a4d45f0f4d3ed5e85ac3b4d7dcdb4798eff"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/search.spec.ts",
+        "titlePath": [
+          "Product search API",
+          "Successful product searches",
+          "should return matching products for leading whitespace"
+        ],
+        "testId": "v1:40a848e7c046ac9c4b7ef151aad0208cebc879fcc4678a2b5c1dd100ee2ee917"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/catalogue.spec.ts",
+        "titlePath": [
+          "Product catalogue API",
+          "should handle pagination for page zero"
+        ],
+        "testId": "v1:44e005a7170ba35c67e96de289ea0b50099d35bb19d029a9487769865cfd19e5"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/search.spec.ts",
+        "titlePath": [
+          "Product search API",
+          "Unsuccessful and empty searches",
+          "should return no products for an empty search term"
+        ],
+        "testId": "v1:45f046552e1e7ef8bf670f5c5f7e0606a33ccc22d8dc076bc116241a5f7cf9b4"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/auth/profile.spec.ts",
+        "titlePath": [
+          "Authentication API - User Profile",
+          "should retrieve the authenticated administrator profile"
+        ],
+        "testId": "v1:47aa06662cef2b6697d830babb3a92354805a7c23252a4783259e6a2882e5860"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/filtering.spec.ts",
+        "titlePath": [
+          "Product filtering API",
+          "Category filtering",
+          "should filter products by 'Hammer' category"
+        ],
+        "testId": "v1:4e71c050ec978a4287a8a61bfc730d1a8486d315f104fc8e94db814da7a0c1e0"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/search.spec.ts",
+        "titlePath": [
+          "Product search API",
+          "Successful product searches",
+          "should return matching products for an exact product name"
+        ],
+        "testId": "v1:5024fd4d4004ca099bd5a97f1d052b90f5a3bcbfe21b1bb40ba09932498e85ff"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/auth/login.spec.ts",
+        "titlePath": [
+          "Authentication API - Login",
+          "should reject login with missing both credentials"
+        ],
+        "testId": "v1:527b42834f5459c376f1c07c952c50969358ae32493d820dc23065b96f2f724d"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/related.spec.ts",
+        "titlePath": [
+          "Related products API",
+          "Invalid product identifiers",
+          "should return HTTP 404 for a nonexistent product ID"
+        ],
+        "testId": "v1:53cb382a920408038e8a721235cac8828666dea0b01da7aaabc1ac33248002f5"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/auth/logout.spec.ts",
+        "titlePath": [
+          "Authentication API - Logout",
+          "should reject repeated logout requests using the same authentication token"
+        ],
+        "testId": "v1:544797c1b824162fc40e9cc4350095ac3e8f787a5a9d2276da89de6f75286a2c"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/sorting.spec.ts",
+        "titlePath": [
+          "Product sorting API",
+          "should sort products by name in descending order"
+        ],
+        "testId": "v1:562bae842cc5a718ac37ea318971f7f36e32531f73d830dfd9b1824cf5ff110b"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/filtering.spec.ts",
+        "titlePath": [
+          "Product filtering API",
+          "Brand filtering",
+          "should filter products by 'ForgeFlex Tools' brand"
+        ],
+        "testId": "v1:5796fbafbcb74dc3fdd8f6a80dedc1e9f27e07b246d5c1d9ac401a5439de0ca2"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/search.spec.ts",
+        "titlePath": [
+          "Product search API",
+          "Unsuccessful and empty searches",
+          "should return no products for a nonexistent product name"
+        ],
+        "testId": "v1:584b0d0e10b64cf0bcfdf5fcc2e405192efbc0e47013fbbdc6f4d987eda17c2f"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/search.spec.ts",
+        "titlePath": [
+          "Product search API",
+          "Search result pagination",
+          "should return matching search results across multiple pages"
+        ],
+        "testId": "v1:58979764237f5b94218dc105b5d0d6c00c067e5833152d82c10b609b0d4ad846"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/auth/refresh.spec.ts",
+        "titlePath": [
+          "Authentication API - Token Refresh",
+          "should refresh a valid authentication token and invalidate the original token"
+        ],
+        "testId": "v1:60acc66139d2525f9db8d1d640118ea2dd5c5710697c7ee6e9808cd85df68676"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/search.spec.ts",
+        "titlePath": [
+          "Product search API",
+          "Successful product searches",
+          "should return matching products for a partial hammer search term"
+        ],
+        "testId": "v1:6edf877232be910d10ee67cf42aa1ad0a8e14845bf04803a5a30376715e5f0f8"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/search.spec.ts",
+        "titlePath": [
+          "Product search API",
+          "Successful product searches",
+          "should return matching products for trailing whitespace"
+        ],
+        "testId": "v1:6f3721a746cf60772fa824274779370ecbe3c1580b8c3fcafbd11fb5051291c7"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/filtering.spec.ts",
+        "titlePath": [
+          "Product filtering API",
+          "Category filtering",
+          "should return no products for a nonexistent category"
+        ],
+        "testId": "v1:70985f2e65916f95aeedf508cba50326bed058f26b6423fa25732279e5d0290d"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/auth/profile.spec.ts",
+        "titlePath": [
+          "Authentication API - User Profile",
+          "should retrieve the authenticated customer profile"
+        ],
+        "testId": "v1:7099e75340800e0cd7e1977c717245fabf3208020bf8da896166cd897744fe3e"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/price-filtering.spec.ts",
+        "titlePath": [
+          "Product price filtering API",
+          "Invalid price ranges",
+          "should return no products for nonnumeric price boundaries"
+        ],
+        "testId": "v1:70f5159e9e634852fdf6c941b23283e95997766feb1d92b1d279532b68fd78fa"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/auth/login.spec.ts",
+        "titlePath": [
+          "Authentication API - Login",
+          "should reject login with empty email"
+        ],
+        "testId": "v1:7232d22711263b893f683f9fede20761caec27dec4469db9c5dbfe897d85f784"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/sorting.spec.ts",
+        "titlePath": [
+          "Product sorting API",
+          "should sort products by price in ascending order"
+        ],
+        "testId": "v1:75775ec3b188e6da6c9c2cfa66735840a25337302fe6d88809fcd22f476073f9"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/auth/refresh.spec.ts",
+        "titlePath": [
+          "Authentication API - Token Refresh",
+          "should reject refresh requests using a previously invalidated token"
+        ],
+        "testId": "v1:7939da20ca53507695cccc591e08375e1c4ac8a20d8913aac5534c9a0879591a"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/details.spec.ts",
+        "titlePath": [
+          "Product details API",
+          "Invalid product identifiers",
+          "should return HTTP 404 for a malformed product ID"
+        ],
+        "testId": "v1:7ada6d65b917cd40fb4cbca54f8f00d34f80fbb2c2dbec863065f45c81bb7c07"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/auth/account-lockout.spec.ts",
+        "titlePath": [
+          "Authentication API - Account Lockout",
+          "should increment the failed login attempt counter up to the lockout threshold"
+        ],
+        "testId": "v1:7e6da23849e3e4e20df797a628609e6e788016837ff212516f29fd5982500766"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/auth/logout.spec.ts",
+        "titlePath": [
+          "Authentication API - Logout",
+          "should reject logout requests without an authentication token"
+        ],
+        "testId": "v1:7f7b59078597158fef2cbd6ba1377b32b35a74c85a5c0623cad9a3c14bed23dd"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/related.spec.ts",
+        "titlePath": [
+          "Related products API",
+          "Valid product identifiers",
+          "should retrieve related products for Hammer"
+        ],
+        "testId": "v1:7fc227960146c629d82e6c58be30ebbd79619aef285b886b9ea1d4e353b04b63"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/auth/login.spec.ts",
+        "titlePath": [
+          "Authentication API - Login",
+          "should reject login with empty password"
+        ],
+        "testId": "v1:80901e4f2f55f77a266d5fb54deeef1887dcacc7a067bc825d4f59085ea2dc04"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/price-filtering.spec.ts",
+        "titlePath": [
+          "Product price filtering API",
+          "Price boundary validation",
+          "should handle identical minimum and maximum prices"
+        ],
+        "testId": "v1:81b43d8ba69013ecc5c319c3dd1acff9a6de8dd8e1ae1deafcc8c84f6b0bb9f6"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/auth/refresh.spec.ts",
+        "titlePath": [
+          "Authentication API - Token Refresh",
+          "should reject refresh requests without an authentication token"
+        ],
+        "testId": "v1:83d74ea22b33f75b97fcad10f60eb48cdaf041bcab49485f5f15205bdafb1f0c"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/search.spec.ts",
+        "titlePath": [
+          "Product search API",
+          "Successful product searches",
+          "should return matching products for a partial Sledgehammer search term"
+        ],
+        "testId": "v1:84eb23e6e0f45d95330406ec64c8c85ef6fcd86fe5b18c077490def75e08d7a2"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/combined-filtering.spec.ts",
+        "titlePath": [
+          "Product combined filtering API",
+          "should apply category, brand and non-matching price filters"
+        ],
+        "testId": "v1:865ecde502f7bc9d364f55abb12abeea779f9519d9442e5847e298446b7ca996"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/search.spec.ts",
+        "titlePath": [
+          "Product search API",
+          "Successful product searches",
+          "should return matching products for surrounding whitespace"
+        ],
+        "testId": "v1:8d8e30b876f7f426655fef7bb8120cae6bcf02180d4dd85a90120a8da712e9b1"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/auth/login.spec.ts",
+        "titlePath": [
+          "Authentication API - Login",
+          "should reject an unknown email with a valid password"
+        ],
+        "testId": "v1:901d13f043e19cfb5b93c9b27355b91531fc0c3c5e99570a69c8efa8931b8c29"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/catalogue.spec.ts",
+        "titlePath": [
+          "Product catalogue API",
+          "should handle pagination for negative page"
+        ],
+        "testId": "v1:98f03d468fbb6b334805c772d383aaf7ababca6d4058b68ca41b23b9d3be0f7c"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/auth/logout.spec.ts",
+        "titlePath": [
+          "Authentication API - Logout",
+          "should reject refresh requests using a token invalidated by logout"
+        ],
+        "testId": "v1:9906993f88ff3b8db32c3a9417a77f9c5f9c3991b10a6c99548d8eb3f6d43833"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/auth/login.spec.ts",
+        "titlePath": [
+          "Authentication API - Login",
+          "should authenticate a customer with valid credentials"
+        ],
+        "testId": "v1:99c8e3471393f8e3bbd83276d7ad9da5b45afc6cdd8228c8fbe56d9a4b992e47"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/catalogue.spec.ts",
+        "titlePath": [
+          "Product catalogue API",
+          "should retrieve the product catalogue"
+        ],
+        "testId": "v1:9bb261c2c9cea5155a25695fb14d488f4100b5ce32c6ed15de523d3e06ae71e0"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/search.spec.ts",
+        "titlePath": [
+          "Product search API",
+          "Search result pagination",
+          "should handle search pagination boundaries"
+        ],
+        "testId": "v1:9c5dac83695e98e00b68106d8457823075d78e07b797dffc6bf2ca4bc6e49f29"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/sorting.spec.ts",
+        "titlePath": [
+          "Product sorting API",
+          "should sort products by price in descending order"
+        ],
+        "testId": "v1:9da2891124927ab31399f73b1c932488019d649bafde57ddeeb9f5014be9d20e"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/catalogue.spec.ts",
+        "titlePath": [
+          "Product catalogue API",
+          "should handle pagination for second page"
+        ],
+        "testId": "v1:a76dfd76817ba44f12e7a88e05b64d9564d64fe021462aece1b9c7fff5563518"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/auth/login.spec.ts",
+        "titlePath": [
+          "Authentication API - Login",
+          "should reject a malformed email address"
+        ],
+        "testId": "v1:a9d05f6161f81f2318c96c2a3c4aff1e7552c85129eb70f7634f5c88d75f8934"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/search.spec.ts",
+        "titlePath": [
+          "Product search API",
+          "Unsuccessful and empty searches",
+          "should return no products for a whitespace-only search term"
+        ],
+        "testId": "v1:b3e7dc391afca3ae74512f05805f0afa1639e3b46936f2cd4ca5dbbc7e359e59"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/price-filtering.spec.ts",
+        "titlePath": [
+          "Product price filtering API",
+          "Price boundary validation",
+          "should handle inclusive lower and upper price boundaries"
+        ],
+        "testId": "v1:b5035a7123f037fbefe667d1a15d32b214943af882a37920e338c359b8c3d1fb"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/related.spec.ts",
+        "titlePath": [
+          "Related products API",
+          "Invalid product identifiers",
+          "should return HTTP 404 for a malformed product ID"
+        ],
+        "testId": "v1:b942efd37625d07434deab98bd5a04fc5fd14e706dfed290e7e2a392f7125095"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/auth/login.spec.ts",
+        "titlePath": [
+          "Authentication API - Login",
+          "should reject a valid email with an incorrect password"
+        ],
+        "testId": "v1:b99c040bc42bb552a4485c4281dd2d0a262c3f6ea0e0eaf764d51edc5956aee0"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/rental-filtering.spec.ts",
+        "titlePath": [
+          "Product rental filtering API",
+          "Rental parameter filtering",
+          "should retrieve rental products using a numeric string"
+        ],
+        "testId": "v1:c26881c04da7d7be6964f254fabd0cc6ccfa4aba9ad65e4846e8d7bf057525bc"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/auth/login.spec.ts",
+        "titlePath": [
+          "Authentication API - Login",
+          "should reject login with empty both credentials"
+        ],
+        "testId": "v1:c3088c8d68478d6b519a0c6881ca59069aa0bfde7ca89af449043c315a58df26"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/auth/logout.spec.ts",
+        "titlePath": [
+          "Authentication API - Logout",
+          "should reject logout requests with a tampered authentication token"
+        ],
+        "testId": "v1:c5aaae3d1b18d0861f76a64f6795090e5938a0fa4978f5c20b1eb2ff5e60465d"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/auth/account-lockout.spec.ts",
+        "titlePath": [
+          "Authentication API - Account Lockout",
+          "should reset the failed login attempt counter after successful authentication"
+        ],
+        "testId": "v1:c6286338e98456ecd7317964131e4cc9ec5c8155f7309161e8631860e1423082"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/price-filtering.spec.ts",
+        "titlePath": [
+          "Product price filtering API",
+          "should filter products within a price range across multiple pages"
+        ],
+        "testId": "v1:c67419189cd14fce5cebee9b49cee17cb5d375796734386108fec0da6d387f18"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/filtering.spec.ts",
+        "titlePath": [
+          "Product filtering API",
+          "Category filtering",
+          "should filter products by 'Pliers' category"
+        ],
+        "testId": "v1:cd8271a8047747330b7744b2f9f626759b9cb377ee02e272cc84928308c951ee"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/sorting.spec.ts",
+        "titlePath": [
+          "Product sorting API",
+          "should sort products by name in ascending order"
+        ],
+        "testId": "v1:cee6371bbfa9ae65f1104946a1b18874fb9b29c2bac5f5f56ebbd0d5d47339c0"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/details.spec.ts",
+        "titlePath": [
+          "Product details API",
+          "should retrieve individual product details and specifications"
+        ],
+        "testId": "v1:d671f32ec3a85a237207e4f0901c64c047714bb9f80510e5e868c12fb7c04fbd"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/catalogue.spec.ts",
+        "titlePath": [
+          "Product catalogue API",
+          "should handle pagination for final page"
+        ],
+        "testId": "v1:e1806790c54a6a29af24cf1ce62bfbcfbb95d7c569b0a1c0383ac68140982336"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/auth/profile.spec.ts",
+        "titlePath": [
+          "Authentication API - User Profile",
+          "should reject profile requests without an authentication token"
+        ],
+        "testId": "v1:e18faaa3c10ee9b86720105223d6693d7eb52129d31ab3f1df8bd58898a774c7"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/search.spec.ts",
+        "titlePath": [
+          "Product search API",
+          "Successful product searches",
+          "should return matching products for a mixed-case search term"
+        ],
+        "testId": "v1:e221ee2cc34741b6f78d18f720794a8fa8caaaf19b07e2b01027770f1ac3fdf2"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/catalogue.spec.ts",
+        "titlePath": [
+          "Product catalogue API",
+          "should return unique products across catalogue pages"
+        ],
+        "testId": "v1:e4f81c0c6198dcd294ec4d2513478c97f78dcee82102ac78697c446e195adfe9"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/rental-filtering.spec.ts",
+        "titlePath": [
+          "Product rental filtering API",
+          "Rental and category interactions",
+          "should return rental products within the Drill category"
+        ],
+        "testId": "v1:e64b2f3388740730882fdf2a4464e3253586f04284eef05a0a60c2dee7ffee93"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/search.spec.ts",
+        "titlePath": [
+          "Product search API",
+          "Successful product searches",
+          "should return matching products for an uppercase search term"
+        ],
+        "testId": "v1:e870ca2161a438e51caa4865008f850c57345a935ba20f4297dc8006f0fd3abd"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/filtering.spec.ts",
+        "titlePath": [
+          "Product filtering API",
+          "Brand filtering",
+          "should return no products for a nonexistent brand"
+        ],
+        "testId": "v1:ec2c854e2f23b6e2f3678c92b5a26791556f3859f03ee1525a3014f3007ecce4"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/auth/refresh.spec.ts",
+        "titlePath": [
+          "Authentication API - Token Refresh",
+          "should reject refresh requests with a malformed authentication token"
+        ],
+        "testId": "v1:f2bfcfa6e2536058843732d6c20f8fde66a5e8f96fabc77b18f4726a5a198ea7"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/details.spec.ts",
+        "titlePath": [
+          "Product details API",
+          "Invalid product identifiers",
+          "should return HTTP 404 for a nonexistent product ID"
+        ],
+        "testId": "v1:f896595aea5284e865b18d5adb36dd0a862b1e46cd53af6188d831a5e556a460"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/products/rental-filtering.spec.ts",
+        "titlePath": [
+          "Product rental filtering API",
+          "Rental and category interactions",
+          "should return non-rental Drill products explicitly"
+        ],
+        "testId": "v1:faeca76759c788056b2079db4cc38d6b3218158a28eae8ae26ab8b42db29053e"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/auth/profile.spec.ts",
+        "titlePath": [
+          "Authentication API - User Profile",
+          "should reject profile requests with a malformed authentication token"
+        ],
+        "testId": "v1:fc6fc327aa2ab845544971af999b717d186418b0ad8c5401266f42e5bfbc2faf"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/auth/login.spec.ts",
+        "titlePath": [
+          "Authentication API - Login",
+          "should reject login with missing password"
+        ],
+        "testId": "v1:fe3cf966fcbb79be7db0db26ffdcf932c93d4bf8c3673f93a3118d13f99d1661"
+      },
+      {
+        "source": "playwright",
+        "project": "api",
+        "capabilityId": "standalone-api",
+        "file": "tests/api/auth/logout.spec.ts",
+        "titlePath": [
+          "Authentication API - Logout",
+          "should reject logout requests with a malformed authentication token"
+        ],
+        "testId": "v1:ff144a5d7414ee051d6a2d5821f2895debf4ca84c6bc109e074bee78a0969244"
+      },
+      {
+        "source": "playwright",
+        "project": "chromium",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/products.spec.ts",
+        "titlePath": [
+          "product search returns expected results for 'sledgehammer'"
+        ],
+        "testId": "v1:1c59ee7ac1977f08139f7fc4fb131d5a5cc67a5847cd7fda52c989b3bc82c10f"
+      },
+      {
+        "source": "playwright",
+        "project": "chromium",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/products.spec.ts",
+        "titlePath": [
+          "category filter returns expected products for 'Hammer'"
+        ],
+        "testId": "v1:1c95224ad4c6994f28c192f06a4aed7beb90bec4e36e8a59d8888422fa44f608"
+      },
+      {
+        "source": "playwright",
+        "project": "chromium",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/auth.spec.ts",
+        "titlePath": [
+          "login fails when required fields are empty"
+        ],
+        "testId": "v1:41375fe089ff8cb1135b99729412bf6345d16758445991f122702cd7f4b71dfd"
+      },
+      {
+        "source": "playwright",
+        "project": "chromium",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/auth.spec.ts",
+        "titlePath": [
+          "login succeeds with valid credentials"
+        ],
+        "testId": "v1:5b60f2e85a70f667065c21156b499e9c71d0c3abe6828bd13cd732ceb7288329"
+      },
+      {
+        "source": "playwright",
+        "project": "chromium",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/products.spec.ts",
+        "titlePath": [
+          "product search returns no results for a nonexistent product"
+        ],
+        "testId": "v1:93e966c3c2b6a7b4fdddc9453da1d60cd4e2a44ad10a8c7f717ee596ca1cd81f"
+      },
+      {
+        "source": "playwright",
+        "project": "chromium",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/products.spec.ts",
+        "titlePath": [
+          "product search returns expected results for 'ham'"
+        ],
+        "testId": "v1:962d90038c4d3b3a29c8a2e4631836744ad0c808c8789f35d95ed48a430217f3"
+      },
+      {
+        "source": "playwright",
+        "project": "chromium",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/auth.spec.ts",
+        "titlePath": [
+          "login fails with invalid credentials"
+        ],
+        "testId": "v1:aa15d9ca6db3c8751056ca409ede3dcbfe2ce2b85955bff99b0cbb81a10fb860"
+      },
+      {
+        "source": "playwright",
+        "project": "chromium",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/products.spec.ts",
+        "titlePath": [
+          "category filter returns expected products for 'Pliers'"
+        ],
+        "testId": "v1:ba2e2cb068e247a725e5b2b374a6e807cfbdc118240f808558db1b3fa931fa29"
+      },
+      {
+        "source": "playwright",
+        "project": "chromium",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/homepage.spec.ts",
+        "titlePath": [
+          "homepage loads successfully"
+        ],
+        "testId": "v1:d23ab8bd742a57837fe64dab16e6374fdf502ecf92009f38d0dc6f3a21cc909c"
+      },
+      {
+        "source": "playwright",
+        "project": "chromium",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/products.spec.ts",
+        "titlePath": [
+          "product search returns expected results for 'pliers'"
+        ],
+        "testId": "v1:edd14411149f96f9f8fed850f0d77d8fb8a1da156fecfa7b55d6013f849488a3"
+      },
+      {
+        "source": "playwright",
+        "project": "combined-chromium",
+        "capabilityId": "combined-ui-api-database",
+        "file": "tests/combined/products/details.spec.ts",
+        "titlePath": [
+          "Combined product details",
+          "should display product details consistent with the REST API and database"
+        ],
+        "testId": "v1:0494d6587d09a61923a2d520871f439dc6065a323ddd5d4e6f214ba2c9826e92"
+      },
+      {
+        "source": "playwright",
+        "project": "combined-chromium",
+        "capabilityId": "combined-ui-api",
+        "file": "tests/combined/customer/account.spec.ts",
+        "titlePath": [
+          "Combined customer account",
+          "should authenticate an API-provisioned customer through the UI and display the correct profile details"
+        ],
+        "testId": "v1:16ebc66c4b0257a7553b5136c177a06be22b7fe8b7dd88a5e2d5a6b2450a3d47"
+      },
+      {
+        "source": "playwright",
+        "project": "combined-chromium",
+        "capabilityId": "combined-ui-api-database",
+        "file": "tests/combined/customer/profile.spec.ts",
+        "titlePath": [
+          "Combined customer profile",
+          "should preserve unmodified customer attributes following a UI profile update"
+        ],
+        "testId": "v1:2a010919f89a771deee0acb628b087d6142d8fa003104d9f0ec145330b1c498b"
+      },
+      {
+        "source": "playwright",
+        "project": "combined-chromium",
+        "capabilityId": "combined-ui-api-database",
+        "file": "tests/combined/customer/profile.spec.ts",
+        "titlePath": [
+          "Combined customer profile",
+          "should persist customer profile changes made through the UI"
+        ],
+        "testId": "v1:7bb2415904831200b0e0d8f499e48411fb233873a96505071a4b732bc0ebc0fb"
+      },
+      {
+        "source": "playwright",
+        "project": "combined-firefox",
+        "capabilityId": "combined-ui-api-database",
+        "file": "tests/combined/products/details.spec.ts",
+        "titlePath": [
+          "Combined product details",
+          "should display product details consistent with the REST API and database"
+        ],
+        "testId": "v1:0494d6587d09a61923a2d520871f439dc6065a323ddd5d4e6f214ba2c9826e92"
+      },
+      {
+        "source": "playwright",
+        "project": "combined-firefox",
+        "capabilityId": "combined-ui-api",
+        "file": "tests/combined/customer/account.spec.ts",
+        "titlePath": [
+          "Combined customer account",
+          "should authenticate an API-provisioned customer through the UI and display the correct profile details"
+        ],
+        "testId": "v1:16ebc66c4b0257a7553b5136c177a06be22b7fe8b7dd88a5e2d5a6b2450a3d47"
+      },
+      {
+        "source": "playwright",
+        "project": "combined-firefox",
+        "capabilityId": "combined-ui-api-database",
+        "file": "tests/combined/customer/profile.spec.ts",
+        "titlePath": [
+          "Combined customer profile",
+          "should preserve unmodified customer attributes following a UI profile update"
+        ],
+        "testId": "v1:2a010919f89a771deee0acb628b087d6142d8fa003104d9f0ec145330b1c498b"
+      },
+      {
+        "source": "playwright",
+        "project": "combined-firefox",
+        "capabilityId": "combined-ui-api-database",
+        "file": "tests/combined/customer/profile.spec.ts",
+        "titlePath": [
+          "Combined customer profile",
+          "should persist customer profile changes made through the UI"
+        ],
+        "testId": "v1:7bb2415904831200b0e0d8f499e48411fb233873a96505071a4b732bc0ebc0fb"
+      },
+      {
+        "source": "playwright",
+        "project": "combined-webkit",
+        "capabilityId": "combined-ui-api-database",
+        "file": "tests/combined/products/details.spec.ts",
+        "titlePath": [
+          "Combined product details",
+          "should display product details consistent with the REST API and database"
+        ],
+        "testId": "v1:0494d6587d09a61923a2d520871f439dc6065a323ddd5d4e6f214ba2c9826e92"
+      },
+      {
+        "source": "playwright",
+        "project": "combined-webkit",
+        "capabilityId": "combined-ui-api",
+        "file": "tests/combined/customer/account.spec.ts",
+        "titlePath": [
+          "Combined customer account",
+          "should authenticate an API-provisioned customer through the UI and display the correct profile details"
+        ],
+        "testId": "v1:16ebc66c4b0257a7553b5136c177a06be22b7fe8b7dd88a5e2d5a6b2450a3d47"
+      },
+      {
+        "source": "playwright",
+        "project": "combined-webkit",
+        "capabilityId": "combined-ui-api-database",
+        "file": "tests/combined/customer/profile.spec.ts",
+        "titlePath": [
+          "Combined customer profile",
+          "should preserve unmodified customer attributes following a UI profile update"
+        ],
+        "testId": "v1:2a010919f89a771deee0acb628b087d6142d8fa003104d9f0ec145330b1c498b"
+      },
+      {
+        "source": "playwright",
+        "project": "combined-webkit",
+        "capabilityId": "combined-ui-api-database",
+        "file": "tests/combined/customer/profile.spec.ts",
+        "titlePath": [
+          "Combined customer profile",
+          "should persist customer profile changes made through the UI"
+        ],
+        "testId": "v1:7bb2415904831200b0e0d8f499e48411fb233873a96505071a4b732bc0ebc0fb"
+      },
+      {
+        "source": "playwright",
+        "project": "database",
+        "capabilityId": "standalone-database",
+        "file": "tests/database/products/catalogue-integrity.spec.ts",
+        "titlePath": [
+          "Product catalogue integrity",
+          "Product catalogue contains products"
+        ],
+        "testId": "v1:002f8da59903172924fac7f9c92f291e31a6b90a6e2ea1cbe2aa5f507c9292f9"
+      },
+      {
+        "source": "playwright",
+        "project": "database",
+        "capabilityId": "standalone-database",
+        "file": "tests/database/products/catalogue-integrity.spec.ts",
+        "titlePath": [
+          "Product catalogue integrity",
+          "Product boolean flags contain valid values"
+        ],
+        "testId": "v1:32ad5ada66563a0cb975a401c329d53c3092d5370c689e425e4b639a7791fbef"
+      },
+      {
+        "source": "playwright",
+        "project": "database",
+        "capabilityId": "standalone-database",
+        "file": "tests/database/products/catalogue-integrity.spec.ts",
+        "titlePath": [
+          "Product catalogue integrity",
+          "Product descriptions respect maximum length"
+        ],
+        "testId": "v1:64e8c7429de7311694fb441b1cdd268069ef4ace6492492303fb3d7b700c1dc0"
+      },
+      {
+        "source": "playwright",
+        "project": "database",
+        "capabilityId": "standalone-database",
+        "file": "tests/database/products/catalogue-integrity.spec.ts",
+        "titlePath": [
+          "Product catalogue integrity",
+          "Product names are valid"
+        ],
+        "testId": "v1:864e786b27032d83dd3824325034f08388c3d297dceaecbf7e79a6149b9a02f8"
+      },
+      {
+        "source": "playwright",
+        "project": "database",
+        "capabilityId": "standalone-database",
+        "file": "tests/database/products/catalogue-integrity.spec.ts",
+        "titlePath": [
+          "Product catalogue integrity",
+          "Products have an assigned image"
+        ],
+        "testId": "v1:ecd048d946ed29b2e31c11aa4ca732071a8d89f0af435a6edad336174005b2d1"
+      },
+      {
+        "source": "playwright",
+        "project": "firefox",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/products.spec.ts",
+        "titlePath": [
+          "product search returns expected results for 'sledgehammer'"
+        ],
+        "testId": "v1:1c59ee7ac1977f08139f7fc4fb131d5a5cc67a5847cd7fda52c989b3bc82c10f"
+      },
+      {
+        "source": "playwright",
+        "project": "firefox",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/products.spec.ts",
+        "titlePath": [
+          "category filter returns expected products for 'Hammer'"
+        ],
+        "testId": "v1:1c95224ad4c6994f28c192f06a4aed7beb90bec4e36e8a59d8888422fa44f608"
+      },
+      {
+        "source": "playwright",
+        "project": "firefox",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/auth.spec.ts",
+        "titlePath": [
+          "login fails when required fields are empty"
+        ],
+        "testId": "v1:41375fe089ff8cb1135b99729412bf6345d16758445991f122702cd7f4b71dfd"
+      },
+      {
+        "source": "playwright",
+        "project": "firefox",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/auth.spec.ts",
+        "titlePath": [
+          "login succeeds with valid credentials"
+        ],
+        "testId": "v1:5b60f2e85a70f667065c21156b499e9c71d0c3abe6828bd13cd732ceb7288329"
+      },
+      {
+        "source": "playwright",
+        "project": "firefox",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/products.spec.ts",
+        "titlePath": [
+          "product search returns no results for a nonexistent product"
+        ],
+        "testId": "v1:93e966c3c2b6a7b4fdddc9453da1d60cd4e2a44ad10a8c7f717ee596ca1cd81f"
+      },
+      {
+        "source": "playwright",
+        "project": "firefox",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/products.spec.ts",
+        "titlePath": [
+          "product search returns expected results for 'ham'"
+        ],
+        "testId": "v1:962d90038c4d3b3a29c8a2e4631836744ad0c808c8789f35d95ed48a430217f3"
+      },
+      {
+        "source": "playwright",
+        "project": "firefox",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/auth.spec.ts",
+        "titlePath": [
+          "login fails with invalid credentials"
+        ],
+        "testId": "v1:aa15d9ca6db3c8751056ca409ede3dcbfe2ce2b85955bff99b0cbb81a10fb860"
+      },
+      {
+        "source": "playwright",
+        "project": "firefox",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/products.spec.ts",
+        "titlePath": [
+          "category filter returns expected products for 'Pliers'"
+        ],
+        "testId": "v1:ba2e2cb068e247a725e5b2b374a6e807cfbdc118240f808558db1b3fa931fa29"
+      },
+      {
+        "source": "playwright",
+        "project": "firefox",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/homepage.spec.ts",
+        "titlePath": [
+          "homepage loads successfully"
+        ],
+        "testId": "v1:d23ab8bd742a57837fe64dab16e6374fdf502ecf92009f38d0dc6f3a21cc909c"
+      },
+      {
+        "source": "playwright",
+        "project": "firefox",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/products.spec.ts",
+        "titlePath": [
+          "product search returns expected results for 'pliers'"
+        ],
+        "testId": "v1:edd14411149f96f9f8fed850f0d77d8fb8a1da156fecfa7b55d6013f849488a3"
+      },
+      {
+        "source": "playwright",
+        "project": "webkit",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/products.spec.ts",
+        "titlePath": [
+          "product search returns expected results for 'sledgehammer'"
+        ],
+        "testId": "v1:1c59ee7ac1977f08139f7fc4fb131d5a5cc67a5847cd7fda52c989b3bc82c10f"
+      },
+      {
+        "source": "playwright",
+        "project": "webkit",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/products.spec.ts",
+        "titlePath": [
+          "category filter returns expected products for 'Hammer'"
+        ],
+        "testId": "v1:1c95224ad4c6994f28c192f06a4aed7beb90bec4e36e8a59d8888422fa44f608"
+      },
+      {
+        "source": "playwright",
+        "project": "webkit",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/auth.spec.ts",
+        "titlePath": [
+          "login fails when required fields are empty"
+        ],
+        "testId": "v1:41375fe089ff8cb1135b99729412bf6345d16758445991f122702cd7f4b71dfd"
+      },
+      {
+        "source": "playwright",
+        "project": "webkit",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/auth.spec.ts",
+        "titlePath": [
+          "login succeeds with valid credentials"
+        ],
+        "testId": "v1:5b60f2e85a70f667065c21156b499e9c71d0c3abe6828bd13cd732ceb7288329"
+      },
+      {
+        "source": "playwright",
+        "project": "webkit",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/products.spec.ts",
+        "titlePath": [
+          "product search returns no results for a nonexistent product"
+        ],
+        "testId": "v1:93e966c3c2b6a7b4fdddc9453da1d60cd4e2a44ad10a8c7f717ee596ca1cd81f"
+      },
+      {
+        "source": "playwright",
+        "project": "webkit",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/products.spec.ts",
+        "titlePath": [
+          "product search returns expected results for 'ham'"
+        ],
+        "testId": "v1:962d90038c4d3b3a29c8a2e4631836744ad0c808c8789f35d95ed48a430217f3"
+      },
+      {
+        "source": "playwright",
+        "project": "webkit",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/auth.spec.ts",
+        "titlePath": [
+          "login fails with invalid credentials"
+        ],
+        "testId": "v1:aa15d9ca6db3c8751056ca409ede3dcbfe2ce2b85955bff99b0cbb81a10fb860"
+      },
+      {
+        "source": "playwright",
+        "project": "webkit",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/products.spec.ts",
+        "titlePath": [
+          "category filter returns expected products for 'Pliers'"
+        ],
+        "testId": "v1:ba2e2cb068e247a725e5b2b374a6e807cfbdc118240f808558db1b3fa931fa29"
+      },
+      {
+        "source": "playwright",
+        "project": "webkit",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/homepage.spec.ts",
+        "titlePath": [
+          "homepage loads successfully"
+        ],
+        "testId": "v1:d23ab8bd742a57837fe64dab16e6374fdf502ecf92009f38d0dc6f3a21cc909c"
+      },
+      {
+        "source": "playwright",
+        "project": "webkit",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/products.spec.ts",
+        "titlePath": [
+          "product search returns expected results for 'pliers'"
+        ],
+        "testId": "v1:edd14411149f96f9f8fed850f0d77d8fb8a1da156fecfa7b55d6013f849488a3"
+      }
+    ],
+    "browserstack": [
+      {
+        "source": "browserstack",
+        "project": "browserstack-chrome-windows",
+        "scenario": "customer-profile-integrity",
+        "capabilityId": "combined-ui-api-database",
+        "file": "tests/combined/customer/profile.spec.ts",
+        "titlePath": [
+          "Combined customer profile",
+          "should preserve unmodified customer attributes following a UI profile update"
+        ],
+        "testId": "v1:2a010919f89a771deee0acb628b087d6142d8fa003104d9f0ec145330b1c498b"
+      },
+      {
+        "source": "browserstack",
+        "project": "browserstack-chrome-windows",
+        "scenario": "customer-profile-persistence",
+        "capabilityId": "combined-ui-api-database",
+        "file": "tests/combined/customer/profile.spec.ts",
+        "titlePath": [
+          "Combined customer profile",
+          "should persist customer profile changes made through the UI"
+        ],
+        "testId": "v1:7bb2415904831200b0e0d8f499e48411fb233873a96505071a4b732bc0ebc0fb"
+      },
+      {
+        "source": "browserstack",
+        "project": "browserstack-chrome-windows",
+        "scenario": "homepage",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/homepage.spec.ts",
+        "titlePath": [
+          "homepage loads successfully"
+        ],
+        "testId": "v1:d23ab8bd742a57837fe64dab16e6374fdf502ecf92009f38d0dc6f3a21cc909c"
+      },
+      {
+        "source": "browserstack",
+        "project": "browserstack-edge-windows",
+        "scenario": "customer-profile-integrity",
+        "capabilityId": "combined-ui-api-database",
+        "file": "tests/combined/customer/profile.spec.ts",
+        "titlePath": [
+          "Combined customer profile",
+          "should preserve unmodified customer attributes following a UI profile update"
+        ],
+        "testId": "v1:2a010919f89a771deee0acb628b087d6142d8fa003104d9f0ec145330b1c498b"
+      },
+      {
+        "source": "browserstack",
+        "project": "browserstack-edge-windows",
+        "scenario": "customer-profile-persistence",
+        "capabilityId": "combined-ui-api-database",
+        "file": "tests/combined/customer/profile.spec.ts",
+        "titlePath": [
+          "Combined customer profile",
+          "should persist customer profile changes made through the UI"
+        ],
+        "testId": "v1:7bb2415904831200b0e0d8f499e48411fb233873a96505071a4b732bc0ebc0fb"
+      },
+      {
+        "source": "browserstack",
+        "project": "browserstack-edge-windows",
+        "scenario": "homepage",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/homepage.spec.ts",
+        "titlePath": [
+          "homepage loads successfully"
+        ],
+        "testId": "v1:d23ab8bd742a57837fe64dab16e6374fdf502ecf92009f38d0dc6f3a21cc909c"
+      },
+      {
+        "source": "browserstack",
+        "project": "browserstack-firefox-windows",
+        "scenario": "customer-profile-integrity",
+        "capabilityId": "combined-ui-api-database",
+        "file": "tests/combined/customer/profile.spec.ts",
+        "titlePath": [
+          "Combined customer profile",
+          "should preserve unmodified customer attributes following a UI profile update"
+        ],
+        "testId": "v1:2a010919f89a771deee0acb628b087d6142d8fa003104d9f0ec145330b1c498b"
+      },
+      {
+        "source": "browserstack",
+        "project": "browserstack-firefox-windows",
+        "scenario": "customer-profile-persistence",
+        "capabilityId": "combined-ui-api-database",
+        "file": "tests/combined/customer/profile.spec.ts",
+        "titlePath": [
+          "Combined customer profile",
+          "should persist customer profile changes made through the UI"
+        ],
+        "testId": "v1:7bb2415904831200b0e0d8f499e48411fb233873a96505071a4b732bc0ebc0fb"
+      },
+      {
+        "source": "browserstack",
+        "project": "browserstack-firefox-windows",
+        "scenario": "homepage",
+        "capabilityId": "standalone-ui",
+        "file": "tests/ui/homepage.spec.ts",
+        "titlePath": [
+          "homepage loads successfully"
+        ],
+        "testId": "v1:d23ab8bd742a57837fe64dab16e6374fdf502ecf92009f38d0dc6f3a21cc909c"
+      }
+    ],
+    "performance": [
+      {
+        "source": "k6",
+        "scenario": "catalogue-browsing",
+        "file": "performance/tests/api/catalogue-browsing.ts",
+        "capabilityId": "api-performance",
+        "workload": {
+          "executor": "constant-vus",
+          "virtualUsers": 10,
+          "durationMs": 60000,
+          "gracefulStopMs": 5000,
+          "thinkTimeMs": 1000
+        },
+        "thresholds": [
+          {
+            "metric": "http_req_duration{phase:workload}",
+            "expression": "p(95)<100",
+            "unit": "milliseconds"
+          },
+          {
+            "metric": "http_req_duration{phase:workload}",
+            "expression": "p(99)<200",
+            "unit": "milliseconds"
+          },
+          {
+            "metric": "http_req_failed{phase:workload}",
+            "expression": "rate==0",
+            "unit": "ratio"
+          },
+          {
+            "metric": "checks{phase:workload}",
+            "expression": "rate==1",
+            "unit": "ratio"
+          },
+          {
+            "metric": "http_reqs{phase:workload}",
+            "expression": "count>=500",
+            "unit": "count"
+          }
+        ],
+        "checks": [
+          "status is 200",
+          "response contains valid JSON",
+          "current page is 1",
+          "product catalogue is non-empty",
+          "products contain essential attributes"
+        ]
+      },
+      {
+        "source": "k6",
+        "scenario": "product-details",
+        "file": "performance/tests/api/product-details.ts",
+        "capabilityId": "api-performance",
+        "workload": {
+          "executor": "constant-vus",
+          "virtualUsers": 10,
+          "durationMs": 60000,
+          "gracefulStopMs": 5000,
+          "thinkTimeMs": 1000
+        },
+        "thresholds": [
+          {
+            "metric": "http_req_duration{phase:workload}",
+            "expression": "p(95)<100",
+            "unit": "milliseconds"
+          },
+          {
+            "metric": "http_req_duration{phase:workload}",
+            "expression": "p(99)<150",
+            "unit": "milliseconds"
+          },
+          {
+            "metric": "http_req_failed{phase:workload}",
+            "expression": "rate==0",
+            "unit": "ratio"
+          },
+          {
+            "metric": "checks{phase:workload}",
+            "expression": "rate==1",
+            "unit": "ratio"
+          },
+          {
+            "metric": "http_reqs{phase:workload}",
+            "expression": "count>=500",
+            "unit": "count"
+          }
+        ],
+        "checks": [
+          "status is 200",
+          "response contains valid JSON",
+          "product ID matches requested ID",
+          "product contains essential attributes",
+          "product contains category and brand",
+          "product specifications are valid"
+        ]
+      }
+    ]
+  }
+}
