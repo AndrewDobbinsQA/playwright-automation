@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from 'node:util';
+
 import type { ExpectedExecutionInventory } from '../inventory/types';
 import {
   appendPublicationHistory, prepareHistoryRecord, readPublicationHistory,
@@ -35,6 +37,8 @@ export interface Reconciliation {
   added: number;
   retained: number;
   ignored: number;
+  // These artifacts remain in GitHub Actions, never in the public archive.
+  excludedDirtyFramework: string[];
 }
 
 /** Reconcile every page of retained artifacts rather than just the triggering
@@ -53,7 +57,11 @@ export async function reconcileCiPublication(
   const records: PublicationRecord[] = history.records;
   const prepared: PublicationRecord[] = [];
   const referenceCache = new Map<string, ExpectedExecutionInventory>();
-  const summary: Reconciliation = { added: 0, retained: 0, ignored: 0 };
+  const summary: Reconciliation = { added: 0, retained: 0, ignored: 0, excludedDirtyFramework: [] };
+  const excluded: { candidate: CiArtifactCandidate; executionId: string }[] = [];
+  const executionIdExists = (id: string) =>
+    [...records, ...prepared].some(entry => entry.evidence.executionId === id) ||
+    excluded.some(entry => entry.executionId === id);
   const seen = new Set<string>();
   let finished = false;
 
@@ -76,6 +84,16 @@ export async function reconcileCiPublication(
       if (match === 'retained') {
         if (!seen.has(candidate.artifact.id)) summary.retained++;
         seen.add(candidate.artifact.id);
+        continue;
+      }
+
+      const previousExclusion = excluded.find(({ candidate: prior }) =>
+        prior.artifact.id === candidate.artifact.id ||
+        (prior.runId === candidate.runId && prior.attempt === candidate.attempt));
+      if (previousExclusion) {
+        if (!isDeepStrictEqual(previousExclusion.candidate, candidate)) {
+          throw new Error('Conflicting excluded artifact or CI attempt');
+        }
         continue;
       }
 
@@ -108,9 +126,22 @@ export async function reconcileCiPublication(
           { kind: 'ci', run: run.run, artifact: { ...candidate.artifact, downloadedDigest } },
           repositoryId, admittedAt,
         );
-        if (!result.valid) throw new Error(`Candidate evidence rejected: ${result.code}`);
+        if (!result.valid) {
+          if (result.code !== 'INELIGIBLE_DIRTY_CI_FRAMEWORK') {
+            throw new Error(`Candidate evidence rejected: ${result.code}`);
+          }
+          // A fully checked but non-admissible artifact cannot hold up
+          // unrelated valid evidence. Keep its immutable source artifact in
+          // Actions; retain only a bounded, in-memory exclusion observation.
+          if (result.executionId !== capture.executionId || executionIdExists(capture.executionId)) {
+            throw new Error('Duplicate execution identifier or mismatched source');
+          }
+          excluded.push({ candidate, executionId: capture.executionId });
+          summary.excludedDirtyFramework.push(candidate.artifact.id);
+          continue;
+        }
         if (result.record.evidence.source !== candidate.source ||
-            [...records, ...prepared].some(entry => entry.evidence.executionId === result.record.evidence.executionId)) {
+            executionIdExists(result.record.evidence.executionId)) {
           throw new Error('Duplicate execution identifier or mismatched source');
         }
         prepared.push(result.record);

@@ -30,7 +30,7 @@ export interface PublicationRecord {
 
 type HistoryErrorCode =
   | 'UNSAFE_DIRECTORY' | 'INVALID_SELECTION' | 'INVALID_REFERENCE' | 'REFERENCE_MISMATCH'
-  | 'ARTIFACT_REJECTED' | 'INVALID_RECORD' | 'INELIGIBLE_RECORD' | 'HISTORY_LIMIT'
+  | 'ARTIFACT_REJECTED' | 'INVALID_RECORD' | 'INELIGIBLE_RECORD' | 'INELIGIBLE_DIRTY_CI_FRAMEWORK' | 'HISTORY_LIMIT'
   | 'UNEXPECTED_HISTORY_ENTRY' | 'DUPLICATE_CI_ATTEMPT' | 'EXECUTION_CONFLICT'
   | 'HISTORY_WRITE_FAILED' | 'AGGREGATION_REJECTED';
 
@@ -146,7 +146,29 @@ export function prepareHistoryRecord(
   const reference = validateExpectedInventory(independentlyGeneratedInventory);
   const captured = validateExpectedInventory(associated.inventory);
   if (!reference.valid || !captured.valid) return failure('INVALID_REFERENCE', executionId);
-  if (!isDeepStrictEqual(reference.inventory, captured.inventory)) return failure('REFERENCE_MISMATCH', executionId);
+  if (!isDeepStrictEqual(reference.inventory, captured.inventory)) {
+    // The only recoverable inventory difference is an explicitly dirty CI
+    // checkout with otherwise identical contents and the same known SHA.
+    // Compare a copy only for classification. Never rewrite the captured
+    // revision, pass it off as clean, or create an admission record for it.
+    if (reference.inventory.framework.workingTreeState === 'clean' &&
+        captured.inventory.framework.workingTreeState === 'dirty' &&
+        isDeepStrictEqual(reference.inventory, {
+          ...captured.inventory,
+          framework: { ...captured.inventory.framework, workingTreeState: 'clean' },
+        })) {
+      const validated = validateExecutionEvidenceAgainstInventory(associated.evidence, captured.inventory);
+      if (!validated.valid || validated.evidence.executionId !== executionId) {
+        return failure('INVALID_RECORD', executionId);
+      }
+      const eligibility = checkPublicationEligibility(validated.evidence, authority, trustedRepositoryId);
+      if (validated.evidence.provenance.origin === 'github-actions' &&
+          !eligibility.eligible && eligibility.reason === 'UNVERIFIABLE_FRAMEWORK_REVISION') {
+        return failure('INELIGIBLE_DIRTY_CI_FRAMEWORK', executionId);
+      }
+    }
+    return failure('REFERENCE_MISMATCH', executionId);
+  }
 
   return validateRecord({
     recordVersion: PUBLICATION_RECORD_VERSION,

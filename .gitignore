@@ -14,6 +14,8 @@ node_modules/
 /log/
 /local.log
 /playwright-browserstack-sdk.config.ts
+/playwright-browserstack-sdk.config.temp.json
+/browserstackSetupConfig.json
 
 # Performance testing
 /performance-results/
