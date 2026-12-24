@@ -227,6 +227,9 @@ class ViewNode {
   hidden = false;
   value = '';
   id = '';
+  focused = false;
+
+  focus(): void { this.focused = true; }
   private attributes = new Map<string, string>();
   private listeners = new Map<string, (() => void | Promise<void>)[]>();
   private styleProperties = new Map<string, string>();
@@ -768,16 +771,209 @@ test.describe('Capability dashboard presentation behaviour', () => {
     await search.dispatch('input');
     expect(view.content.findClass('evidence-card')).toHaveLength(0);
     expect(view.content.findClass('evidence-group-count')[0].textContent).toBe('No matching targeted scopes');
-    search.value = '';
-    await search.dispatch('input');
+    const clear = view.content.findClass('evidence-search-clear')[0];
+    expect(clear.hidden).toBe(false);
+    await clear.dispatch('click');
+    expect(search.value).toBe('');
+    expect(search.focused).toBe(true);
+    expect(clear.hidden).toBe(true);
     expect(rows.filter(row => !row.hidden)).toHaveLength(10);
+    expect(view.content.findClass('evidence-group-count')[0].textContent).toBe('Showing 10 of 12 targeted scopes');
   });
 
   test('displays a newer incomplete attempt without replacing the complete result', async () => {
     const view = await renderView(dashboard(absent('latest'), playwright('baseline')));
     expect(view.content.findClass('evidence-notice')[0].textContent).toContain('Newer attempt');
     expect(view.content.findClass('result-total')[0].textContent).toContain('1/1');
-    expect(view.content.textContent).toContain('Execution history (2)');
+    expect(view.content.findClass('evidence-history')[0].findClass('evidence-disclosure-count')[0].textContent).toBe('2 executions');
+  });
+
+  test('keeps three dated history rows compact with independent collapsed disclosures', async () => {
+    const newest = playwright('newest');
+    newest.finishedAt = '2026-12-24T07:27:18Z';
+    const middle = playwright('middle');
+    middle.finishedAt = '2026-12-23T16:50:20Z';
+    const oldest = playwright('oldest');
+    oldest.finishedAt = '2026-12-23T07:58:11Z';
+    const view = await renderView(dashboard(newest, middle, oldest));
+    const history = view.content.findClass('evidence-history')[0];
+    expect(history.open).toBe(false);
+    expect(history.findClass('evidence-disclosure-label')[0].textContent).toBe('Execution history');
+    expect(history.findClass('evidence-disclosure-count')[0].textContent).toBe('3 executions');
+    expect(history.textContent).not.toContain('All history times in UTC');
+    const rows = history.findClass('evidence-history-entry');
+    expect(rows).toHaveLength(3);
+    expect(rows.every(item => !item.open && item.getAttribute('name') === null)).toBe(true);
+    const summaries = rows.map(item => item.findClass('evidence-history-summary')[0]);
+    expect(summaries.map(summary => (summary.children[0] as ViewNode & { dateTime: string }).dateTime))
+      .toEqual([newest.finishedAt, middle.finishedAt, oldest.finishedAt]);
+    expect(summaries.map(summary => summary.findClass('evidence-history-outcome')[0].textContent))
+      .toEqual(['1/1 passed · 0 failed', '1/1 passed · 0 failed', '1/1 passed · 0 failed']);
+    for (const [index, summary] of summaries.entries()) {
+      expect(summary.textContent).not.toContain('UTC');
+      expect(summary.textContent).not.toContain('Execution details');
+      expect(summary.textContent).not.toContain('Complete evidence');
+      expect(summary.findClass('evidence-history-exception')).toHaveLength(0);
+      const expanded = rows[index].findClass('evidence-history-details')[0];
+      expect(expanded.textContent).toContain('Completed · Complete evidence · all selected executions assessed');
+      expect(expanded.findClass('evidence-provenance')[0].open).toBe(false);
+    }
+  });
+
+  test('identifies missing evidence on a collapsed failed-to-start history row', async () => {
+    const view = await renderView(dashboard(absent('missing'), playwright('baseline')));
+    const row = view.content.findClass('evidence-history-entry')[0];
+    const summary = row.findClass('evidence-history-summary')[0];
+    expect(summary.textContent).toContain('0/1 passed · 0 failed');
+    expect(summary.findClass('evidence-history-exception')[0].textContent)
+      .toBe('Failed to start · Missing evidence');
+    expect(row.findClass('evidence-history-details')[0].textContent).toContain('0/1 assessed');
+  });
+
+  test('distinguishes incomplete overall execution from complete capability evidence in history', async () => {
+    const run = playwright('partial-overall');
+    run.coverage = { expected: 2, complete: 1, partial: 0, missing: 1, completeness: 'partial' };
+    const view = await renderView(dashboard(run));
+    const row = view.content.findClass('evidence-history-entry')[0];
+    expect(row.findClass('evidence-history-exception')[0].textContent).toBe('Incomplete overall execution');
+    expect(row.findClass('evidence-history-details')[0].textContent).toContain('Overall execution: Partial evidence');
+  });
+
+  test('retains a concise unexpected-pass indicator even with complete history evidence', async () => {
+    const run = playwright('unexpected');
+    run.capabilities[0].outcomes.passed = 0;
+    run.capabilities[0].outcomes['unexpected-pass'] = 1;
+    const view = await renderView(dashboard(run));
+    const row = view.content.findClass('evidence-history-entry')[0];
+    expect(row.findClass('evidence-history-outcome')[0].textContent).toBe('0/1 passed · 0 failed');
+    expect(row.findClass('evidence-history-exception')[0].textContent).toBe('1 unexpected pass');
+    expect(row.findClass('evidence-history-details')[0].textContent).toContain('1 unexpected pass');
+  });
+
+  test('summarises multiple other outcomes without hiding their individual historical counts', async () => {
+    const run = inventorySelection(2);
+    run.capabilities[0].outcomes.passed = 0;
+    run.capabilities[0].outcomes['expected-failure'] = 1;
+    run.capabilities[0].outcomes.flaky = 1;
+    const view = await renderView(dashboard(run));
+    const row = view.content.findClass('evidence-history-entry')[0];
+    expect(row.findClass('evidence-history-exception')[0].textContent).toBe('2 other outcomes');
+    const details = row.findClass('evidence-history-details')[0].textContent;
+    expect(details).toContain('1 verified expected failure');
+    expect(details).toContain('1 flaky');
+  });
+
+  test('retains all historical performance measurements and recorded requirements inside the expanded row', async () => {
+    const run = performance('measured');
+    const view = await renderView(dashboard(run), { capabilityId: 'api-performance' });
+    const row = view.content.findClass('evidence-history-entry')[0];
+    expect(row.findClass('evidence-history-summary')[0].textContent).not.toContain('37.56 ms');
+    const panel = row.findClass('evidence-history-workload')[0];
+    const rows = panel.findClass('evidence-history-measurement');
+    expect(rows.map(item => item.findClass('evidence-history-measurement-name')[0].textContent)).toEqual([
+      '95th percentile response time', '99th percentile response time', 'Request failure rate',
+      'Response check pass rate', 'Workload request volume', 'Throughput',
+    ]);
+    expect(rows.map(item => item.findClass('evidence-history-measurement-value')[0].textContent))
+      .toEqual(['37.56 ms', '70.84 ms', '0%', '100%', '590', '9.83 req/s']);
+    expect(rows.map(item => (item.findClass('evidence-history-measurement-requirement')[0].children[1] as ViewNode).textContent))
+      .toEqual(['Below 100 ms', 'Below 200 ms', 'Exactly 0%', 'Exactly 100%', 'At least 500 requests', '—']);
+    expect(panel.findClass('evidence-history-threshold-summary')[0].textContent)
+      .toBe('Thresholds: 5 passed · 0 failed · 0 not assessed');
+    expect(panel.findClass('evidence-raw-thresholds')[0].open).toBe(false);
+    expect(row.findClass('evidence-provenance')).toHaveLength(1);
+  });
+
+  test('identifies unassessed performance history without fabricating metrics', async () => {
+    const run = performance('unassessed');
+    const { metrics: _metrics, ...unmeasured } = run.capabilities[0].scenarios[0].result!;
+    run.capabilities[0].scenarios[0].result = {
+      ...unmeasured, outcome: 'not-assessed',
+      thresholds: unmeasured.thresholds.map(({ actualValue: _actual, ...threshold }) => ({
+        ...threshold, outcome: 'not-assessed' as const,
+      })),
+    };
+    run.capabilities[0].outcomes = { passed: 0, failed: 0, 'not-assessed': 1 };
+    const view = await renderView(dashboard(run), { capabilityId: 'api-performance' });
+    const row = view.content.findClass('evidence-history-entry')[0];
+    expect(row.findClass('evidence-history-exception')[0].textContent).toBe('1 not assessed');
+    const measurements = row.findClass('evidence-history-measurement');
+    expect(measurements.every(item => item.findClass('evidence-history-measurement-value')[0].textContent === 'Not recorded'))
+      .toBe(true);
+    expect(row.findClass('evidence-history-threshold-summary')[0].textContent)
+      .toBe('Thresholds: 0 passed · 0 failed · 5 not assessed');
+  });
+
+  test('uses readable execution details in the current and historical disclosures', async () => {
+    const view = await renderView(dashboard(playwright('one')));
+    const details = view.content.findClass('evidence-provenance');
+    expect(details).toHaveLength(2);
+    expect(details.every(item => (item.children[0] as ViewNode).textContent === 'Execution details')).toBe(true);
+    expect(view.content.findClass('evidence-history')[0].findClass('evidence-disclosure-count')[0].textContent)
+      .toBe('1 execution');
+    expect(view.content.textContent).not.toContain('Execution provenance');
+  });
+
+  test('uses each historical workload’s own recorded limits and preserves failed and near-perfect assessments', async () => {
+    const older = performance('older');
+    const latest = performance('latest');
+    latest.finishedAt = '2026-12-24T08:00:00Z';
+    const oldResult = older.capabilities[0].scenarios[0].result!;
+    oldResult.thresholds[0] = { ...oldResult.thresholds[0], expression: 'p(95)<30', outcome: 'failed', actualValue: 37.56 };
+    oldResult.thresholds[2] = { ...oldResult.thresholds[2], outcome: 'failed', actualValue: 0.00001 };
+    oldResult.thresholds[3] = { ...oldResult.thresholds[3], outcome: 'failed', actualValue: 0.99999 };
+    oldResult.thresholds[4] = { ...oldResult.thresholds[4], expression: 'count>=600', outcome: 'failed', actualValue: 590 };
+    oldResult.outcome = 'failed';
+    older.capabilities[0].outcomes = { passed: 0, failed: 1, 'not-assessed': 0 };
+    const view = await renderView(dashboard(latest, older), { capabilityId: 'api-performance' });
+    const history = view.content.findClass('evidence-history')[0];
+    const [current, previous] = history.findClass('evidence-history-workload');
+    expect(current.textContent).toContain('Below 100 ms');
+    expect(previous.textContent).toContain('Below 30 ms');
+    expect(previous.textContent).toContain('At least 600 requests');
+    expect(previous.textContent).toContain('<0.01%');
+    expect(previous.textContent).toContain('>99.99%');
+    expect(previous.findClass('evidence-history-threshold-state').map(item => item.textContent))
+      .toEqual(['Failed', 'Failed', 'Failed', 'Failed']);
+    expect(previous.findClass('evidence-history-threshold-summary')[0].textContent)
+      .toBe('Thresholds: 1 passed · 4 failed · 0 not assessed');
+  });
+
+  test('keeps historical measurements and threshold requirements separate for two workloads', async () => {
+    const run = performance('two-workloads');
+    run.scope = { source: 'k6', mode: 'full' };
+    const result = run.capabilities[0].scenarios[0].result!;
+    const other = structuredClone(result);
+    other.scenario = 'product-details';
+    other.thresholds[1].expression = 'p(99)<150';
+    other.metrics!.requests.ratePerSecond = 12.25;
+    run.capabilities[0].scenarios.push({ scenario: 'product-details', result: other });
+    run.capabilities[0].outcomes.passed = 2;
+    run.capabilities[0].coverage = { expected: 2, complete: 2, partial: 0, missing: 0, completeness: 'complete' };
+    run.coverage = { ...run.capabilities[0].coverage };
+    const view = await renderView(dashboard(run), { capabilityId: 'api-performance' });
+    const panels = view.content.findClass('evidence-history-workload');
+    expect(panels).toHaveLength(2);
+    expect(panels[0].textContent).toContain('Catalogue browsing');
+    expect(panels[0].textContent).toContain('Below 200 ms');
+    expect(panels[0].textContent).toContain('9.83 req/s');
+    expect(panels[1].textContent).toContain('Product details');
+    expect(panels[1].textContent).toContain('Below 150 ms');
+    expect(panels[1].textContent).toContain('12.25 req/s');
+  });
+
+  test('does not invent measurements or requirements for a missing historical workload', async () => {
+    const run = performance('missing-workload');
+    run.capabilities[0].scenarios[0].result = null;
+    run.capabilities[0].coverage = { ...missing };
+    run.coverage = { ...missing };
+    run.capabilities[0].outcomes = { passed: 0, failed: 0, 'not-assessed': 0 };
+    run.capabilities[0].recordedResults = 0;
+    const view = await renderView(dashboard(run), { capabilityId: 'api-performance' });
+    const panel = view.content.findClass('evidence-history-workload')[0];
+    expect(panel.textContent).toContain('No workload result recorded.');
+    expect(panel.findClass('evidence-history-measurement')).toHaveLength(0);
+    expect(panel.findClass('evidence-history-threshold-summary')).toHaveLength(0);
   });
 
   test('keeps historical records available when there are no selected executions', async () => {
@@ -820,6 +1016,93 @@ test.describe('Capability dashboard presentation behaviour', () => {
     expect((await renderView(dashboard(next, old), { storage })).content.findClass('evidence-fresh')).toHaveLength(1);
     await renderView(dashboard(old), { storage });
     expect((await renderView(dashboard(next, old), { storage })).content.findClass('evidence-fresh')).toHaveLength(0);
+  });
+
+  for (const lane of ['local', 'ci'] as const) {
+    for (const [freshFull, freshTargeted, label] of [
+      [false, false, null],
+      [true, false, 'New full suite evidence'],
+      [false, true, 'New targeted evidence'],
+      [true, true, 'New full suite and targeted evidence'],
+    ] as const) {
+      test(`identifies fresh ${lane} scopes: ${label ?? 'no new evidence'}`, async () => {
+        const storage = new Map<string, string>();
+        const oldFull = playwright('old-full');
+        oldFull.scope = { source: 'playwright', mode: 'full' };
+        const oldTarget = playwright('old-target');
+        if (lane === 'ci') {
+          for (const run of [oldFull, oldTarget]) {
+            run.provenance = {
+              ...run.provenance, origin: 'github-actions', workflow: 'Regression',
+              runId: '1234', runAttempt: 1, ref: 'refs/heads/main', eventName: 'push',
+            };
+          }
+        }
+        const newFull = { ...oldFull, executionId: 'new-full', finishedAt: '2026-12-23T14:00:00Z' };
+        const newTarget = { ...oldTarget, executionId: 'new-target', finishedAt: '2026-12-23T13:00:00Z' };
+        const oldModel = dashboard(oldFull, oldTarget);
+        await renderView(oldModel, { storage });
+        const model = dashboard(
+          ...(freshFull ? [newFull] : []),
+          ...(freshTargeted ? [newTarget] : []),
+          oldFull, oldTarget,
+        );
+        const view = await renderView(model, { storage });
+        const cards = view.content.findClass('evidence-source-card');
+        const card = cards.find(item => item.dataset.lane === lane)!;
+        const indicators = card.findClass('evidence-overview-new');
+        expect(indicators.map(item => item.textContent)).toEqual(label ? [label] : []);
+        expect(cards.filter(item => item !== card).every(item =>
+          item.findClass('evidence-overview-new').length === 0)).toBe(true);
+
+        const choices = view.content.findClass('evidence-scope-choice');
+        const [full, targeted] = choices;
+        expect(choices.map(item => item.textContent)).toEqual([
+          'Full suite evidence', 'Targeted execution evidence',
+        ]);
+        expect(full.getAttribute('aria-pressed')).toBe('true');
+        expect(view.content.findClass('evidence-fresh')).toHaveLength(freshFull ? 1 : 0);
+        await targeted.dispatch('click');
+        const row = view.content.findClass('evidence-group-toggle')[0];
+        expect(row.findClass('evidence-overview-new').map(item => item.textContent))
+          .toEqual(freshTargeted ? ['New evidence'] : []);
+        expect(view.content.findClass('evidence-fresh')).toHaveLength(freshTargeted ? 1 : 0);
+        expect(card.findClass('evidence-overview-new').map(item => item.textContent))
+          .toEqual(label ? [label] : []);
+        await full.dispatch('click');
+        expect(view.content.findClass('evidence-fresh')).toHaveLength(freshFull ? 1 : 0);
+
+        const revisit = await renderView(model, { storage });
+        expect(revisit.content.findClass('evidence-overview-new')).toHaveLength(0);
+        expect(revisit.content.findClass('evidence-fresh')).toHaveLength(0);
+      });
+    }
+  }
+
+  test('uses a short freshness label for cloud evidence without adding scope navigation', async () => {
+    const storage = new Map<string, string>();
+    const old = browserstack('old-cloud');
+    const next = { ...old, executionId: 'new-cloud', finishedAt: '2026-12-23T13:00:00Z' };
+    await renderView(dashboard(old), { storage });
+    const view = await renderView(dashboard(next, old), { storage });
+    const cloud = view.content.findClass('evidence-source-card').find(card => card.dataset.lane === 'cloud')!;
+    expect(cloud.findClass('evidence-overview-new').map(item => item.textContent)).toEqual(['New evidence']);
+    expect(view.content.findClass('evidence-scope-choice')).toHaveLength(0);
+    expect(view.content.findClass('evidence-group-toggle')[0].findClass('evidence-overview-new')[0].textContent)
+      .toBe('New evidence');
+  });
+
+  test('uses scope-aware freshness wording for performance evidence', async () => {
+    const storage = new Map<string, string>();
+    const old = performance('old-performance');
+    const next = { ...old, executionId: 'new-performance', finishedAt: '2026-12-23T13:00:00Z' };
+    const options = { storage, capabilityId: 'api-performance' };
+    await renderView(dashboard(old), options);
+    const view = await renderView(dashboard(next, old), options);
+    const ci = view.content.findClass('evidence-source-card').find(card => card.dataset.lane === 'ci')!;
+    expect(ci.findClass('evidence-overview-new').map(item => item.textContent)).toEqual(['New targeted evidence']);
+    expect(view.content.findClass('evidence-scope-choice').map(item => item.textContent))
+      .toEqual(['Full suite evidence', 'Targeted execution evidence']);
   });
 
   test('shows a single readable targeted test and keeps its technical identity collapsed', async () => {
@@ -920,6 +1203,33 @@ test.describe('Capability dashboard presentation behaviour', () => {
     expect(identities.findClass('evidence-identity-item').filter(item => !item.hidden)).toHaveLength(10);
   });
 
+  test('clears test details search accessibly without changing other search fields', async () => {
+    const view = await renderView(dashboard(inventorySelection(10)));
+    const identities = view.content.findClass('evidence-test-identities')[0];
+    const search = identities.findClass('evidence-test-search')[0];
+    const clear = identities.findClass('evidence-search-clear')[0];
+    const label = identities.findClass('evidence-search-label')[0];
+    expect(label.getAttribute('for')).toBe(search.id);
+    expect(clear.getAttribute('aria-label')).toBe('Clear search');
+    expect(clear.hidden).toBe(true);
+    const selected = view.content.findClass('evidence-selection')[0];
+    const separate = selected.findClass('evidence-test-search')[0];
+    expect(separate.id).not.toBe(search.id);
+    separate.value = 'Scenario 2';
+    await separate.dispatch('input');
+    search.value = 'Scenario 3';
+    await search.dispatch('input');
+    expect(clear.hidden).toBe(false);
+    expect(identities.findClass('evidence-identity-item').filter(item => !item.hidden)).toHaveLength(1);
+    await clear.dispatch('click');
+    expect(search.value).toBe('');
+    expect(search.focused).toBe(true);
+    expect(clear.hidden).toBe(true);
+    expect(identities.findClass('evidence-search-count')[0].textContent).toBe('Showing 10 of 10 tests');
+    expect(identities.findClass('evidence-identity-item').every(item => !item.hidden)).toBe(true);
+    expect(separate.value).toBe('Scenario 2');
+  });
+
   test('provides search for larger readable selected test lists too', async () => {
     const view = await renderView(dashboard(inventorySelection(10)));
     const selection = view.content.findClass('evidence-selection')[0];
@@ -933,13 +1243,20 @@ test.describe('Capability dashboard presentation behaviour', () => {
     const disclosures = identities.findClass('evidence-identity-disclosure');
     expect(disclosures).toHaveLength(3);
     expect(disclosures.every(item => !item.open)).toBe(true);
-    expect(disclosures[1].children[0]).toMatchObject({ text: 'Scenario 1' });
+    expect(disclosures[1].children[0]).toMatchObject({ text: 'Scenario 1', className: 'evidence-identity-summary' });
+    expect(identities.findClass('evidence-disclosure-label')[0].textContent).toBe('Test details');
+    expect(identities.findClass('evidence-disclosure-count')[0].textContent).toBe('3 tests');
+    expect(identities.findClass('evidence-identity-list')[0].getAttribute('role')).toBe('list');
   });
 
   test('provides the single identity directly within its technical disclosure', async () => {
     const view = await renderView(dashboard(playwright('one')));
     const identities = view.content.findClass('evidence-test-identities')[0];
     expect(identities.findClass('evidence-single-identity')).toHaveLength(1);
+    expect(identities.findClass('evidence-disclosure-label')[0].textContent).toBe('Test details');
+    expect(identities.findClass('evidence-disclosure-count')).toHaveLength(0);
+    expect(identities.findClass('evidence-technical-label').map(label => label.textContent))
+      .toEqual(['Test ID', 'Test file']);
     expect(identities.findClass('evidence-identity-disclosure')).toHaveLength(0);
     expect(identities.findClass('evidence-canonical-id')).toHaveLength(1);
   });
@@ -1045,7 +1362,7 @@ test.describe('Capability dashboard presentation behaviour', () => {
     const copy = controls.findClass('evidence-copy-button')[0];
     const feedback = identities.findClass('evidence-copy-feedback')[0];
     expect(controls.children).toEqual([controls.findClass('evidence-canonical-id')[0], copy]);
-    expect(copy.getAttribute('aria-label')).toBe('Copy full canonical test identity');
+    expect(copy.getAttribute('aria-label')).toBe('Copy full test ID');
     await copy.dispatch('click');
     expect(view.clipboardWrites).toEqual([run.capabilities[0].selection.logicalTests[0].testId]);
     expect(copy.dataset.copyState).toBe('copied');
@@ -1102,6 +1419,8 @@ test.describe('Capability dashboard presentation behaviour', () => {
     expect(metrics[2].findClass('evidence-metric-limit')[0].style.getPropertyValue('--limit-position'))
       .toBe(`${200 / 250 * 100}%`);
     expect(metrics[3].textContent).toContain('Minimum: 500');
+    expect(view.content.findClass('evidence-metric-scale')[0].textContent).toBe('0 ms 250 ms');
+    expect(view.content.findClass('evidence-metric-scale')[1].textContent).toBe('0 650');
     expect(view.content.findClass('evidence-throughput')[0].textContent).toContain('9.83');
     expect(view.content.textContent).toContain('5 passed · 0 failed · 0 not assessed');
   });
@@ -1204,6 +1523,71 @@ test.describe('Capability dashboard presentation behaviour', () => {
       expect(tracks.every(track => track.dataset.metricMotion !== 'pending')).toBe(true);
       expect(view.content.textContent).toContain('37.56 ms');
     }
+  });
+
+  test('presents all configured performance thresholds in readable language without removing raw evidence', async () => {
+    const view = await renderView(dashboard(performance('readable-thresholds')), { capabilityId: 'api-performance' });
+    const rows = view.content.findClass('evidence-threshold-assessment');
+    expect(rows).toHaveLength(5);
+    expect(rows.map(row => row.findClass('evidence-threshold-heading')[0].textContent)).toEqual([
+      '95th percentile response time Passed',
+      '99th percentile response time Passed',
+      'Request failure rate Passed',
+      'Response check pass rate Passed',
+      'Workload request volume Passed',
+    ]);
+    expect(rows.map(row => row.findClass('evidence-threshold-requirement')[0].textContent)).toEqual([
+      'Requirement: Below 100 ms', 'Requirement: Below 200 ms',
+      'Requirement: Exactly 0%', 'Requirement: Exactly 100%', 'Requirement: At least 500 requests',
+    ]);
+    const recorded = rows.map(row => row.findClass('evidence-threshold-recorded')[0].textContent);
+    expect(recorded).toEqual([
+      'Recorded: 37.56 ms', 'Recorded: 70.84 ms', 'Recorded: 0%', 'Recorded: 100%', 'Recorded: 590',
+    ]);
+    const raw = view.content.findClass('evidence-raw-thresholds')[0];
+    expect(raw.open).toBe(false);
+    expect(raw.textContent).toContain('http_req_duration{phase:workload} p(95)<100: Passed · 37.56 ms');
+    expect(raw.textContent).toContain('checks{phase:workload} rate==1: Passed · 1 (ratio)');
+  });
+
+  test('uses configured operators and limits, preserves recorded failures and avoids rounding a nonzero failure rate to zero', async () => {
+    const run = performance('different-thresholds');
+    const result = run.capabilities[0].scenarios[0].result!;
+    result.thresholds[0] = { ...result.thresholds[0], expression: 'p(95)<=35.5', outcome: 'failed', actualValue: 37.56 };
+    result.thresholds[2] = { ...result.thresholds[2], expression: 'rate==0', outcome: 'failed', actualValue: 0.00001 };
+    result.thresholds[3] = { ...result.thresholds[3], expression: 'rate==1', outcome: 'failed', actualValue: 0.99999 };
+    const view = await renderView(dashboard(run), { capabilityId: 'api-performance' });
+    const rows = view.content.findClass('evidence-threshold-assessment');
+    expect(rows[0].textContent).toContain('Requirement: At most 35.5 ms');
+    expect(rows[0].textContent).toContain('Failed');
+    expect(rows[2].textContent).toContain('Recorded: <0.01%');
+    expect(rows[3].textContent).toContain('Recorded: >99.99%');
+    expect(view.content.findClass('evidence-raw-thresholds')[0].textContent).toContain('0.00001 (ratio)');
+  });
+
+  test('distinguishes unassessed thresholds with recorded observations from missing measurements', async () => {
+    const run = performance('unassessed-thresholds');
+    const result = run.capabilities[0].scenarios[0].result!;
+    result.thresholds[0] = { ...result.thresholds[0], outcome: 'not-assessed', actualValue: 37.56 };
+    result.thresholds[1] = { ...result.thresholds[1], outcome: 'not-assessed', actualValue: undefined };
+    const view = await renderView(dashboard(run), { capabilityId: 'api-performance' });
+    const rows = view.content.findClass('evidence-threshold-assessment');
+    expect(rows[0].textContent).toContain('Not assessed');
+    expect(rows[0].textContent).toContain('Recorded: 37.56 ms');
+    expect(rows[1].textContent).toContain('Not assessed');
+    expect(rows[1].textContent).toContain('Recorded: Not recorded');
+  });
+
+  test('retains unknown threshold expressions without inventing a stakeholder-facing interpretation', async () => {
+    const run = performance('custom-expression');
+    const result = run.capabilities[0].scenarios[0].result!;
+    result.thresholds[0] = { ...result.thresholds[0], expression: 'p(95)!=100', outcome: 'not-assessed' };
+    const view = await renderView(dashboard(run), { capabilityId: 'api-performance' });
+    const first = view.content.findClass('evidence-threshold-assessment')[0];
+    expect(first.textContent).toContain('Additional threshold');
+    expect(first.textContent).toContain('Requirement: See raw k6 expression');
+    expect(first.textContent).not.toContain('Below 100 ms');
+    expect(view.content.findClass('evidence-raw-thresholds')[0].textContent).toContain('p(95)!=100');
   });
 
   test('displays performance workload observations and threshold assessments', async () => {

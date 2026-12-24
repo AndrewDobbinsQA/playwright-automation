@@ -14,6 +14,7 @@
   const GROUP_PAGE_SIZE = 10;
   const COPY_CONFIRMATION_MS = 2500;
   let revisionDisclosureId = 0;
+  let searchInputId = 0;
   const labels = {
     passed: 'Passed', failed: 'Failed', flaky: 'Flaky',
     'expected-failure': 'Verified expected failure', 'unexpected-pass': 'Unexpected pass',
@@ -64,8 +65,9 @@
   function time(timestamp) {
     requireValue(typeof timestamp === 'string' && timestamp.endsWith('Z') &&
       Number.isFinite(Date.parse(timestamp)));
-    const node = element('time', '', date.format(new Date(timestamp)) + ' UTC');
+    const node = element('time', '', date.format(new Date(timestamp)));
     node.dateTime = timestamp;
+    node.title = date.format(new Date(timestamp)) + ' UTC';
     return node;
   }
 
@@ -137,9 +139,53 @@
     return `${count(result.outcomes.passed)}/${count(result.coverage.expected)} passed · ${count(result.outcomes.failed)} failed`;
   }
 
+  function countedDisclosure(label, quantity, noun, showSingle = true) {
+    const summary = element('summary', 'evidence-counted-summary');
+    summary.append(element('span', 'evidence-disclosure-label', label));
+    if (showSingle || quantity !== 1) {
+      summary.append(element('span', 'evidence-disclosure-count',
+        `${count(quantity)} ${noun}${quantity === 1 ? '' : 's'}`));
+    }
+    return summary;
+  }
+
+  function searchControl(labelText, placeholder, inputClass, onInput) {
+    const container = element('div', 'evidence-search-control');
+    const label = element('label', 'evidence-search-label', labelText);
+    const field = element('div', 'evidence-search-field');
+    const search = element('input', inputClass);
+    search.id = `evidence-search-${++searchInputId}`;
+    label.setAttribute('for', search.id);
+    search.type = 'search';
+    search.placeholder = placeholder;
+    search.autocomplete = 'off';
+    const clear = element('button', 'evidence-search-clear');
+    clear.type = 'button';
+    clear.setAttribute('aria-label', 'Clear search');
+    clear.title = 'Clear search';
+    const icon = element('span', 'evidence-search-clear-icon');
+    icon.setAttribute('aria-hidden', 'true');
+    clear.append(icon);
+    clear.hidden = true;
+    function update() {
+      clear.hidden = !search.value;
+      onInput(search.value.trim().toLowerCase());
+    }
+    search.addEventListener('input', update);
+    clear.addEventListener('click', () => {
+      search.value = '';
+      search.focus();
+      update();
+    });
+    field.append(search, clear);
+    container.append(label, field);
+    return container;
+  }
+
   function searchableTests(tests, listClass, renderItem) {
     const container = element('div', 'evidence-test-collection');
     const list = element('ul', listClass);
+    if (listClass === 'evidence-identity-list') list.setAttribute('role', 'list');
     const entries = tests.map(test => {
       const item = renderItem(test);
       requireValue(typeof test.file === 'string');
@@ -148,17 +194,10 @@
     });
 
     if (tests.length >= SEARCH_THRESHOLD) {
-      const label = element('label', 'evidence-search-label', 'Search test titles or specification paths');
-      const search = element('input', 'evidence-test-search');
-      search.type = 'search';
-      search.placeholder = 'Search tests';
-      search.autocomplete = 'off';
-      label.append(search);
       const matches = element('p', 'evidence-search-count');
       matches.setAttribute('role', 'status');
 
-      function filter() {
-        const query = search.value.trim().toLowerCase();
+      function filter(query) {
         let visible = 0;
         for (const { item, terms } of entries) {
           item.hidden = !terms.includes(query);
@@ -169,9 +208,9 @@
           : 'No matching tests';
       }
 
-      search.addEventListener('input', filter);
-      filter();
-      container.append(label, matches);
+      container.append(searchControl('Search test titles or files', 'Search tests',
+        'evidence-test-search', filter), matches);
+      filter('');
     }
 
     container.append(list);
@@ -296,18 +335,18 @@
     const controls = element('div', 'evidence-identity-controls');
     const feedback = copyFeedback();
     controls.append(element('code', 'evidence-canonical-id', test.testId),
-      copyButton(test.testId, 'canonical test identity', feedback));
+      copyButton(test.testId, 'test ID', feedback));
     identity.append(controls, feedback);
-    detail.append(element('span', 'evidence-technical-label', 'Canonical identity'),
+    detail.append(element('span', 'evidence-technical-label', 'Test ID'),
       identity,
-      element('span', 'evidence-technical-label', 'Specification'),
+      element('span', 'evidence-technical-label', 'Test file'),
       element('span', 'evidence-test-file', test.file));
     return detail;
   }
 
   function canonicalIdentities(tests) {
     const technical = element('details', 'evidence-test-identities');
-    technical.append(element('summary', '', `Canonical test ${tests.length === 1 ? 'identity' : 'identities'} (${count(tests.length)})`));
+    technical.append(countedDisclosure('Test details', tests.length, 'test', false));
 
     if (tests.length === 1) {
       const test = tests[0];
@@ -318,7 +357,7 @@
       technical.append(searchableTests(tests, 'evidence-identity-list', test => {
         const item = element('li', 'evidence-identity-item');
         const disclosure = element('details', 'evidence-identity-disclosure');
-        disclosure.append(element('summary', '', logicalTestTitle(test)), identityDetails(test));
+        disclosure.append(element('summary', 'evidence-identity-summary', logicalTestTitle(test)), identityDetails(test));
         item.append(disclosure);
         return item;
       }));
@@ -328,7 +367,7 @@
 
   function provenance(entry) {
     const details = element('details', 'evidence-provenance');
-    details.append(element('summary', '', 'Execution provenance'));
+    details.append(element('summary', '', 'Execution details'));
     const list = element('dl', 'result-breakdown evidence-revisions');
     row(list, 'Execution ID', entry.executionId);
     revisionRow(list, 'Framework', entry.provenance.framework);
@@ -420,6 +459,105 @@
     return scale;
   }
 
+  const thresholdStatisticLabels = {
+    avg: 'Average response time',
+    min: 'Minimum response time',
+    med: 'Median response time',
+    max: 'Maximum response time',
+    'p(90)': '90th percentile response time',
+    'p(95)': '95th percentile response time',
+    'p(99)': '99th percentile response time',
+  };
+  const thresholdComparisonLabels = {
+    '<': 'Below', '<=': 'At most', '>': 'Above', '>=': 'At least', '==': 'Exactly',
+  };
+
+  function thresholdDisplayValue(value, unit, exact = false) {
+    requireValue(Number.isFinite(value) && value >= 0);
+    if (unit === 'milliseconds') return `${exact ? String(value) : metric(value)} ms`;
+    if (unit === 'count') return metric(value);
+    requireValue(unit === 'ratio' && value <= 1);
+    // Preserve the meaning of small nonzero failure rates and near-perfect
+    // pass rates. The raw disclosure retains the original numerical value.
+    if (!exact && value > 0 && value < 0.00005) return '<0.01%';
+    if (!exact && value < 1 && value > 0.99995) return '>99.99%';
+    if (exact) {
+      const percent = new Intl.NumberFormat('en-GB', { maximumSignificantDigits: 15 });
+      return `${percent.format(value * 100)}%`;
+    }
+    return `${metric(value * 100)}%`;
+  }
+
+  function describeThreshold(threshold) {
+    const match = /^(avg|min|med|max|p\((?:90|95|99)\)|rate|count)(<=|>=|==|<|>)(\d+(?:\.\d+)?)$/
+      .exec(threshold.expression);
+    if (!match || match[0] !== threshold.expression) return undefined;
+    const [, statistic, comparison, rawLimit] = match;
+    const limit = Number(rawLimit);
+    if (!Number.isFinite(limit)) return undefined;
+    let title;
+    if (threshold.metric === durationMetric && threshold.unit === 'milliseconds') {
+      title = thresholdStatisticLabels[statistic];
+    } else if (threshold.metric === 'http_req_failed{phase:workload}' &&
+        threshold.unit === 'ratio' && statistic === 'rate' && limit <= 1) {
+      title = 'Request failure rate';
+    } else if (threshold.metric === 'checks{phase:workload}' &&
+        threshold.unit === 'ratio' && statistic === 'rate' && limit <= 1) {
+      title = 'Response check pass rate';
+    } else if (threshold.metric === requestMetric &&
+        threshold.unit === 'count' && statistic === 'count' && Number.isSafeInteger(limit)) {
+      title = 'Workload request volume';
+    }
+    if (!title) return undefined;
+    const value = thresholdDisplayValue(limit, threshold.unit, true);
+    return {
+      title,
+      requirement: `${thresholdComparisonLabels[comparison]} ${value}${threshold.unit === 'count' ? ' requests' : ''}`,
+    };
+  }
+
+  function thresholdAssessments(observations) {
+    const details = element('details', 'evidence-provenance');
+    details.append(element('summary', '', 'Threshold assessments'));
+    const list = element('ul', 'evidence-threshold-assessments');
+
+    for (const threshold of observations) {
+      requireValue(Object.hasOwn(labels, threshold.outcome));
+      const description = describeThreshold(threshold);
+      const item = element('li', 'evidence-threshold-assessment');
+      const heading = element('div', 'evidence-threshold-heading');
+      heading.append(element('strong', '', description?.title ?? 'Additional threshold'),
+        element('span', 'evidence-threshold-outcome', labels[threshold.outcome]));
+      const measurement = element('div', 'evidence-threshold-measurement');
+      const actual = element('span', 'evidence-threshold-recorded', 'Recorded: ');
+      actual.append(element('strong', '', threshold.actualValue === undefined
+        ? 'Not recorded' : thresholdDisplayValue(threshold.actualValue, threshold.unit)));
+      measurement.append(element('span', 'evidence-threshold-requirement',
+        description ? `Requirement: ${description.requirement}` : 'Requirement: See raw k6 expression'), actual);
+      item.append(heading, measurement);
+      list.append(item);
+    }
+    details.append(list, rawThresholdExpressions(observations));
+    return details;
+  }
+
+  function rawThresholdExpressions(observations) {
+    const raw = element('details', 'evidence-raw-thresholds');
+    raw.append(element('summary', '', 'Raw k6 threshold expressions'));
+    const rawList = element('ul', 'evidence-thresholds');
+    for (const threshold of observations) {
+      const unit = { milliseconds: ' ms', ratio: ' (ratio)', count: '' }[threshold.unit];
+      rawList.append(element('li', '', `${threshold.metric} ${threshold.expression}: ${labels[threshold.outcome]}${threshold.actualValue === undefined ? '' : ` · ${String(threshold.actualValue)}${unit}`}`));
+    }
+    raw.append(rawList);
+    return raw;
+  }
+
+  function thresholdSummaryText(observations) {
+    return ['passed', 'failed', 'not-assessed'].map(outcome =>
+      `${count(observations.filter(threshold => threshold.outcome === outcome).length)} ${labels[outcome].toLowerCase()}`).join(' · ');
+  }
+
   function performanceScenarios(entry, target) {
     const grid = element('div', 'evidence-performance-grid');
     const scenarios = entry.result.scenarios.map(scenario => {
@@ -478,20 +616,11 @@
         } else {
           panel.append(element('p', 'evidence-metric-caption', 'No workload measurements recorded.'));
         }
-        const assessed = result.thresholds.filter(threshold => threshold.outcome !== 'not-assessed');
         const thresholdSummary = element('div', 'evidence-threshold-summary');
         thresholdSummary.append(element('h5', '', 'Thresholds'),
-          element('p', '', `${count(assessed.filter(threshold => threshold.outcome === 'passed').length)} passed · ${count(assessed.filter(threshold => threshold.outcome === 'failed').length)} failed · ${count(result.thresholds.length - assessed.length)} not assessed`));
+          element('p', '', thresholdSummaryText(result.thresholds)));
         panel.append(thresholdSummary);
-        const details = element('details', 'evidence-provenance');
-        details.append(element('summary', '', 'Threshold assessments'));
-        const thresholds = element('ul', 'evidence-thresholds');
-        for (const threshold of result.thresholds) {
-          const unit = { milliseconds: ' ms', ratio: ' (ratio)', count: '' }[threshold.unit];
-          thresholds.append(element('li', '', `${threshold.metric.split('{')[0]} ${threshold.expression}: ${labels[threshold.outcome]}${threshold.actualValue === undefined ? '' : ` · ${metric(threshold.actualValue)}${unit}`}`));
-        }
-        details.append(thresholds);
-        panel.append(details);
+        panel.append(thresholdAssessments(result.thresholds));
       }
       grid.append(panel);
     }
@@ -561,26 +690,120 @@
     card.append(meta, provenance(entry));
   }
 
-  function history(group) {
-    const details = element('details', 'evidence-history');
-    details.append(element('summary', '', `Execution history (${count(group.executions.length)})`));
-    const list = element('ol', 'evidence-history-list');
-    for (const entry of group.executions) {
-      const item = element('li');
-      item.append(time(entry.finishedAt),
-        element('strong', '', shortOutcome(entry)),
-        element('span', '', `${labels[entry.executionStatus]} · ${coverageLabel(entry.result.coverage)}`));
-      // Preserve scenario-specific historical percentiles, never averages of
-      // percentiles and never invent measurements for missing runs.
-      if (entry.result.kind === 'performance') {
-        for (const scenario of entry.result.scenarios) {
-          if (scenario.result?.metrics) {
-            const { p95Ms, p99Ms } = scenario.result.metrics.responseTime;
-            item.append(element('span', '', `${scenario.scenario}: p95 ${metric(p95Ms)} ms · p99 ${metric(p99Ms)} ms`));
+  function historyExceptions(entry) {
+    const exceptions = [];
+    if (entry.executionStatus !== 'completed') exceptions.push(labels[entry.executionStatus]);
+    if (entry.result.coverage.completeness !== 'complete') {
+      exceptions.push(`${labels[entry.result.coverage.completeness]} evidence`);
+    } else if (entry.executionCoverage.completeness !== 'complete') {
+      exceptions.push('Incomplete overall execution');
+    }
+    const other = Object.entries(entry.result.outcomes).filter(([outcome, value]) =>
+      outcome !== 'passed' && outcome !== 'failed' && value > 0);
+    if (other.length) {
+      const total = other.reduce((sum, [, value]) => sum + value, 0);
+      exceptions.push(other.length === 1
+        ? `${count(total)} ${labels[other[0][0]].toLowerCase()}`
+        : `${count(total)} other outcomes`);
+    }
+    return { exceptions, other };
+  }
+
+  function historicalPerformance(entry, body) {
+    for (const scenario of entry.result.scenarios) {
+      const panel = element('div', 'evidence-history-workload');
+      const title = scenarioLabels[scenario.scenario] ?? scenario.scenario;
+      panel.append(element('h4', '', title));
+      const result = scenario.result;
+      if (!result) {
+        panel.append(element('p', 'evidence-history-status', 'No workload result recorded.'));
+        body.append(panel);
+        continue;
+      }
+
+      const table = element('div', 'evidence-history-measurements');
+      table.setAttribute('role', 'table');
+      table.setAttribute('aria-label', `${title} recorded performance measurements`);
+      const header = element('div', 'evidence-history-measurement-header');
+      header.setAttribute('role', 'row');
+      for (const title of ['Measurement', 'Recorded', 'Requirement']) {
+        const cell = element('span', '', title);
+        cell.setAttribute('role', 'columnheader');
+        header.append(cell);
+      }
+      table.append(header);
+
+      function measurement(title, recorded, requirement, outcome) {
+        const item = element('div', 'evidence-history-measurement');
+        item.setAttribute('role', 'row');
+        const name = element('span', 'evidence-history-measurement-name', title);
+        name.setAttribute('role', 'rowheader');
+        const actual = element('strong', 'evidence-history-measurement-value', recorded);
+        actual.setAttribute('role', 'cell');
+        const expected = element('span', 'evidence-history-measurement-requirement');
+        expected.setAttribute('role', 'cell');
+        expected.append(element('span', 'evidence-history-requirement-label', 'Requirement: '),
+          element('span', '', requirement));
+        if (outcome) {
+          requireValue(Object.hasOwn(labels, outcome));
+          item.dataset.outcome = outcome;
+          // Keep successful rows compact but explicitly identify exceptions.
+          if (outcome !== 'passed') {
+            expected.append(element('strong', 'evidence-history-threshold-state', labels[outcome]));
           }
         }
+        item.append(name, actual, expected);
+        table.append(item);
       }
-      item.append(provenance(entry));
+
+      // Every comparison and measurement below is taken from this historical
+      // workload, never the latest run or today's performance configuration.
+      for (const threshold of result.thresholds) {
+        const description = describeThreshold(threshold);
+        const recorded = threshold.actualValue === undefined ? 'Not recorded'
+          : thresholdDisplayValue(threshold.actualValue, threshold.unit);
+        measurement(description?.title ?? 'Additional threshold', recorded,
+          description?.requirement ?? `${threshold.metric} ${threshold.expression}`, threshold.outcome);
+      }
+      measurement('Throughput', result.metrics
+        ? `${metric(result.metrics.requests.ratePerSecond)} req/s` : 'Not recorded', '—');
+      panel.append(table,
+        element('p', 'evidence-history-threshold-summary', `Thresholds: ${thresholdSummaryText(result.thresholds)}`),
+        rawThresholdExpressions(result.thresholds));
+      body.append(panel);
+    }
+  }
+
+  function history(group) {
+    const details = element('details', 'evidence-history');
+    details.append(countedDisclosure('Execution history', group.executions.length, 'execution'));
+    const list = element('ul', 'evidence-history-list');
+    list.setAttribute('role', 'list');
+    for (const entry of group.executions) {
+      const item = element('li');
+      const disclosure = element('details', 'evidence-history-entry');
+      const summary = element('summary', 'evidence-history-summary');
+      summary.append(time(entry.finishedAt),
+        element('strong', 'evidence-history-outcome', shortOutcome(entry)));
+      const { exceptions, other } = historyExceptions(entry);
+      if (exceptions.length) {
+        summary.append(element('span', 'evidence-history-exception', exceptions.join(' · ')));
+      }
+      const body = element('div', 'evidence-history-details');
+      body.append(element('span', 'evidence-history-status',
+        `${labels[entry.executionStatus]} · ${coverageLabel(entry.result.coverage)}`));
+      if (entry.executionCoverage.completeness !== entry.result.coverage.completeness) {
+        body.append(element('span', 'evidence-history-status',
+          `Overall execution: ${coverageLabel(entry.executionCoverage)}`));
+      }
+      if (other.length) {
+        body.append(element('span', 'evidence-history-status',
+          other.map(([outcome, value]) => `${count(value)} ${labels[outcome].toLowerCase()}`).join(' · ')));
+      }
+      if (entry.result.kind === 'performance') historicalPerformance(entry, body);
+      body.append(provenance(entry));
+      disclosure.append(summary, body);
+      item.append(disclosure);
       list.append(item);
     }
     details.append(list);
@@ -688,8 +911,13 @@
     metadata.append(element('span', 'evidence-source-date-label', 'Latest recorded execution'),
       latest ? time(latest.finishedAt) : element('span', 'evidence-source-date', 'Not recorded'));
     button.append(metadata);
-    if (lane.groups.some(item => item.fresh)) {
-      button.append(element('span', 'evidence-overview-new', 'New evidence'));
+    const freshFull = lane.groups.some(item => item.fresh && item.group.scope.mode === 'full');
+    const freshTargeted = lane.groups.some(item => item.fresh && item.group.scope.mode === 'targeted');
+    if (freshFull || freshTargeted) {
+      const label = lane.id === 'cloud' ? 'New evidence'
+        : freshFull && freshTargeted ? 'New full suite and targeted evidence'
+          : freshFull ? 'New full suite evidence' : 'New targeted evidence';
+      button.append(element('span', 'evidence-overview-new', label));
     }
     const action = element('span', 'evidence-source-action', 'View results');
     button.append(action);
@@ -793,18 +1021,12 @@
     }
 
     if (groups.length >= SEARCH_THRESHOLD) {
-      const label = element('label', 'evidence-search-label', 'Search targeted executions');
-      const search = element('input', 'evidence-test-search evidence-group-search');
-      search.type = 'search';
-      search.placeholder = 'Search tests, projects or browsers';
-      search.autocomplete = 'off';
-      search.addEventListener('input', () => {
-        query = search.value.trim().toLowerCase();
-        limit = GROUP_PAGE_SIZE;
-        refresh();
-      });
-      label.append(search);
-      container.append(label, matches);
+      container.append(searchControl('Search targeted executions', 'Search tests, projects or browsers',
+        'evidence-test-search evidence-group-search', value => {
+          query = value;
+          limit = GROUP_PAGE_SIZE;
+          refresh();
+        }), matches);
     }
     more.addEventListener('click', () => {
       limit += GROUP_PAGE_SIZE;
