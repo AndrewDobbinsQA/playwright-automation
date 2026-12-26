@@ -5,6 +5,7 @@ import type {
   AggregationInput,
   ExecutionSummary,
 } from '../../../evidence/aggregation/types';
+import { buildDashboard } from '../../../evidence/dashboard/build-dashboard';
 import type { ExpectedExecutionInventory } from '../../../evidence/inventory/types';
 import { createTestId } from '../../../evidence/inventory/test-identity';
 import type { ExecutionEvidence } from '../../../evidence/types/execution-evidence';
@@ -94,7 +95,10 @@ test.describe('Standardised execution evidence aggregation', () => {
     expect(summarise(evidence).capabilities[0]).toMatchObject({
       selection: {
         projects: ['chromium'],
-        logicalTests: [{ testId: result.testId, file: result.file, titlePath: result.titlePath }],
+        logicalTests: [{
+          testId: result.testId, file: result.file, titlePath: result.titlePath,
+          executions: [{ project: 'chromium', outcome: 'passed', verifiedIssueUrls: [] }],
+        }],
       },
     });
   });
@@ -108,7 +112,10 @@ test.describe('Standardised execution evidence aggregation', () => {
       recordedResults: 0,
       selection: {
         projects: ['chromium'],
-        logicalTests: [{ titlePath: ['homepage loads successfully'] }],
+        logicalTests: [{
+          titlePath: ['homepage loads successfully'],
+          executions: [{ project: 'chromium', outcome: null, verifiedIssueUrls: [] }],
+        }],
       },
     });
   });
@@ -221,6 +228,11 @@ test.describe('Standardised execution evidence aggregation', () => {
         'unexpected-pass': 0, skipped: 0, 'timed-out': 0, interrupted: 0,
         [outcome]: 1,
       });
+      expect(capability.selection.logicalTests[0].executions).toEqual([{
+        project: 'chromium',
+        outcome,
+        verifiedIssueUrls: outcome === 'expected-failure' ? [verifiedIssue.issueUrl] : [],
+      }]);
       expect(capability.recordedResults).toBe(1);
       expect(capability.attempts).toBe(attempts.length);
       expect(capability.retries).toBe(attempts.length - 1);
@@ -233,6 +245,167 @@ test.describe('Standardised execution evidence aggregation', () => {
       });
     });
   }
+
+  test('preserves mixed browser outcomes for one logical test in deterministic project order', () => {
+    const evidence = createSemanticPlaywrightEvidence();
+    const inventory = createSemanticInventory();
+    inventory.playwright.push({ ...inventory.playwright[0], project: 'webkit' });
+    inventory.playwright.reverse();
+    const original = evidence.capabilities[0].results[0];
+    evidence.scope = {
+      source: 'playwright', mode: 'targeted', projects: ['webkit', 'firefox', 'chromium'],
+      testIds: [original.testId],
+    };
+    evidence.capabilities[0].results.push(
+      { ...structuredClone(original), project: 'webkit' },
+      {
+        ...structuredClone(original),
+        project: 'firefox', outcome: 'failed', attempts: [attempt(0, 'failed')],
+      },
+    );
+    const { executions } = requireAggregation([{ evidence, inventory }]);
+    expect(executions[0].capabilities[0]).toMatchObject({
+      coverage: { expected: 3, complete: 3, missing: 0, completeness: 'complete' },
+      outcomes: { passed: 2, failed: 1 },
+      selection: {
+        logicalTests: [{
+          testId: original.testId,
+          executions: [
+            { project: 'chromium', outcome: 'passed', verifiedIssueUrls: [] },
+            { project: 'firefox', outcome: 'failed', verifiedIssueUrls: [] },
+            { project: 'webkit', outcome: 'passed', verifiedIssueUrls: [] },
+          ],
+        }],
+      },
+    });
+    evidence.capabilities[0].results.reverse();
+    expect(requireAggregation([{ evidence, inventory }]).executions).toEqual(executions);
+  });
+
+  test('does not infer executions for projects absent from a logical test inventory', () => {
+    const evidence = createSemanticPlaywrightEvidence();
+    const inventory = createSemanticInventory();
+    const original = evidence.capabilities[0].results[0];
+    const file = 'tests/ui/auth.spec.ts';
+    const titlePath = ['login succeeds'];
+    const testId = createTestId(file, titlePath);
+    inventory.playwright.push({ ...inventory.playwright[0], testId, file, titlePath });
+    evidence.scope = { source: 'playwright', mode: 'targeted', projects: ['chromium', 'firefox'] };
+    evidence.executionStatus = 'interrupted';
+    const derived = deriveExecutionCompleteness(evidence, inventory);
+    if (!derived.valid) throw new Error('Invalid fixture inventory');
+    const { executions } = requireAggregation([{ evidence: derived.evidence, inventory }]);
+    expect(executions[0].capabilities[0]).toMatchObject({
+      coverage: { expected: 3, complete: 1, missing: 2 },
+      selection: {
+        logicalTests: [
+          {
+            testId: original.testId,
+            executions: [
+              { project: 'chromium', outcome: 'passed', verifiedIssueUrls: [] },
+              { project: 'firefox', outcome: null, verifiedIssueUrls: [] },
+            ],
+          },
+          {
+            testId,
+            executions: [{ project: 'chromium', outcome: null, verifiedIssueUrls: [] }],
+          },
+        ],
+      },
+    });
+  });
+
+  test('preserves verified expected failure references without duplicating retries', () => {
+    const evidence = createSemanticBrowserStackEvidence();
+    const result = evidence.capabilities[0].results[0];
+    result.outcome = 'expected-failure';
+    result.attempts = [
+      attempt(0, 'failed', 'failed', verifiedIssue),
+      attempt(1, 'failed', 'failed', verifiedIssue),
+    ];
+    expect(summarise(evidence).capabilities[0]).toMatchObject({
+      outcomes: { 'expected-failure': 1 },
+      attempts: 2,
+      retries: 1,
+      selection: {
+        logicalTests: [{
+          executions: [{
+            project: 'browserstack-chrome-windows',
+            outcome: 'expected-failure',
+            verifiedIssueUrls: [verifiedIssue.issueUrl],
+          }],
+        }],
+      },
+    });
+  });
+
+  test('does not present a later verified attempt as an accepted safeguard failure', () => {
+    const evidence = createSemanticPlaywrightEvidence();
+    const result = evidence.capabilities[0].results[0];
+    result.outcome = 'failed';
+    result.attempts = [
+      attempt(0, 'failed', 'failed', violatedIssue),
+      attempt(1, 'failed', 'failed', verifiedIssue),
+    ];
+    expect(summarise(evidence).capabilities[0]).toMatchObject({
+      outcomes: { failed: 1, 'expected-failure': 0 },
+      selection: {
+        logicalTests: [{
+          executions: [{ project: 'chromium', outcome: 'failed', verifiedIssueUrls: [] }],
+        }],
+      },
+    });
+  });
+
+  test('preserves each historical outcome independently through dashboard projection', () => {
+    const older = createSemanticPlaywrightEvidence();
+    const newer = structuredClone(older);
+    newer.executionId = 'newer-failure';
+    newer.startedAt = '2026-12-21T19:00:00Z';
+    newer.finishedAt = '2026-12-21T19:01:00Z';
+    newer.capabilities[0].results[0].outcome = 'failed';
+    newer.capabilities[0].results[0].attempts = [attempt(0, 'failed')];
+    const inventory = createSemanticInventory();
+    const aggregation = requireAggregation([
+      { evidence: older, inventory }, { evidence: newer, inventory },
+    ]);
+    const dashboard = buildDashboard(aggregation, '2026-12-21T20:00:00Z');
+    const group = dashboard.capabilities.find(item => item.capabilityId === 'standalone-ui')?.groups[0];
+    expect(group?.executions.map(entry => ({
+      executionId: entry.executionId, result: entry.result,
+    }))).toMatchObject([
+      {
+        executionId: newer.executionId,
+        result: { selection: { logicalTests: [{
+          executions: [{ project: 'chromium', outcome: 'failed', verifiedIssueUrls: [] }],
+        }] } },
+      },
+      {
+        executionId: older.executionId,
+        result: { selection: { logicalTests: [{
+          executions: [{ project: 'chromium', outcome: 'passed', verifiedIssueUrls: [] }],
+        }] } },
+      },
+    ]);
+  });
+
+  test('individual functional projections do not expose mutable input references', () => {
+    const evidence = createSemanticPlaywrightEvidence();
+    const result = evidence.capabilities[0].results[0];
+    result.outcome = 'expected-failure';
+    result.attempts = [attempt(0, 'failed', 'failed', verifiedIssue)];
+    const inventory = createSemanticInventory();
+    const before = structuredClone({ evidence, inventory });
+    const { executions } = requireAggregation([{ evidence, inventory }]);
+    const capability = executions[0].capabilities[0];
+    if (capability.kind !== 'functional') throw new Error('Expected functional summary');
+    const test = capability.selection.logicalTests[0];
+    if (!test.executions) throw new Error('Missing individual outcomes');
+    test.executions[0].verifiedIssueUrls.push('https://example.test/issues/99');
+    test.executions[0].outcome = 'failed';
+    test.titlePath.push('changed');
+    expect({ evidence, inventory }).toEqual(before);
+  });
 
   test('retains missing capabilities within an interrupted full regression', () => {
     const evidence = createSemanticPlaywrightEvidence();
