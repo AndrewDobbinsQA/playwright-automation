@@ -20,11 +20,23 @@ import type {
 import type { EvidenceValidationResult } from '../validation/evidence-validator';
 import type { CoverageCounts } from '../validation/inventory-coverage';
 
+/** A selected browser/project execution and its independently validated outcome. */
+export interface SelectedFunctionalExecution {
+  project: PlaywrightProject | BrowserStackProject;
+  // Null means the selected execution has no recorded result.
+  outcome: FunctionalOutcome | null;
+  // Only verified references for an overall expected-failure outcome.
+  verifiedIssueUrls: string[];
+}
+
 /** Selected logical test metadata from the independently reconciled inventory. */
 export interface SelectedLogicalTest {
   testId: string;
   titlePath: string[];
   file: string;
+  // Optional only for backwards compatibility with older dashboard projections.
+  // Newly aggregated evidence always includes one entry per selected execution.
+  executions?: SelectedFunctionalExecution[];
 }
 
 export interface FunctionalSelection {

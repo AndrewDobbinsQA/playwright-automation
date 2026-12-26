@@ -19,10 +19,14 @@
     passed: 'Passed', failed: 'Failed', flaky: 'Flaky',
     'expected-failure': 'Verified expected failure', 'unexpected-pass': 'Unexpected pass',
     skipped: 'Skipped', 'timed-out': 'Timed out', interrupted: 'Interrupted',
-    'not-assessed': 'Not assessed', completed: 'Completed',
+    'not-assessed': 'Not assessed', 'not-recorded': 'Not recorded', completed: 'Completed',
     'failed-to-start': 'Failed to start', cancelled: 'Cancelled',
     complete: 'Complete', partial: 'Partial', missing: 'Missing',
   };
+  const functionalOutcomes = [
+    'passed', 'failed', 'flaky', 'expected-failure', 'unexpected-pass',
+    'skipped', 'timed-out', 'interrupted', 'not-recorded',
+  ];
   const sourceLabels = { playwright: 'Playwright', browserstack: 'BrowserStack', k6: 'k6' };
   const projectLabels = {
     chromium: 'Chromium', firefox: 'Firefox', webkit: 'WebKit',
@@ -136,7 +140,16 @@
   function shortOutcome(entry) {
     const result = entry.result;
     // A missing observation is not a failed test.
-    return `${count(result.outcomes.passed)}/${count(result.coverage.expected)} passed · ${count(result.outcomes.failed)} failed`;
+    const summary = `${count(result.outcomes.passed)}/${count(result.coverage.expected)} passed · ${count(result.outcomes.failed)} failed`;
+    const expectedFailures = result.kind === 'functional' ? result.outcomes['expected-failure'] : 0;
+    return expectedFailures > 0
+      ? `${summary} · ${outcomeCount('expected-failure', expectedFailures)}`
+      : summary;
+  }
+
+  function outcomeCount(outcome, quantity) {
+    const label = labels[outcome].toLowerCase();
+    return `${count(quantity)} ${label}${quantity > 1 && outcome === 'expected-failure' ? 's' : ''}`;
   }
 
   function countedDisclosure(label, quantity, noun, showSingle = true) {
@@ -182,7 +195,7 @@
     return container;
   }
 
-  function searchableTests(tests, listClass, renderItem) {
+  function searchableTests(tests, listClass, renderItem, individualOutcomes = false) {
     const container = element('div', 'evidence-test-collection');
     const list = element('ul', listClass);
     if (listClass === 'evidence-identity-list') list.setAttribute('role', 'list');
@@ -190,27 +203,55 @@
       const item = renderItem(test);
       requireValue(typeof test.file === 'string');
       list.append(item);
-      return { item, terms: `${logicalTestTitle(test)} ${test.file}`.toLowerCase() };
+      return { item, test, terms: `${logicalTestTitle(test)} ${test.file}`.toLowerCase() };
     });
 
-    if (tests.length >= SEARCH_THRESHOLD) {
+    const hasSearch = tests.length >= SEARCH_THRESHOLD;
+    if (hasSearch || individualOutcomes) {
+      const controls = element('div', 'evidence-test-filters');
       const matches = element('p', 'evidence-search-count');
       matches.setAttribute('role', 'status');
+      let query = '';
+      let outcome = 'all';
 
-      function filter(query) {
+      function filter() {
         let visible = 0;
-        for (const { item, terms } of entries) {
-          item.hidden = !terms.includes(query);
+        for (const { item, test, terms } of entries) {
+          const matchesOutcome = outcome === 'all' || test.executions?.some(execution =>
+            (execution.outcome ?? 'not-recorded') === outcome);
+          item.hidden = !terms.includes(query) || !matchesOutcome;
           if (!item.hidden) visible++;
         }
-        matches.textContent = visible
-          ? `Showing ${count(visible)} of ${count(tests.length)} tests`
+        matches.textContent = visible || individualOutcomes
+          ? `Showing ${count(visible)} of ${count(tests.length)} tests${visible ? '' : ' · No matching tests'}`
           : 'No matching tests';
       }
 
-      container.append(searchControl('Search test titles or files', 'Search tests',
-        'evidence-test-search', filter), matches);
-      filter('');
+      if (hasSearch) {
+        controls.append(searchControl('Search test titles or files', 'Search tests',
+          'evidence-test-search', value => { query = value; filter(); }));
+      }
+      if (individualOutcomes) {
+        const control = element('div', 'evidence-outcome-control');
+        const label = element('label', 'evidence-search-label', 'Outcome');
+        const select = element('select', 'evidence-outcome-filter');
+        select.id = `evidence-outcome-${++searchInputId}`;
+        label.setAttribute('for', select.id);
+        for (const value of ['all', ...functionalOutcomes]) {
+          const option = element('option', '', value === 'all' ? 'All outcomes' : labels[value]);
+          option.value = value;
+          select.append(option);
+        }
+        select.value = 'all';
+        select.addEventListener('change', () => { outcome = select.value; filter(); });
+        const field = element('div', 'evidence-outcome-field');
+        field.append(select);
+        control.append(label, field);
+        controls.append(control);
+      }
+      if (hasSearch && individualOutcomes) controls.className += ' evidence-test-filters-combined';
+      container.append(controls, matches);
+      filter();
     }
 
     container.append(list);
@@ -344,23 +385,148 @@
     return detail;
   }
 
-  function canonicalIdentities(tests) {
+  // Previous version-one dashboard snapshots contained identity metadata only.
+  // Validate the additive projection when present; never infer individual
+  // outcomes from capability totals or fabricate a missing project execution.
+  function hasIndividualOutcomes(result) {
+    const tests = result.selection.logicalTests;
+    if (tests.every(test => !Object.hasOwn(test, 'executions'))) return false;
+    const observed = Object.fromEntries(functionalOutcomes.map(outcome => [outcome, 0]));
+    const projects = new Set();
+    for (const test of tests) {
+      requireValue(Array.isArray(test.executions) && test.executions.length > 0);
+      const seen = new Set();
+      for (const execution of test.executions) {
+        requireValue(result.selection.projects.includes(execution.project) &&
+          Object.hasOwn(projectLabels, execution.project) && !seen.has(execution.project));
+        seen.add(execution.project);
+        projects.add(execution.project);
+        requireValue(execution.outcome === null ||
+          (functionalOutcomes.includes(execution.outcome) && execution.outcome !== 'not-recorded'));
+        requireValue(Array.isArray(execution.verifiedIssueUrls) &&
+          execution.verifiedIssueUrls.every(url => typeof url === 'string' && url.length > 0) &&
+          (execution.outcome === 'expected-failure'
+            ? execution.verifiedIssueUrls.length > 0 : execution.verifiedIssueUrls.length === 0));
+        observed[execution.outcome ?? 'not-recorded']++;
+      }
+    }
+    requireValue(result.selection.projects.every(project => projects.has(project)));
+    requireValue(functionalOutcomes.filter(outcome => outcome !== 'not-recorded')
+      .every(outcome => observed[outcome] === result.outcomes[outcome]));
+    const missing = observed['not-recorded'];
+    const partial = observed.skipped + observed.interrupted;
+    requireValue(result.coverage.missing === missing && result.coverage.partial === partial &&
+      result.coverage.expected === Object.values(observed).reduce((sum, value) => sum + value, 0) &&
+      result.recordedResults === result.coverage.expected - missing &&
+      result.coverage.complete === result.recordedResults - partial);
+    return true;
+  }
+
+  function individualOutcome(executions) {
+    if (executions.length === 1) return labels[executions[0].outcome ?? 'not-recorded'];
+    return functionalOutcomes.map(outcome => ({
+      outcome,
+      quantity: executions.filter(execution => (execution.outcome ?? 'not-recorded') === outcome).length,
+    })).filter(({ quantity }) => quantity > 0)
+      .map(({ outcome, quantity }) => outcomeCount(outcome, quantity)).join(' · ');
+  }
+
+  function issueReference(value) {
+    // The validated evidence contract permits HTTPS issue references. Do not
+    // turn malformed URLs or URLs with embedded credentials into active links.
+    try {
+      const url = new URL(value);
+      if (!value.startsWith('https://') || url.protocol !== 'https:' ||
+          !url.hostname || url.username || url.password) return undefined;
+      const githubIssue = url.hostname === 'github.com' &&
+        /^\/[^/]+\/[^/]+\/issues\/([1-9][0-9]*)\/?$/.exec(url.pathname);
+      const link = element('a', 'evidence-issue-link',
+        githubIssue ? `View GitHub issue #${githubIssue[1]}` : `View associated issue (${url.hostname})`);
+      link.href = url.href;
+      return link;
+    } catch {
+      return undefined;
+    }
+  }
+
+  function individualDetails(test, showProjects) {
+    const details = element('div', 'evidence-individual-details');
+    const projects = element('dl', 'evidence-project-results');
+    const references = new Map();
+    for (const execution of test.executions) {
+      const project = projectLabels[execution.project];
+      if (showProjects) {
+        const item = element('div', 'evidence-project-result');
+        item.append(element('dt', 'evidence-project-name', project),
+          element('dd', 'evidence-project-outcome', labels[execution.outcome ?? 'not-recorded']));
+        projects.append(item);
+      }
+      for (const url of execution.verifiedIssueUrls) {
+        const names = references.get(url) ?? new Set();
+        names.add(project);
+        references.set(url, names);
+      }
+    }
+    if (showProjects) details.append(projects);
+    if (references.size) {
+      const issues = element('div', 'evidence-issue-references');
+      issues.append(element('span', 'evidence-technical-label',
+        references.size === 1 ? 'Associated defect' : 'Associated defects'));
+      for (const [url, names] of references) {
+        const item = element('div', 'evidence-issue-reference');
+        if (names.size < test.executions.length) {
+          item.append(element('span', 'evidence-issue-projects', [...names].join(', ')));
+        }
+        item.append(issueReference(url) ??
+          element('span', '', 'Issue link unavailable'));
+        issues.append(item);
+      }
+      details.append(issues);
+    }
+    details.append(identityDetails(test));
+    return details;
+  }
+
+  function testDetails(result) {
+    const tests = result.selection.logicalTests;
+    const individual = hasIndividualOutcomes(result);
     const technical = element('details', 'evidence-test-identities');
     technical.append(countedDisclosure('Test details', tests.length, 'test', false));
+    if (!individual) technical.append(element('p', 'evidence-outcomes-unavailable',
+      'Individual outcomes unavailable in this snapshot.'));
+
+    function appendOutcome(summary, test) {
+      if (individual) {
+        summary.className += ' evidence-identity-summary-with-outcomes';
+        summary.append(element('span', 'evidence-individual-title', logicalTestTitle(test)),
+          element('strong', 'evidence-individual-outcome', individualOutcome(test.executions)));
+      } else {
+        summary.textContent = logicalTestTitle(test);
+      }
+    }
+    // The enclosing result already identifies a single selected project.
+    // Retain project associations whenever the selection spans multiple projects.
+    const details = individual
+      ? test => individualDetails(test, result.selection.projects.length > 1)
+      : identityDetails;
 
     if (tests.length === 1) {
       const test = tests[0];
       const single = element('div', 'evidence-single-identity');
-      single.append(element('strong', '', logicalTestTitle(test)), identityDetails(test));
+      const heading = element('div', 'evidence-single-heading');
+      appendOutcome(heading, test);
+      single.append(heading, details(test));
       technical.append(single);
     } else {
       technical.append(searchableTests(tests, 'evidence-identity-list', test => {
         const item = element('li', 'evidence-identity-item');
         const disclosure = element('details', 'evidence-identity-disclosure');
-        disclosure.append(element('summary', 'evidence-identity-summary', logicalTestTitle(test)), identityDetails(test));
+        const summary = element('summary', 'evidence-identity-summary');
+        appendOutcome(summary, test);
+        disclosure.append(summary, details(test));
         item.append(disclosure);
         return item;
-      }));
+      }, individual));
     }
     return technical;
   }
@@ -374,7 +540,7 @@
     revisionRow(list, 'Application', entry.provenance.application);
     details.append(list);
     if (entry.result.kind === 'functional') {
-      details.append(canonicalIdentities(entry.result.selection.logicalTests));
+      details.append(testDetails(entry.result));
     }
     if (entry.provenance.origin === 'github-actions') {
       row(list, 'Workflow', entry.provenance.workflow);
@@ -700,13 +866,15 @@
     }
     const other = Object.entries(entry.result.outcomes).filter(([outcome, value]) =>
       outcome !== 'passed' && outcome !== 'failed' && value > 0);
-    if (other.length) {
-      const total = other.reduce((sum, [, value]) => sum + value, 0);
-      exceptions.push(other.length === 1
-        ? `${count(total)} ${labels[other[0][0]].toLowerCase()}`
+    // Expected failures are already explicit in the compact pass/fail summary.
+    const remaining = other.filter(([outcome]) => outcome !== 'expected-failure');
+    if (remaining.length) {
+      const total = remaining.reduce((sum, [, value]) => sum + value, 0);
+      exceptions.push(remaining.length === 1
+        ? outcomeCount(remaining[0][0], total)
         : `${count(total)} other outcomes`);
     }
-    return { exceptions, other };
+    return { exceptions, other: remaining };
   }
 
   function historicalPerformance(entry, body) {
@@ -798,7 +966,7 @@
       }
       if (other.length) {
         body.append(element('span', 'evidence-history-status',
-          other.map(([outcome, value]) => `${count(value)} ${labels[outcome].toLowerCase()}`).join(' · ')));
+          other.map(([outcome, value]) => outcomeCount(outcome, value)).join(' · ')));
       }
       if (entry.result.kind === 'performance') historicalPerformance(entry, body);
       body.append(provenance(entry));

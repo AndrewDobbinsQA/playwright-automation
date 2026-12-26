@@ -22,6 +22,7 @@ import type {
   ExecutionSummary,
   FunctionalCapabilitySummary,
   PerformanceCapabilitySummary,
+  SelectedFunctionalExecution,
   SelectedLogicalTest,
 } from './types';
 
@@ -74,13 +75,45 @@ function summariseFunctional(
   // Inventory selection, not observed results, determines the names displayed
   // even for skipped or failed-to-start runs. A logical test can be selected
   // in several browser projects but is listed only once on this capability.
-  const logicalTests = new Map<string, SelectedLogicalTest>();
+  const logicalTests = new Map<string, SelectedLogicalTest & {
+    executions: SelectedFunctionalExecution[];
+  }>();
+  const executionKey = (entry: FunctionalInventoryEntry | FunctionalResult) =>
+    JSON.stringify([entry.source, entry.project, entry.testId]);
+  const resultsByKey = new Map(results.map(result => [executionKey(result), result]));
+
   for (const entry of selected) {
-    logicalTests.set(entry.testId, {
-      testId: entry.testId,
-      file: entry.file,
-      titlePath: [...entry.titlePath],
+    let logicalTest = logicalTests.get(entry.testId);
+    if (!logicalTest) {
+      logicalTest = {
+        testId: entry.testId,
+        file: entry.file,
+        titlePath: [...entry.titlePath],
+        executions: [],
+      };
+      logicalTests.set(entry.testId, logicalTest);
+    }
+
+    const result = resultsByKey.get(executionKey(entry));
+    // A verified attempt alone must never disguise an overall safeguard
+    // failure, unexpected pass or other non-expected-failure outcome.
+    const verifiedIssueUrls = result?.outcome === 'expected-failure'
+      ? [...new Set(result.attempts.flatMap(attempt =>
+          attempt.expectedFailure.status === 'verified'
+            ? [attempt.expectedFailure.issueUrl]
+            : [],
+        ))].sort(compareText)
+      : [];
+
+    logicalTest.executions.push({
+      project: entry.project,
+      outcome: result?.outcome ?? null,
+      verifiedIssueUrls,
     });
+  }
+
+  for (const test of logicalTests.values()) {
+    test.executions.sort((a, b) => compareText(a.project, b.project));
   }
 
   return {

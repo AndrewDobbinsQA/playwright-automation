@@ -10,6 +10,7 @@ import type {
   BrowserStackExecutionSummary,
   ExecutionSummary,
   FunctionalCapabilitySummary,
+  SelectedFunctionalExecution,
   PerformanceExecutionSummary,
   PlaywrightExecutionSummary,
 } from '../../../evidence/aggregation/types';
@@ -380,6 +381,7 @@ async function renderView(
   // counter values. Animation-specific tests opt into normal motion.
   const motionPreference = { matches: options.reducedMotion ?? true };
   runInNewContext(`${animationScript}\n${script}`, {
+    URL,
     matchMedia: () => motionPreference,
     IntersectionObserver: options.observerUnavailable ? undefined : Observer,
     requestAnimationFrame: (callback: (timestamp: number) => void) => frames.push(callback),
@@ -439,6 +441,42 @@ function inventorySelection(size: number): PlaywrightExecutionSummary {
   result.outcomes.passed = size;
   result.recordedResults = size;
   result.attempts = size;
+  return run;
+}
+
+const defectUrl = 'https://github.com/AndrewDobbinsQA/playwright-automation/issues/24';
+
+function projectResult(
+  project: SelectedFunctionalExecution['project'],
+  outcome: SelectedFunctionalExecution['outcome'],
+  verifiedIssueUrls: string[] = [],
+): SelectedFunctionalExecution {
+  return { project, outcome, verifiedIssueUrls };
+}
+
+function projectedSelection(selections: SelectedFunctionalExecution[][]): PlaywrightExecutionSummary {
+  const run = inventorySelection(selections.length);
+  run.scope = { source: 'playwright', mode: 'full' };
+  const result = run.capabilities[0];
+  result.selection.logicalTests.forEach((test, index) => {
+    test.executions = selections[index];
+  });
+  const executions = selections.flat();
+  result.selection.projects = [...new Set(executions.map(entry => entry.project))];
+  for (const key of Object.keys(result.outcomes) as (keyof typeof result.outcomes)[]) {
+    result.outcomes[key] = executions.filter(entry => entry.outcome === key).length;
+  }
+  const missingCount = executions.filter(entry => entry.outcome === null).length;
+  const partial = result.outcomes.skipped + result.outcomes.interrupted;
+  const assessed = executions.length - missingCount - partial;
+  result.coverage = {
+    expected: executions.length, complete: assessed, partial, missing: missingCount,
+    completeness: assessed === executions.length ? 'complete' :
+      assessed + partial > 0 ? 'partial' : 'missing',
+  };
+  run.coverage = { ...result.coverage };
+  result.recordedResults = executions.length - missingCount;
+  result.attempts = result.recordedResults;
   return run;
 }
 
@@ -850,17 +888,21 @@ test.describe('Capability dashboard presentation behaviour', () => {
     expect(row.findClass('evidence-history-details')[0].textContent).toContain('1 unexpected pass');
   });
 
-  test('summarises multiple other outcomes without hiding their individual historical counts', async () => {
-    const run = inventorySelection(2);
+  test('summarises multiple other outcomes without repeating verified expected failure counts', async () => {
+    const run = inventorySelection(3);
     run.capabilities[0].outcomes.passed = 0;
     run.capabilities[0].outcomes['expected-failure'] = 1;
     run.capabilities[0].outcomes.flaky = 1;
+    run.capabilities[0].outcomes['unexpected-pass'] = 1;
     const view = await renderView(dashboard(run));
     const row = view.content.findClass('evidence-history-entry')[0];
+    expect(row.findClass('evidence-history-outcome')[0].textContent)
+      .toBe('0/3 passed · 0 failed · 1 verified expected failure');
     expect(row.findClass('evidence-history-exception')[0].textContent).toBe('2 other outcomes');
     const details = row.findClass('evidence-history-details')[0].textContent;
-    expect(details).toContain('1 verified expected failure');
+    expect(details).not.toContain('1 verified expected failure');
     expect(details).toContain('1 flaky');
+    expect(details).toContain('1 unexpected pass');
   });
 
   test('retains all historical performance measurements and recorded requirements inside the expanded row', async () => {
@@ -1248,6 +1290,244 @@ test.describe('Capability dashboard presentation behaviour', () => {
     expect(identities.findClass('evidence-disclosure-count')[0].textContent).toBe('3 tests');
     expect(identities.findClass('evidence-identity-list')[0].getAttribute('role')).toBe('list');
   });
+
+  test('shows mixed browser outcomes alongside one logical test and preserves browser details', async () => {
+    const run = projectedSelection([
+      [projectResult('chromium', 'passed'), projectResult('firefox', 'failed'),
+        projectResult('webkit', 'passed')],
+      [projectResult('chromium', 'passed')],
+    ]);
+    const view = await renderView(dashboard(run));
+    const identities = view.content.findClass('evidence-test-identities')[0];
+    const items = identities.findClass('evidence-identity-item');
+    expect(items).toHaveLength(2);
+    expect(items[0].findClass('evidence-individual-title')[0].textContent)
+      .toBe('homepage loads successfully');
+    expect(items[0].findClass('evidence-individual-outcome')[0].textContent).toBe('2 passed · 1 failed');
+    expect(items[0].findClass('evidence-project-name').map(node => node.textContent))
+      .toEqual(['Chromium', 'Firefox', 'WebKit']);
+    expect(items[0].findClass('evidence-project-outcome').map(node => node.textContent))
+      .toEqual(['Passed', 'Failed', 'Passed']);
+    expect(items[1].findClass('evidence-individual-outcome')[0].textContent).toBe('Passed');
+    expect(items[1].findClass('evidence-project-name').map(node => node.textContent))
+      .toEqual(['Chromium']);
+    expect(items[0].findClass('evidence-identity-disclosure')[0].open).toBe(false);
+    expect(identities.findClass('evidence-canonical-id')).toHaveLength(2);
+    expect(view.content.textContent).toContain('Complete evidence · all selected executions assessed');
+  });
+
+  for (const [capabilityId, project] of [
+    ['standalone-api', 'api'],
+    ['standalone-database', 'database'],
+    ['standalone-ui', 'chromium'],
+  ] as const) {
+    test(`omits the redundant project breakdown for a single-project ${capabilityId} selection`, async () => {
+      const run = projectedSelection([
+        [projectResult(project, 'expected-failure', [defectUrl])],
+        [projectResult(project, 'passed')],
+      ]);
+      run.capabilities[0].capabilityId = capabilityId;
+      run.scope = { source: 'playwright', mode: 'targeted', projects: [project] };
+      const view = await renderView(dashboard(run), { capabilityId });
+      const identities = view.content.findClass('evidence-test-identities');
+      expect(identities).toHaveLength(2);
+      for (const disclosure of identities) {
+        expect(disclosure.findClass('evidence-project-results')).toHaveLength(0);
+        expect(disclosure.findClass('evidence-individual-outcome').map(node => node.textContent))
+          .toEqual(['Verified expected failure', 'Passed']);
+        expect(disclosure.findClass('evidence-issue-link')[0].textContent).toBe('View GitHub issue #24');
+        expect(disclosure.findClass('evidence-canonical-id')).toHaveLength(2);
+        const filter = disclosure.findClass('evidence-outcome-filter')[0];
+        filter.value = 'expected-failure';
+        await filter.dispatch('change');
+        expect(disclosure.findClass('evidence-identity-item').filter(item => !item.hidden))
+          .toHaveLength(1);
+      }
+    });
+  }
+
+  test('filters small multi-test selections by outcome without hiding other browser results', async () => {
+    const view = await renderView(dashboard(projectedSelection([
+      [projectResult('chromium', 'passed'), projectResult('firefox', 'failed')],
+      [projectResult('chromium', 'passed')],
+    ])));
+    const identities = view.content.findClass('evidence-test-identities')[0];
+    const filter = identities.findClass('evidence-outcome-filter')[0];
+    expect(identities.findClass('evidence-test-search')).toHaveLength(0);
+    expect(filter.value).toBe('all');
+    expect(identities.findClass('evidence-search-label')[0].getAttribute('for')).toBe(filter.id);
+    expect(identities.findClass('evidence-outcome-field')[0].children).toEqual([filter]);
+    filter.value = 'failed';
+    await filter.dispatch('change');
+    const visible = identities.findClass('evidence-identity-item').filter(item => !item.hidden);
+    expect(visible).toHaveLength(1);
+    expect(visible[0].findClass('evidence-project-outcome').map(node => node.textContent))
+      .toEqual(['Passed', 'Failed']);
+    expect(identities.findClass('evidence-search-count')[0].textContent).toBe('Showing 1 of 2 tests');
+    filter.value = 'all';
+    await filter.dispatch('change');
+    expect(identities.findClass('evidence-identity-item').every(item => !item.hidden)).toBe(true);
+  });
+
+  test('combines search and outcome filters, and clearing search preserves the outcome selection', async () => {
+    const rows = Array.from({ length: 10 }, (_, i) =>
+      [projectResult('chromium', i === 3 || i === 4 ? 'failed' : 'passed')]);
+    const view = await renderView(dashboard(projectedSelection(rows)));
+    const identities = view.content.findClass('evidence-test-identities')[0];
+    const filter = identities.findClass('evidence-outcome-filter')[0];
+    const search = identities.findClass('evidence-test-search')[0];
+    filter.value = 'failed';
+    await filter.dispatch('change');
+    search.value = 'AUTH.SPEC.TS';
+    await search.dispatch('input');
+    expect(identities.findClass('evidence-search-count')[0].textContent).toBe('Showing 1 of 10 tests');
+    search.value = 'homepage';
+    await search.dispatch('input');
+    expect(identities.findClass('evidence-search-count')[0].textContent)
+      .toBe('Showing 0 of 10 tests · No matching tests');
+    await identities.findClass('evidence-search-clear')[0].dispatch('click');
+    expect(filter.value).toBe('failed');
+    expect(identities.findClass('evidence-search-count')[0].textContent).toBe('Showing 2 of 10 tests');
+    expect(search.focused).toBe(true);
+  });
+
+  for (const outcome of ['passed', 'failed', 'flaky', 'expected-failure', 'unexpected-pass',
+    'skipped', 'timed-out', 'interrupted', null] as const) {
+    test(`renders and filters an independently recorded ${outcome ?? 'not-recorded'} outcome`, async () => {
+      const label = {
+        passed: 'Passed', failed: 'Failed', flaky: 'Flaky', 'expected-failure': 'Verified expected failure',
+        'unexpected-pass': 'Unexpected pass', skipped: 'Skipped', 'timed-out': 'Timed out',
+        interrupted: 'Interrupted', 'not-recorded': 'Not recorded',
+      }[outcome ?? 'not-recorded'];
+      const run = projectedSelection([
+        [projectResult('firefox', outcome, outcome === 'expected-failure' ? [defectUrl] : [])],
+        [projectResult('chromium', 'passed')],
+      ]);
+      const view = await renderView(dashboard(run));
+      const identities = view.content.findClass('evidence-test-identities')[0];
+      const row = identities.findClass('evidence-identity-item')[0];
+      expect(row.findClass('evidence-individual-outcome')[0].textContent).toBe(label);
+      expect(row.findClass('evidence-project-outcome')[0].textContent).toBe(label);
+      const filter = identities.findClass('evidence-outcome-filter')[0];
+      filter.value = outcome ?? 'not-recorded';
+      await filter.dispatch('change');
+      expect(row.hidden).toBe(false);
+      expect(identities.findClass('evidence-identity-item')[1].hidden).toBe(outcome !== 'passed');
+      expect(row.findClass('evidence-issue-link')).toHaveLength(outcome === 'expected-failure' ? 1 : 0);
+    });
+  }
+
+  test('deduplicates shared verified defect links while preserving project-specific references', async () => {
+    const second = 'https://github.com/AndrewDobbinsQA/playwright-automation/issues/25';
+    const run = projectedSelection([[
+      projectResult('chromium', 'expected-failure', [defectUrl]),
+      projectResult('firefox', 'expected-failure', [defectUrl, second]),
+      projectResult('webkit', 'expected-failure', [defectUrl]),
+    ]]);
+    const view = await renderView(dashboard(run));
+    const identities = view.content.findClass('evidence-test-identities')[0];
+    expect(identities.findClass('evidence-individual-outcome')[0].textContent)
+      .toBe('3 verified expected failures');
+    const refs = identities.findClass('evidence-issue-reference');
+    expect(refs).toHaveLength(2);
+    expect(refs[0].findClass('evidence-issue-projects')).toHaveLength(0);
+    expect(refs[1].findClass('evidence-issue-projects')[0].textContent).toBe('Firefox');
+    expect(identities.findClass('evidence-issue-link').map(link =>
+      [link.textContent, (link as ViewNode & { href: string }).href]))
+      .toEqual([['View GitHub issue #24', defectUrl], ['View GitHub issue #25', second]]);
+    expect(identities.findClass('evidence-outcome-filter')).toHaveLength(0);
+  });
+
+  test('never creates active links from unsafe issue references', async () => {
+    const view = await renderView(dashboard(projectedSelection([[
+      projectResult('chromium', 'expected-failure', [
+        'javascript:alert(1)', 'https://user:secret@example.test/issues/24', 'https://',
+      ]),
+    ]])));
+    const identities = view.content.findClass('evidence-test-identities')[0];
+    expect(identities.findClass('evidence-issue-link')).toHaveLength(0);
+    expect(identities.textContent).toContain('Issue link unavailable');
+    expect(identities.textContent).not.toContain('secret');
+  });
+
+  test('labels older identity-only snapshots without inventing individual outcomes', async () => {
+    const view = await renderView(dashboard(inventorySelection(10)));
+    const identities = view.content.findClass('evidence-test-identities')[0];
+    expect(identities.findClass('evidence-outcomes-unavailable')[0].textContent)
+      .toBe('Individual outcomes unavailable in this snapshot.');
+    expect(identities.findClass('evidence-outcome-filter')).toHaveLength(0);
+    expect(identities.findClass('evidence-individual-outcome')).toHaveLength(0);
+    expect(identities.findClass('evidence-test-search')).toHaveLength(1);
+    expect(identities.findClass('evidence-canonical-id')).toHaveLength(10);
+  });
+
+  test('keeps historical filters and outcomes independent of the current result', async () => {
+    const newer = projectedSelection([[projectResult('chromium', 'passed')],
+      [projectResult('chromium', 'passed')]]);
+    const older = projectedSelection([[projectResult('chromium', 'failed')],
+      [projectResult('chromium', 'passed')]]);
+    newer.executionId = 'newer';
+    older.executionId = 'older';
+    const view = await renderView(dashboard(newer, older));
+    const main = view.content.findClass('evidence-test-identities')[0];
+    const recorded = view.content.findClass('evidence-history-entry')[1].findClass('evidence-test-identities')[0];
+    const currentFilter = main.findClass('evidence-outcome-filter')[0];
+    const pastFilter = recorded.findClass('evidence-outcome-filter')[0];
+    expect(currentFilter.id).not.toBe(pastFilter.id);
+    pastFilter.value = 'failed';
+    await pastFilter.dispatch('change');
+    expect(recorded.findClass('evidence-search-count')[0].textContent).toBe('Showing 1 of 2 tests');
+    expect(main.findClass('evidence-search-count')[0].textContent).toBe('Showing 2 of 2 tests');
+    expect(recorded.findClass('evidence-individual-outcome')[0].textContent).toBe('Failed');
+    expect(main.findClass('evidence-individual-outcome')[0].textContent).toBe('Passed');
+  });
+
+  test('shows verified expected failures in collapsed cloud groups and compact history', async () => {
+    const run = browserstack('cloud-defect');
+    const result = run.capabilities[0];
+    result.selection.logicalTests[0].executions = [
+      projectResult('browserstack-chrome-windows', 'expected-failure', [defectUrl]),
+    ];
+    result.outcomes.passed = 0;
+    result.outcomes['expected-failure'] = 1;
+    const view = await renderView(dashboard(run));
+    const group = view.content.findClass('evidence-group-toggle')[0];
+    const text = '0/1 passed · 0 failed · 1 verified expected failure';
+    expect(group.findClass('evidence-group-outcome')[0].textContent).toContain(text);
+    if (group.getAttribute('aria-expanded') !== 'true') await group.dispatch('click');
+    const history = view.content.findClass('evidence-history-summary')[0];
+    expect(history.findClass('evidence-history-outcome')[0].textContent).toBe(text);
+    expect(history.findClass('evidence-history-exception')).toHaveLength(0);
+    const row = view.content.findClass('evidence-history-entry')[0];
+    expect(row.findClass('evidence-history-status').map(node => node.textContent))
+      .toEqual(['Completed · Complete evidence · all selected executions assessed']);
+    for (const disclosure of view.content.findClass('evidence-test-identities')) {
+      expect(disclosure.findClass('evidence-project-results')).toHaveLength(0);
+      expect(disclosure.findClass('evidence-issue-link')[0].textContent).toBe('View GitHub issue #24');
+      expect(disclosure.findClass('evidence-individual-outcome')[0].textContent)
+        .toBe('Verified expected failure');
+      expect(disclosure.findClass('evidence-canonical-id')).toHaveLength(1);
+    }
+  });
+
+  for (const invalid of ['duplicate project', 'unselected project', 'partial projection',
+    'inconsistent counts', 'unknown outcome'] as const) {
+    test(`rejects contradictory individual outcome data: ${invalid}`, async () => {
+      const run = projectedSelection([[projectResult('chromium', 'passed')],
+        [projectResult('chromium', 'passed')]]);
+      const result = run.capabilities[0];
+      const first = result.selection.logicalTests[0];
+      if (invalid === 'duplicate project') first.executions!.push(projectResult('chromium', 'passed'));
+      if (invalid === 'unselected project') first.executions![0].project = 'firefox';
+      if (invalid === 'partial projection') delete result.selection.logicalTests[1].executions;
+      if (invalid === 'inconsistent counts') result.outcomes.passed = 1;
+      if (invalid === 'unknown outcome') Object.assign(first.executions![0], { outcome: 'unknown' });
+      const view = await renderView(dashboard(run));
+      expect(view.statusNode.textContent).toContain('could not be loaded');
+      expect(view.archive.open).toBe(true);
+      expect(view.content.findClass('evidence-individual-outcome')).toHaveLength(0);
+    });
+  }
 
   test('provides the single identity directly within its technical disclosure', async () => {
     const view = await renderView(dashboard(playwright('one')));
