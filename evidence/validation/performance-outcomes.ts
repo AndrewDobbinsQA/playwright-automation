@@ -9,6 +9,7 @@ import type {
   PerformanceResult,
   PerformanceWorkload,
 } from '../types/performance-result';
+import { validateResponseTimeSeries } from './response-time-series';
 import { evaluatePerformanceThreshold } from './performance-thresholds';
 import type { SemanticValidationError } from './semantic-errors';
 
@@ -95,6 +96,15 @@ function validateMetrics(
       instancePath: `${path}/requests/ratePerSecond`,
       message: 'Request rate must be compatible with observed request activity.',
     });
+  }
+
+  if (metrics.responseTimeSeries !== undefined) {
+    errors.push(...validateResponseTimeSeries(
+      metrics.responseTimeSeries,
+      responseTime,
+      expected.workload,
+      `${path}/responseTimeSeries`,
+    ));
   }
 
   const expectedNames = new Set(expected.checks);

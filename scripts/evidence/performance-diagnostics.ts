@@ -53,11 +53,13 @@ export function preparePerformanceDiagnostics(
 export function buildK6Arguments(
   config: string,
   entryPoint: string,
-  diagnostics?: PerformanceDiagnosticFiles,
+  metricsFile: string,
+  retainDiagnostics = false,
 ): string[] {
   return [
     'run', '--config', config, '--no-color',
-    ...(diagnostics ? ['--quiet', '--out', `json=${diagnostics.metricsFile}`] : []),
+    ...(retainDiagnostics ? ['--quiet'] : []),
+    '--out', `json=${metricsFile}`,
     entryPoint,
   ];
 }

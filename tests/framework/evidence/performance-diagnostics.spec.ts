@@ -105,15 +105,15 @@ test.describe('Performance diagnostic retention', () => {
     expect(() => preparePerformanceDiagnostics(root, ['../other' as PerformanceScenario])).toThrow();
   });
 
-  test('preserves the original k6 command when diagnostics are disabled', () => {
-    expect(buildK6Arguments('/config', '/scenario.ts')).toEqual([
-      'run', '--config', '/config', '--no-color', '/scenario.ts',
+  test('captures temporary raw metrics while streaming local console output', () => {
+    expect(buildK6Arguments('/config', '/scenario.ts', '/temporary/metrics.json')).toEqual([
+      'run', '--config', '/config', '--no-color', '--out', 'json=/temporary/metrics.json', '/scenario.ts',
     ]);
   });
 
   test('adds only controlled diagnostic output options', () => {
     const output = files();
-    expect(buildK6Arguments('/config', '/scenario.ts', output)).toEqual([
+    expect(buildK6Arguments('/config', '/scenario.ts', output.metricsFile, true)).toEqual([
       'run', '--config', '/config', '--no-color', '--quiet',
       '--out', `json=${output.metricsFile}`, '/scenario.ts',
     ]);

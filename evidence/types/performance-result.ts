@@ -41,9 +41,37 @@ export interface PerformanceCheckResult {
   failedCount: number;
 }
 
+export const RESPONSE_TIME_INTERVAL_MS = 5_000 as const;
+export const MAX_RESPONSE_TIME_INTERVALS = 720;
+
+export interface ResponseTimeIntervalStatistics {
+  averageMs: number;
+  minimumMs: number;
+  maximumMs: number;
+}
+
+/** Half-open interval relative to the first observed workload response. */
+export interface ResponseTimeInterval {
+  startMs: number;
+  endMs: number;
+  sampleCount: number;
+  // A zero-sample interval has no measured statistics, not zero latency.
+  statistics: ResponseTimeIntervalStatistics | null;
+}
+
+export interface PerformanceResponseTimeSeries {
+  metric: 'http_req_duration{phase:workload}';
+  unit: 'milliseconds';
+  origin: 'first-workload-response';
+  intervalMs: typeof RESPONSE_TIME_INTERVAL_MS;
+  intervals: ResponseTimeInterval[];
+}
+
 export interface PerformanceMetrics {
   phase: 'workload';
   responseTime: PerformanceTrend;
+  // Historical v1 evidence may contain only the aggregate trend.
+  responseTimeSeries?: PerformanceResponseTimeSeries;
   requests: PerformanceRequestMetrics;
   checks: PerformanceCheckResult[];
 }

@@ -724,6 +724,242 @@
       `${count(observations.filter(threshold => threshold.outcome === outcome).length)} ${labels[outcome].toLowerCase()}`).join(' · ');
   }
 
+  const responseIntervalMs = 5000;
+  const maxResponseIntervals = 720;
+  const responseNumber = new Intl.NumberFormat('en-GB', {
+    minimumFractionDigits: 2, maximumFractionDigits: 2,
+  });
+
+  function responseValue(value) {
+    requireValue(typeof value === 'number' && Number.isFinite(value) && value >= 0);
+    return responseNumber.format(value);
+  }
+
+  function approximatelyResponse(actual, expected) {
+    return Number.isFinite(actual) && Number.isFinite(expected) &&
+      Math.abs(actual - expected) <= 1e-9 * Math.max(1, Math.abs(expected));
+  }
+
+  // Published records have already passed structural and semantic validation.
+  // Guard chart construction as well: corrupt optional projection data must not
+  // draw misleading measurements or hide the independently recorded assessment.
+  function responseSeries(result) {
+    const series = result?.metrics?.responseTimeSeries;
+    if (series === undefined) return { state: 'missing' };
+    try {
+      const { workload, metrics } = result;
+      const { intervals } = series;
+      const nominalEnd = workload.durationMs + workload.gracefulStopMs;
+      requireValue(series.metric === durationMetric && series.unit === 'milliseconds' &&
+        series.origin === 'first-workload-response' && series.intervalMs === responseIntervalMs);
+      requireValue(Number.isSafeInteger(workload.durationMs) && workload.durationMs > 0 &&
+        Number.isSafeInteger(workload.gracefulStopMs) && workload.gracefulStopMs >= 0 &&
+        Number.isSafeInteger(nominalEnd));
+      requireValue(Array.isArray(intervals) && intervals.length > 0 &&
+        intervals.length <= Math.min(maxResponseIntervals, Math.floor(nominalEnd / responseIntervalMs) + 1));
+      requireValue(intervals[0].sampleCount > 0 && intervals[intervals.length - 1].sampleCount > 0);
+      let samples = 0, mean = 0, minimum = Infinity, maximum = 0, maxMean = 0;
+
+      intervals.forEach((interval, index) => {
+        const { startMs, endMs, sampleCount, statistics } = interval;
+        requireValue(startMs === index * responseIntervalMs && endMs === startMs + responseIntervalMs);
+        requireValue(Number.isSafeInteger(sampleCount) && sampleCount >= 0 &&
+          Number.isSafeInteger(samples + sampleCount));
+        if (sampleCount === 0) {
+          requireValue(statistics === null);
+          return;
+        }
+        const { averageMs, minimumMs, maximumMs } = statistics;
+        requireValue([averageMs, minimumMs, maximumMs].every(value => Number.isFinite(value) && value >= 0) &&
+          minimumMs <= maximumMs &&
+          (averageMs >= minimumMs || approximatelyResponse(averageMs, minimumMs)) &&
+          (averageMs <= maximumMs || approximatelyResponse(averageMs, maximumMs)));
+        samples += sampleCount;
+        mean += (averageMs - mean) * (sampleCount / samples);
+        minimum = Math.min(minimum, minimumMs);
+        maximum = Math.max(maximum, maximumMs);
+        maxMean = Math.max(maxMean, averageMs);
+      });
+      const trend = metrics.responseTime;
+      requireValue(samples === trend.count && samples === metrics.requests.count &&
+        approximatelyResponse(mean, trend.averageMs) &&
+        approximatelyResponse(minimum, trend.minimumMs) && approximatelyResponse(maximum, trend.maximumMs));
+      return {
+        state: 'available', intervals, maxMean,
+        endMs: Math.max(workload.durationMs, intervals[intervals.length - 1].endMs),
+      };
+    } catch {
+      return { state: 'invalid' };
+    }
+  }
+
+  function responseGraphMaximum(maximum) {
+    // Four readable, zero-based divisions with space for the largest mean.
+    const observed = Math.max(1, maximum);
+    const desired = observed / 4 * 1.1;
+    const magnitude = 10 ** Math.floor(Math.log10(desired));
+    const step = [1, 2, 2.5, 5, 10].map(value => value * magnitude)
+      .find(value => value >= desired);
+    const rounded = step * 4;
+    return Number.isFinite(rounded) && rounded >= observed ? rounded : observed;
+  }
+
+  function responseGraphContext(scenarios) {
+    const byResult = new Map();
+    let maximum = 0, endMs = 0;
+    for (const { result } of scenarios) {
+      if (!result?.metrics) continue;
+      const series = responseSeries(result);
+      byResult.set(result, series);
+      if (series.state === 'available') {
+        maximum = Math.max(maximum, series.maxMean);
+        endMs = Math.max(endMs, series.endMs);
+      }
+    }
+    // Common axes within this execution only; do not combine different runs,
+    // origins, scopes or today's workload configuration.
+    return { byResult, maximum: responseGraphMaximum(maximum), endMs };
+  }
+
+  function svgElement(tag, attributes) {
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, String(value));
+    return node;
+  }
+
+  function responseChart(series, context, origin, title) {
+    const figure = element('figure', 'evidence-response-figure');
+    const graph = element('div', 'evidence-response-graph');
+    graph.setAttribute('aria-hidden', 'true');
+    const yAxis = element('div', 'evidence-response-y-axis');
+    const xAxis = element('div', 'evidence-response-x-axis');
+    const plot = element('div', 'evidence-response-plot');
+    const grid = element('div', 'evidence-response-gridlines');
+    for (let tick = 0; tick <= 4; tick++) {
+      yAxis.append(element('span', '', metric(context.maximum * ((4 - tick) / 4))));
+      xAxis.append(element('span', '', metric(context.endMs / 1000 * (tick / 4)) + (tick === 4 ? ' s' : '')));
+      grid.append(element('span'));
+    }
+
+    const drawing = element('div', 'evidence-response-series');
+    const svg = svgElement('svg', { viewBox: '0 0 100 100', preserveAspectRatio: 'none', focusable: 'false' });
+    const lineClass = `evidence-response-line evidence-response-line-${origin}`;
+    let segment = [];
+
+    function flush() {
+      if (segment.length > 1) {
+        svg.append(svgElement('polyline', {
+          class: lineClass, points: segment.map(point => `${point.x},${point.y}`).join(' '),
+        }));
+      } else if (segment.length === 1) {
+        // A solitary recorded interval has no adjacent point to connect.
+        const marker = element('span', 'evidence-response-point');
+        marker.style.setProperty('left', `${segment[0].x}%`);
+        marker.style.setProperty('top', `${segment[0].y}%`);
+        drawing.append(marker);
+      }
+      segment = [];
+    }
+
+    for (const interval of series.intervals) {
+      if (interval.sampleCount === 0) {
+        flush();
+        continue;
+      }
+      // Place each actual mean at its interval midpoint. Neither missing
+      // windows nor unobserved trailing workload time acquire a data point.
+      segment.push({
+        x: ((interval.startMs + interval.endMs) / 2 / context.endMs * 100).toFixed(6),
+        y: ((1 - interval.statistics.averageMs / context.maximum) * 100).toFixed(6),
+      });
+    }
+    flush();
+    drawing.prepend(svg);
+    plot.append(grid, drawing);
+    graph.append(yAxis, plot, xAxis);
+    const source = origin === 'local' ? 'Local execution' : 'Continuous integration';
+    figure.append(graph, element('figcaption', 'visually-hidden',
+      `${title}, ${source}: recorded mean response time in milliseconds by five-second interval. Each point represents an observed interval; gaps contain no samples. Recorded values are available in the interval data table below.`));
+    return figure;
+  }
+
+  function responseIntervalData(series, title) {
+    const details = element('details', 'evidence-response-data');
+    details.append(element('summary', '', 'View interval data'));
+    // Build the native table only when requested, including in historical runs.
+    let rendered = false;
+    details.addEventListener('toggle', () => {
+      if (!details.open || rendered) return;
+      rendered = true;
+      const container = element('div', 'evidence-response-table-container');
+      container.setAttribute('role', 'region');
+      container.setAttribute('aria-label', `${title} interval data table`);
+      container.tabIndex = 0;
+      const table = element('table', 'evidence-response-table');
+      const caption = element('caption', 'visually-hidden', `${title} recorded five-second interval statistics (milliseconds)`);
+      const header = element('thead');
+      const heading = element('tr');
+      for (const value of ['Interval', 'Samples', 'Mean (ms)', 'Min (ms)', 'Max (ms)']) {
+        const cell = element('th', '', value);
+        cell.setAttribute('scope', 'col');
+        heading.append(cell);
+      }
+      header.append(heading);
+      const body = element('tbody');
+      for (const { startMs, endMs, sampleCount, statistics } of series.intervals) {
+        const row = element('tr', 'evidence-response-interval');
+        const interval = element('th', '', `${metric(startMs / 1000)}–${metric(endMs / 1000)} s`);
+        interval.setAttribute('scope', 'row');
+        row.append(interval, element('td', '', count(sampleCount)));
+        for (const key of ['averageMs', 'minimumMs', 'maximumMs']) {
+          row.append(element('td', '', statistics === null ? '—' : responseValue(statistics[key])));
+        }
+        body.append(row);
+      }
+      table.append(caption, header, body);
+      container.append(table);
+      details.append(element('p', 'evidence-response-table-note', 'Times rounded to two decimal places. — means no samples.'), container);
+    });
+    return details;
+  }
+
+  function responseTimeSection(entry, result, context, showHeading = true) {
+    const section = element('div', 'evidence-performance-section evidence-response-times');
+    const title = scenarioLabels[result.scenario] ?? result.scenario;
+    const origin = entry.provenance.origin === 'local' ? 'local' : 'ci';
+    section.dataset.executionId = entry.executionId;
+    section.dataset.origin = origin;
+    const series = context.byResult.get(result);
+    if (showHeading) section.append(element('h5', '', 'Response times'));
+    if (series.state === 'available') {
+      section.append(element('p', 'evidence-metric-caption',
+        'Mean response time (ms) in five-second intervals, from the first workload response.'));
+      const legend = element('div', 'evidence-response-legend');
+      const key = element('span', `evidence-response-key evidence-response-key-${origin}`);
+      key.setAttribute('aria-hidden', 'true');
+      legend.append(key, element('span', '', origin === 'local' ? 'Local execution' : 'Continuous integration'));
+      section.append(legend, responseChart(series, context, origin, title));
+    } else {
+      section.append(element('p', 'evidence-metric-caption evidence-response-unavailable',
+        series.state === 'missing'
+          ? 'Response time intervals were not recorded for this execution.'
+          : 'Response time intervals could not be displayed because the measurements are inconsistent.'));
+    }
+
+    // These are the independent workload-wide native metrics, not an
+    // unweighted average of interval means or the highest interval mean.
+    const trend = result.metrics.responseTime;
+    const summary = element('dl', 'evidence-response-summary');
+    for (const [label, value] of [['Average response time', trend.averageMs], ['Peak response time', trend.maximumMs]]) {
+      const item = element('div');
+      item.append(element('dt', '', label), element('dd', '', `${responseValue(value)} ms`));
+      summary.append(item);
+    }
+    section.append(summary);
+    if (series.state === 'available') section.append(responseIntervalData(series, title));
+    return section;
+  }
+
   function performanceScenarios(entry, target) {
     const grid = element('div', 'evidence-performance-grid');
     const scenarios = entry.result.scenarios.map(scenario => {
@@ -736,6 +972,7 @@
       };
     });
 
+    const responseGraphs = responseGraphContext(entry.result.scenarios);
     const latencyValues = [], requestValues = [];
     for (const { result, p95, p99, requests } of scenarios) {
       if (!result?.metrics) continue;
@@ -757,6 +994,7 @@
         panel.append(element('p', 'evidence-workload-description', `${labels[result.outcome]} · ${count(result.workload.virtualUsers)} VUs · ${metric(result.workload.durationMs / 1000)}s workload · ${metric(result.workload.thinkTimeMs / 1000)}s think time`));
         if (result.metrics) {
           const { responseTime, requests, checks } = result.metrics;
+          panel.append(responseTimeSection(entry, result, responseGraphs));
           const latency = element('div', 'evidence-performance-section');
           latency.append(element('h5', '', 'Latency percentiles'),
             element('p', 'evidence-metric-caption', 'Lower is better. Dashed markers indicate configured limits.'),
@@ -878,6 +1116,9 @@
   }
 
   function historicalPerformance(entry, body) {
+    // Share axes only within this recorded execution, and defer preparing the
+    // context until a workload's response-time disclosure is requested.
+    let responseContext;
     for (const scenario of entry.result.scenarios) {
       const panel = element('div', 'evidence-history-workload');
       const title = scenarioLabels[scenario.scenario] ?? scenario.scenario;
@@ -938,6 +1179,26 @@
       panel.append(table,
         element('p', 'evidence-history-threshold-summary', `Thresholds: ${thresholdSummaryText(result.thresholds)}`),
         rawThresholdExpressions(result.thresholds));
+      if (result.metrics) {
+        // Keep the threshold observations visible and each workload graph
+        // independently expandable. Render it once, only when requested.
+        const response = element('details', 'evidence-history-response');
+        const summary = element('summary', '', 'Response times');
+        summary.setAttribute('aria-label', `Response times for ${title}`);
+        response.append(summary);
+        let rendered = false;
+        response.addEventListener('toggle', () => {
+          if (!response.open || rendered) return;
+          rendered = true;
+          responseContext ??= responseGraphContext(entry.result.scenarios);
+          const content = element('div', 'evidence-history-response-content');
+          content.append(element('p', 'evidence-workload-description',
+            `${labels[result.outcome]} · ${count(result.workload.virtualUsers)} VUs · ${metric(result.workload.durationMs / 1000)}s workload · ${metric(result.workload.thinkTimeMs / 1000)}s think time`),
+            responseTimeSection(entry, result, responseContext, false));
+          response.append(content);
+        });
+        panel.append(response);
+      }
       body.append(panel);
     }
   }
