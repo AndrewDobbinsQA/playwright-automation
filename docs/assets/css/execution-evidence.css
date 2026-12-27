@@ -324,6 +324,7 @@
 }
 
 .evidence-provenance summary:focus-visible,
+.evidence-execution-link:focus-visible,
 .evidence-selection summary:focus-visible,
 .evidence-history summary:focus-visible,
 .evidence-archive summary:focus-visible,
@@ -340,6 +341,11 @@
 .evidence-provenance > .result-breakdown {
   margin: var(--evidence-space-sm) 0 0;
   gap: var(--evidence-space-sm);
+}
+
+.evidence-execution-link {
+  display: inline-block;
+  margin-top: var(--evidence-space-sm);
 }
 
 .evidence-revisions > div {
