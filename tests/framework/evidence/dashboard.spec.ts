@@ -14,6 +14,7 @@ import type {
   PerformanceExecutionSummary,
   PlaywrightExecutionSummary,
 } from '../../../evidence/aggregation/types';
+import type { PerformanceResponseTimeSeries, PerformanceResult, ResponseTimeInterval } from '../../../evidence/types/performance-result';
 import type { CoverageCounts } from '../../../evidence/validation/inventory-coverage';
 import { createBrowserStackEvidence } from './fixtures/browserstack-evidence';
 import { createPerformanceEvidence } from './fixtures/performance-evidence';
@@ -252,7 +253,10 @@ class ViewNode {
   append(...children: (ViewNode | string)[]): void { this.children.push(...children); }
   prepend(child: ViewNode): void { this.children.unshift(child); }
   replaceChildren(...children: (ViewNode | string)[]): void { this.text = ''; this.children = children; }
-  setAttribute(name: string, value: string): void { this.attributes.set(name, value); }
+  setAttribute(name: string, value: string): void {
+    this.attributes.set(name, value);
+    if (name === 'class') this.className = value;
+  }
   getAttribute(name: string): string | null { return this.attributes.get(name) ?? null; }
 
   addEventListener(event: string, listener: () => void | Promise<void>): void {
@@ -944,6 +948,7 @@ test.describe('Capability dashboard presentation behaviour', () => {
       .toBe(true);
     expect(row.findClass('evidence-history-threshold-summary')[0].textContent)
       .toBe('Thresholds: 0 passed · 0 failed · 5 not assessed');
+    expect(row.findClass('evidence-history-response')).toHaveLength(0);
   });
 
   test('uses readable execution details in the current and historical disclosures', async () => {
@@ -1016,6 +1021,7 @@ test.describe('Capability dashboard presentation behaviour', () => {
     expect(panel.textContent).toContain('No workload result recorded.');
     expect(panel.findClass('evidence-history-measurement')).toHaveLength(0);
     expect(panel.findClass('evidence-history-threshold-summary')).toHaveLength(0);
+    expect(panel.findClass('evidence-history-response')).toHaveLength(0);
   });
 
   test('keeps historical records available when there are no selected executions', async () => {
@@ -1877,4 +1883,364 @@ test.describe('Capability dashboard presentation behaviour', () => {
     expect(view.content.textContent).toContain('Threshold assessments');
     expect(view.content.textContent).toContain('590');
   });
+});
+
+/** Synthetic measured intervals. The native trend is derived from the
+ * declared samples, not used to fabricate the time series. */
+function measuredResponseTimes(result: PerformanceResult, values: [number, number | null][]) {
+  const intervals: ResponseTimeInterval[] = values.map(([sampleCount, value], index) => ({
+    startMs: index * 5000, endMs: (index + 1) * 5000, sampleCount,
+    statistics: value === null ? null : { averageMs: value, minimumMs: value, maximumMs: value },
+  }));
+  const samples = values.flatMap(([sampleCount, value]) => value === null ? [] : Array<number>(sampleCount).fill(value));
+  samples.sort((a, b) => a - b);
+  const percentile = (ratio: number) => {
+    const index = (samples.length - 1) * ratio;
+    const lower = Math.floor(index);
+    return samples[lower] + (samples[Math.ceil(index)] - samples[lower]) * (index - lower);
+  };
+  const metrics = result.metrics!;
+  metrics.responseTime = {
+    count: samples.length, averageMs: samples.reduce((sum, value) => sum + value, 0) / samples.length,
+    minimumMs: samples[0], maximumMs: samples[samples.length - 1], medianMs: percentile(0.5),
+    p90Ms: percentile(0.9), p95Ms: percentile(0.95), p99Ms: percentile(0.99),
+  };
+  metrics.requests.count = samples.length;
+  metrics.checks = metrics.checks.map(check => ({ ...check, passedCount: samples.length, failedCount: 0 }));
+  metrics.responseTimeSeries = {
+    metric: 'http_req_duration{phase:workload}', unit: 'milliseconds',
+    origin: 'first-workload-response', intervalMs: 5000, intervals,
+  };
+  result.thresholds[0].actualValue = metrics.responseTime.p95Ms;
+  result.thresholds[1].actualValue = metrics.responseTime.p99Ms;
+  result.thresholds[4].actualValue = samples.length;
+  return metrics.responseTimeSeries;
+}
+
+function measuredPerformance(id: string, values: [number, number | null][] = [
+  [50, 10], [0, null], [40, 20], [500, 30],
+]) {
+  const run = performance(id);
+  measuredResponseTimes(run.capabilities[0].scenarios[0].result!, values);
+  return run;
+}
+
+function completePerformanceScope(run: PerformanceExecutionSummary, secondValues: [number, number | null][]) {
+  run.scope = { source: 'k6', mode: 'full' };
+  const second = structuredClone(run.capabilities[0].scenarios[0].result!);
+  second.scenario = 'product-details';
+  second.file = 'performance/tests/api/product-details.ts';
+  second.thresholds[1].expression = 'p(99)<150';
+  measuredResponseTimes(second, secondValues);
+  run.capabilities[0].scenarios.push({ scenario: 'product-details', result: second });
+  run.capabilities[0].coverage = { expected: 2, complete: 2, partial: 0, missing: 0, completeness: 'complete' };
+  run.capabilities[0].recordedResults = 2;
+  run.capabilities[0].outcomes.passed = 2;
+  run.coverage = { ...run.capabilities[0].coverage };
+  return run;
+}
+
+async function openDetails(node: ViewNode) {
+  node.open = true;
+  await node.dispatch('toggle');
+}
+
+test.describe('Dynamic performance response-time graphs', () => {
+  const options = { capabilityId: 'api-performance' };
+  const graphNode = (view: Awaited<ReturnType<typeof renderView>>) => view.content.findClass('evidence-response-times')[0];
+
+  test('preserves the measured series through the dashboard projection without rewriting observations', () => {
+    const run = measuredPerformance('measured');
+    const projection = dashboard(run);
+    const entry = projection.capabilities.find(item => item.capabilityId === 'api-performance')!.groups[0].executions[0];
+    if (entry.result.kind !== 'performance') throw new Error('Expected performance projection');
+    expect(entry.result.scenarios[0].result?.metrics?.responseTimeSeries).toEqual(
+      run.capabilities[0].scenarios[0].result?.metrics?.responseTimeSeries,
+    );
+  });
+
+  test('plots actual interval means at interval midpoints on a zero-based scale', async () => {
+    const view = await renderView(dashboard(measuredPerformance('measured')), options);
+    const graph = graphNode(view);
+    expect(graph.dataset.executionId).toBe('measured');
+    expect(graph.findClass('evidence-response-y-axis')[0].textContent).toBe('40 30 20 10 0');
+    expect(graph.findClass('evidence-response-x-axis')[0].textContent).toBe('0 15 30 45 60 s');
+    const line = graph.findClass('evidence-response-line')[0];
+    expect(line.getAttribute('points')).toBe('20.833333,50.000000 29.166667,25.000000');
+    const isolated = graph.findClass('evidence-response-point')[0];
+    expect(isolated.style.getPropertyValue('left')).toBe('4.166667%');
+    expect(isolated.style.getPropertyValue('top')).toBe('75.000000%');
+    expect(graph.findClass('evidence-response-graph')[0].getAttribute('aria-hidden')).toBe('true');
+    expect(graph.textContent).toContain('recorded mean response time in milliseconds by five-second interval');
+  });
+
+  test('splits line segments at missing intervals, never joining through unobserved measurements', async () => {
+    const run = measuredPerformance('gap', [[100, 10], [100, 20], [0, null], [90, 25], [300, 30]]);
+    const view = await renderView(dashboard(run), options);
+    const lines = graphNode(view).findClass('evidence-response-line');
+    expect(lines).toHaveLength(2);
+    expect(lines[0].getAttribute('points')).toBe('4.166667,75.000000 12.500000,50.000000');
+    expect(lines[1].getAttribute('points')).toBe('29.166667,37.500000 37.500000,25.000000');
+  });
+
+  test('displays a recorded zero as an observed point on the baseline', async () => {
+    const view = await renderView(dashboard(measuredPerformance('zero', [[590, 0]])), options);
+    const graph = graphNode(view);
+    expect(graph.findClass('evidence-response-line')).toHaveLength(0);
+    expect(graph.findClass('evidence-response-point')[0].style.getPropertyValue('top')).toBe('100.000000%');
+    expect(graph.findClass('evidence-response-summary')[0].textContent).toContain('0.00 ms');
+  });
+
+  test('displays the captured workload-wide average and peak rather than averaging interval means', async () => {
+    const graph = graphNode(await renderView(dashboard(measuredPerformance('average')), options));
+    expect(graph.findClass('evidence-response-summary')[0].textContent)
+      .toContain('Average response time 27.63 ms');
+    expect(graph.findClass('evidence-response-summary')[0].textContent)
+      .toContain('Peak response time 30.00 ms');
+  });
+
+  test('reports the maximum observed request rather than the highest interval mean', async () => {
+    const run = performance('peak');
+    const metrics = run.capabilities[0].scenarios[0].result!.metrics!;
+    metrics.responseTimeSeries = {
+      metric: 'http_req_duration{phase:workload}', unit: 'milliseconds',
+      origin: 'first-workload-response', intervalMs: 5000,
+      intervals: [{
+        startMs: 0, endMs: 5000, sampleCount: metrics.responseTime.count,
+        statistics: {
+          averageMs: metrics.responseTime.averageMs,
+          minimumMs: metrics.responseTime.minimumMs,
+          maximumMs: metrics.responseTime.maximumMs,
+        },
+      }],
+    };
+    const graph = graphNode(await renderView(dashboard(run), options));
+    expect(graph.findClass('evidence-response-summary')[0].textContent).toContain('Peak response time 87.48 ms');
+    expect(graph.findClass('evidence-response-y-axis')[0].textContent).toBe('40 30 20 10 0');
+  });
+
+  test('discloses each interval sample count and statistics through a native expandable table', async () => {
+    const graph = graphNode(await renderView(dashboard(measuredPerformance('table')), options));
+    const details = graph.findClass('evidence-response-data')[0];
+    expect(details.open).toBe(false);
+    expect(details.findClass('evidence-response-table')).toHaveLength(0);
+    await openDetails(details);
+    expect(details.findClass('evidence-response-interval').map(row => row.textContent)).toEqual([
+      '0–5 s 50 10.00 10.00 10.00',
+      '5–10 s 0 — — —',
+      '10–15 s 40 20.00 20.00 20.00',
+      '15–20 s 500 30.00 30.00 30.00',
+    ]);
+    const container = details.findClass('evidence-response-table-container')[0];
+    expect(container.getAttribute('aria-label')).toBe('Catalogue browsing interval data table');
+    await openDetails(details);
+    expect(details.findClass('evidence-response-table')).toHaveLength(1);
+  });
+
+  test('distinguishes local solid and CI dashed observations without mixing execution lanes', async () => {
+    const local = measuredPerformance('local', [[200, 15], [390, 25]]);
+    local.provenance = { origin: 'local', framework: local.provenance.framework, application: local.provenance.application };
+    const ci = measuredPerformance('ci');
+    const view = await renderView(dashboard(ci, local), options);
+    await view.content.findClass('evidence-source-card').find(card => card.dataset.lane === 'local')!.dispatch('click');
+    let graph = graphNode(view);
+    expect(graph.dataset.executionId).toBe('local');
+    expect(graph.dataset.origin).toBe('local');
+    expect(graph.findClass('evidence-response-key-local')).toHaveLength(1);
+    expect(graph.findClass('evidence-response-line-local')).toHaveLength(1);
+    expect(graph.findClass('evidence-response-line-ci')).toHaveLength(0);
+    await view.content.findClass('evidence-source-card').find(card => card.dataset.lane === 'ci')!.dispatch('click');
+    graph = graphNode(view);
+    expect(graph.dataset.executionId).toBe('ci');
+    expect(graph.dataset.origin).toBe('ci');
+    expect(graph.findClass('evidence-response-key-ci')).toHaveLength(1);
+    expect(graph.findClass('evidence-response-line-ci')).toHaveLength(1);
+    expect(graph.findClass('evidence-response-line-local')).toHaveLength(0);
+    expect(view.content.findClass('evidence-response-times')).toHaveLength(1);
+  });
+
+  test('keeps full performance and targeted workload response observations separate', async () => {
+    const full = completePerformanceScope(measuredPerformance('full', [[590, 20]]), [[590, 25]]);
+    const targeted = measuredPerformance('targeted', [[590, 50]]);
+    const view = await renderView(dashboard(full, targeted), options);
+    expect(view.content.findClass('evidence-response-times').map(graph => graph.dataset.executionId))
+      .toEqual(['full', 'full']);
+    await view.content.findClass('evidence-scope-choice').find(choice => choice.dataset.scope === 'targeted')!.dispatch('click');
+    expect(view.content.findClass('evidence-response-times').map(graph => graph.dataset.executionId))
+      .toEqual(['targeted']);
+    expect(graphNode(view).findClass('evidence-response-summary')[0].textContent).toContain('50.00 ms');
+  });
+
+  test('retains comparable axes for two workloads within the same execution', async () => {
+    const run = completePerformanceScope(measuredPerformance('full'), [[295, 40], [295, 70]]);
+    const view = await renderView(dashboard(run), options);
+    const graphs = view.content.findClass('evidence-response-times');
+    expect(graphs).toHaveLength(2);
+    expect(graphs.map(graph => graph.findClass('evidence-response-y-axis')[0].textContent))
+      .toEqual(['80 60 40 20 0', '80 60 40 20 0']);
+    expect(graphs.map(graph => graph.findClass('evidence-response-x-axis')[0].textContent))
+      .toEqual(['0 15 30 45 60 s', '0 15 30 45 60 s']);
+    expect(graphs[0].findClass('evidence-response-summary')[0].textContent).toContain('30.00 ms');
+    expect(graphs[1].findClass('evidence-response-summary')[0].textContent).toContain('70.00 ms');
+    expect(view.content.findClass('evidence-performance-metric')).toHaveLength(8);
+    expect(view.content.findClass('evidence-threshold-assessment')).toHaveLength(10);
+  });
+
+  test('extends the shared time axis when a recorded observation lies in the graceful-stop window', async () => {
+    const second: [number, number | null][] = [[295, 20], ...Array<[number, null]>(12).fill([0, null]), [295, 30]];
+    const run = completePerformanceScope(measuredPerformance('late'), second);
+    const view = await renderView(dashboard(run), options);
+    const graphs = view.content.findClass('evidence-response-times');
+    expect(graphs.map(graph => graph.findClass('evidence-response-x-axis')[0].textContent))
+      .toEqual(['0 17.5 35 52.5 70 s', '0 17.5 35 52.5 70 s']);
+    const points = graphs[1].findClass('evidence-response-point');
+    expect(points).toHaveLength(2);
+    expect(points[1].style.getPropertyValue('left')).toBe('96.428571%');
+  });
+
+  test('renders older recorded history only when its response times are expanded and never substitutes the current series', async () => {
+    const latest = measuredPerformance('latest', [[295, 30], [295, 40]]);
+    latest.finishedAt = '2026-12-24T08:00:00Z';
+    const earlier = measuredPerformance('earlier', [[295, 10], [295, 20]]);
+    const view = await renderView(dashboard(latest, earlier), options);
+    expect(graphNode(view).dataset.executionId).toBe('latest');
+    const rows = view.content.findClass('evidence-history-entry');
+    expect(rows[1].findClass('evidence-response-times')).toHaveLength(0);
+    await openDetails(rows[1]);
+    expect(rows[1].findClass('evidence-history-measurement')).toHaveLength(6);
+    const response = rows[1].findClass('evidence-history-response')[0];
+    expect(response.open).toBe(false);
+    expect(rows[1].findClass('evidence-response-times')).toHaveLength(0);
+    await openDetails(response);
+    const historical = rows[1].findClass('evidence-response-times')[0];
+    expect(historical.dataset.executionId).toBe('earlier');
+    expect(historical.findClass('evidence-response-summary')[0].textContent).toContain('15.00 ms');
+    expect(graphNode(view).findClass('evidence-response-summary')[0].textContent).toContain('35.00 ms');
+    expect(rows[1].textContent).toContain('10 VUs');
+    response.open = false;
+    await response.dispatch('toggle');
+    await openDetails(response);
+    expect(rows[1].findClass('evidence-response-times')).toHaveLength(1);
+    expect(rows[0].findClass('evidence-response-times')).toHaveLength(0);
+  });
+
+  test('keeps historical workload response disclosures and interval tables independently expandable', async () => {
+    const run = completePerformanceScope(measuredPerformance('historical-full', [[295, 10], [295, 20]]), [[295, 40], [295, 70]]);
+    const view = await renderView(dashboard(run), options);
+    const row = view.content.findClass('evidence-history-entry')[0];
+    await openDetails(row);
+    const panels = row.findClass('evidence-history-workload');
+    const [catalogue, product] = row.findClass('evidence-history-response');
+    expect(panels).toHaveLength(2);
+    expect(row.findClass('evidence-history-measurement')).toHaveLength(12);
+    expect(catalogue.open).toBe(false);
+    expect(product.open).toBe(false);
+    expect(row.findClass('evidence-response-times')).toHaveLength(0);
+    expect((catalogue.children[0] as ViewNode).textContent).toBe('Response times');
+    expect((catalogue.children[0] as ViewNode).getAttribute('aria-label')).toBe('Response times for Catalogue browsing');
+    expect((product.children[0] as ViewNode).getAttribute('aria-label')).toBe('Response times for Product details');
+    for (const panel of panels) {
+      const classes = panel.children.slice(1).map(item => (item as ViewNode).className);
+      expect(classes).toEqual(['evidence-history-measurements', 'evidence-history-threshold-summary',
+        'evidence-raw-thresholds', 'evidence-history-response']);
+    }
+    // Opening one workload leaves the other graph and both tables unopened.
+    await openDetails(product);
+    expect(catalogue.findClass('evidence-response-times')).toHaveLength(0);
+    expect(product.findClass('evidence-response-times')).toHaveLength(1);
+    expect(product.findClass('evidence-response-summary')[0].textContent).toContain('55.00 ms');
+    expect(product.findClass('evidence-response-table')).toHaveLength(0);
+    await openDetails(product.findClass('evidence-response-data')[0]);
+    expect(product.findClass('evidence-response-interval')).toHaveLength(2);
+    await openDetails(catalogue);
+    expect(catalogue.findClass('evidence-response-summary')[0].textContent).toContain('15.00 ms');
+    expect(catalogue.findClass('evidence-response-table')).toHaveLength(0);
+    expect([catalogue, product].map(node => node.findClass('evidence-response-y-axis')[0].textContent))
+      .toEqual(['80 60 40 20 0', '80 60 40 20 0']);
+    expect(row.findClass('evidence-history-measurement')).toHaveLength(12);
+  });
+
+  test('retains historical summary-only metrics in an optional response disclosure without synthesising a graph', async () => {
+    const earlier = performance('summary-only');
+    const latest = measuredPerformance('with-series');
+    latest.finishedAt = '2026-12-24T08:00:00Z';
+    const view = await renderView(dashboard(latest, earlier), options);
+    const row = view.content.findClass('evidence-history-entry')[1];
+    await openDetails(row);
+    const response = row.findClass('evidence-history-response')[0];
+    expect(response.open).toBe(false);
+    expect(row.findClass('evidence-history-measurement')).toHaveLength(6);
+    await openDetails(response);
+    expect(response.findClass('evidence-response-unavailable')[0].textContent)
+      .toBe('Response time intervals were not recorded for this execution.');
+    expect(response.findClass('evidence-response-summary')[0].textContent).toContain('25.00 ms');
+    expect(response.findClass('evidence-response-graph')).toHaveLength(0);
+    expect(response.findClass('evidence-response-data')).toHaveLength(0);
+    expect(graphNode(view).dataset.executionId).toBe('with-series');
+    expect(graphNode(view).findClass('evidence-response-graph')).toHaveLength(1);
+  });
+
+  test('keeps the last complete series separate from a newer incomplete attempt', async () => {
+    const completeRun = measuredPerformance('complete', [[295, 10], [295, 20]]);
+    const latest = measuredPerformance('incomplete', [[295, 50], [295, 60]]);
+    latest.finishedAt = '2026-12-24T08:00:00Z';
+    latest.executionStatus = 'interrupted';
+    const partial: CoverageCounts = { expected: 1, complete: 0, missing: 0, partial: 1, completeness: 'partial' };
+    latest.coverage = { ...partial };
+    latest.capabilities[0].coverage = { ...partial };
+    latest.capabilities[0].outcomes = { passed: 0, failed: 0, 'not-assessed': 1 };
+    const result = latest.capabilities[0].scenarios[0].result!;
+    latest.capabilities[0].scenarios[0].result = { ...result, executionStatus: 'interrupted', outcome: 'not-assessed' };
+    const view = await renderView(dashboard(latest, completeRun), options);
+    expect(graphNode(view).dataset.executionId).toBe('complete');
+    expect(view.content.textContent).toContain('Newer attempt did not complete');
+    const row = view.content.findClass('evidence-history-entry')[0];
+    await openDetails(row);
+    expect(row.findClass('evidence-response-times')).toHaveLength(0);
+    await openDetails(row.findClass('evidence-history-response')[0]);
+    expect(row.findClass('evidence-response-times')[0].dataset.executionId).toBe('incomplete');
+    expect(row.textContent).toContain('55.00 ms');
+  });
+
+  test('does not borrow a historical interval series when the current complete execution has summary-only metrics', async () => {
+    const latest = performance('legacy-current');
+    latest.finishedAt = '2026-12-24T08:00:00Z';
+    const older = measuredPerformance('with-intervals');
+    const view = await renderView(dashboard(latest, older), options);
+    const graph = graphNode(view);
+    expect(graph.findClass('evidence-response-unavailable')[0].textContent)
+      .toBe('Response time intervals were not recorded for this execution.');
+    expect(graph.findClass('evidence-response-graph')).toHaveLength(0);
+    expect(graph.findClass('evidence-response-data')).toHaveLength(0);
+    expect(graph.findClass('evidence-response-summary')[0].textContent).toContain('25.00 ms');
+    expect(view.archive.open).toBe(false);
+    const row = view.content.findClass('evidence-history-entry')[1];
+    await openDetails(row);
+    expect(view.content.findClass('evidence-response-graph')).toHaveLength(0);
+    await openDetails(row.findClass('evidence-history-response')[0]);
+    expect(view.content.findClass('evidence-response-graph')).toHaveLength(1);
+  });
+
+  for (const [name, mutate] of [
+    ['invalid units', (series: PerformanceResponseTimeSeries) => { Reflect.set(series, 'unit', 'seconds'); }],
+    ['incorrect origin', (series: PerformanceResponseTimeSeries) => { Reflect.set(series, 'origin', 'setup'); }],
+    ['wrong interval width', (series: PerformanceResponseTimeSeries) => { Reflect.set(series, 'intervalMs', 6000); }],
+    ['oversized interval list', (series: PerformanceResponseTimeSeries) => { series.intervals = Array(721).fill(series.intervals[0]); }],
+    ['missing internal window', (series: PerformanceResponseTimeSeries) => { series.intervals.splice(1, 1); }],
+    ['fabricated empty-window statistics', (series: PerformanceResponseTimeSeries) => { series.intervals[1].statistics = { averageMs: 0, minimumMs: 0, maximumMs: 0 }; }],
+    ['inconsistent sample counts', (series: PerformanceResponseTimeSeries) => { series.intervals[0].sampleCount--; }],
+    ['inconsistent measured mean', (series: PerformanceResponseTimeSeries) => { series.intervals[3].statistics = { averageMs: 40, minimumMs: 40, maximumMs: 40 }; }],
+  ] as const) {
+    test(`does not plot ${name} or remove the valid summary and thresholds`, async () => {
+      const run = measuredPerformance('invalid');
+      mutate(run.capabilities[0].scenarios[0].result!.metrics!.responseTimeSeries!);
+      const view = await renderView(dashboard(run), options);
+      const graph = graphNode(view);
+      expect(graph.findClass('evidence-response-unavailable')[0].textContent).toContain('measurements are inconsistent');
+      expect(graph.findClass('evidence-response-graph')).toHaveLength(0);
+      expect(graph.findClass('evidence-response-data')).toHaveLength(0);
+      expect(view.content.findClass('evidence-performance-metric')).toHaveLength(4);
+      expect(view.content.findClass('evidence-threshold-assessment')).toHaveLength(5);
+    });
+  }
 });

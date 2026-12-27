@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 
 import { classifyPerformanceExecution, createK6PerformanceResult, type K6ProcessResult } from '../../evidence/adapters/k6-results';
+import { captureK6ResponseTimeSeries } from '../../evidence/adapters/k6-response-time-series';
 import { beginExecutionCapture } from '../../evidence/capture/execution-context';
 import { deriveExecutionCompleteness } from '../../evidence/capture/derive-completeness';
 import { writeExecutionEvidence } from '../../evidence/capture/write-evidence';
@@ -88,12 +89,13 @@ async function run(): Promise<number> {
       console.log(`[Execution Evidence] Running k6 scenario: ${expected.scenario}`);
 
       const output = diagnostics?.get(expected.scenario);
+      const metricsFile = output?.metricsFile ?? join(temporary, `${expected.scenario}.metrics.json`);
       const processResult = await withPerformanceLog(output, consoleOutput =>
         new Promise<K6ProcessResult>(resolveResult => {
           let started = false;
           let timedOut = false;
           let escalation: ReturnType<typeof setTimeout> | undefined;
-          const child = spawn('k6', buildK6Arguments(config, entryPoint, output), {
+          const child = spawn('k6', buildK6Arguments(config, entryPoint, metricsFile, output !== undefined), {
             cwd: root,
             env: k6Environment(file),
             stdio: ['ignore', consoleOutput, consoleOutput],
@@ -137,6 +139,16 @@ async function run(): Promise<number> {
         // Adapter diagnostics contain metric names and validation rules only.
         console.error(`[Execution Evidence] k6 normalisation rejected ${expected.scenario}: ${error instanceof Error ? error.message : 'unknown error'}`);
         throw error;
+      }
+      const responseTimes = captureK6ResponseTimeSeries(metricsFile, expected, result);
+      result = responseTimes.result;
+      if (responseTimes.status === 'captured') {
+        console.log('[Execution Evidence] Validated workload response-time intervals.');
+      } else if (responseTimes.status === 'unavailable') {
+        // Keep the independently verified summary and native outcome; a
+        // diagnostics failure must not become a performance threshold failure.
+        console.error(`[Execution Evidence] Granular response-time capture unavailable: ${responseTimes.reason}; preserving summary without intervals.`);
+        if (!exitCode || exitCode === 99) exitCode = 1;
       }
       results.push(result);
       console.log(`[Execution Evidence] ${expected.scenario}: ${result.executionStatus} / ${result.outcome}`);
