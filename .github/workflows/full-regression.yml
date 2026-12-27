@@ -1,0 +1,277 @@
+name: Full Regression Tests
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  full-regression:
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+
+    env:
+      API_BASE_URL: http://localhost:8091
+      EVIDENCE_APPLICATION_ROOT: ${{ github.workspace }}/toolshop
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Checkout Toolshop
+        uses: actions/checkout@v7
+        with:
+          repository: testsmith-io/practice-software-testing
+          ref: ae7caecb811dd8952c09d997e69be7cb946ecd44
+          path: toolshop
+          persist-credentials: false
+
+      - name: Configure Toolshop environment
+        run: echo "SPRINT=sprint5" > toolshop/.env
+
+      - name: Start Toolshop database and PHP API
+        working-directory: toolshop
+        run: |
+          docker compose up -d --build mariadb laravel-api
+
+      - name: Install Toolshop PHP dependencies
+        working-directory: toolshop
+        run: docker compose run --rm composer
+
+      - name: Fix Laravel directory permissions
+        working-directory: toolshop
+        run: |
+          docker compose exec -T -u root laravel-api sh -c \
+            'chown -R 1000:82 storage bootstrap/cache'
+
+          docker compose exec -T laravel-api sh -c \
+            'test -w storage/logs && test -w storage/framework/views && test -w bootstrap/cache && echo "Laravel directories are writable"'
+
+      - name: Wait for Toolshop database
+        working-directory: toolshop
+        run: |
+          for attempt in {1..30}; do
+            if docker compose exec -T mariadb mariadb-admin ping --silent; then
+              echo "MariaDB is responding"
+              exit 0
+            fi
+            echo "Waiting for MariaDB... ($attempt/30)"
+            sleep 2
+          done
+          echo "MariaDB did not become ready"
+          exit 1
+
+      - name: Prepare Toolshop database
+        working-directory: toolshop
+        run: |
+          docker compose exec -T laravel-api php artisan migrate --force
+          docker compose exec -T laravel-api php artisan db:seed --force
+
+      - name: Configure Playwright database connection
+        working-directory: toolshop
+        run: |
+          DB_NAME=$(docker compose exec -T mariadb printenv MYSQL_DATABASE)
+          DB_USER=$(docker compose exec -T mariadb printenv MYSQL_USER)
+          DB_PASSWORD=$(docker compose exec -T mariadb printenv MYSQL_PASSWORD)
+
+          if [[ -z "$DB_NAME" || -z "$DB_USER" || -z "$DB_PASSWORD" ]]; then
+            echo "::error::MariaDB connection configuration is incomplete"
+            exit 1
+          fi
+
+          echo "::add-mask::$DB_PASSWORD"
+
+          {
+            echo "DB_HOST=127.0.0.1"
+            echo "DB_PORT=3306"
+            echo "DB_NAME=$DB_NAME"
+            echo "DB_USER=$DB_USER"
+            echo "DB_PASSWORD=$DB_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+          echo "Playwright database connection configured"
+
+      - name: Start Toolshop frontend and web server
+        working-directory: toolshop
+        run: |
+          docker compose up -d --build phpmyadmin web angular-ui
+
+      - name: Wait for Toolshop application
+        run: |
+          for attempt in {1..60}; do
+            if curl --fail --silent --output /dev/null http://localhost:4200/ && \
+               curl --fail --silent --output /dev/null http://localhost:8091/products; then
+              echo "Toolshop frontend and API are ready"
+              exit 0
+            fi
+            echo "Waiting for Toolshop application... ($attempt/60)"
+            sleep 2
+          done
+          echo "Toolshop did not become ready"
+          echo "Frontend HTTP response:"
+          curl -sS -o /dev/null -w "HTTP %{http_code}\n" http://localhost:4200/ || true
+
+          echo "API HTTP response:"
+          curl -sS -o /dev/null -w "HTTP %{http_code}\n" http://localhost:8091/products || true
+
+          echo "Nginx container logs:"
+          docker compose -f toolshop/docker-compose.yml -f toolshop/docker-compose.override.yml logs --tail=50 web
+
+          echo "Angular container logs:"
+          docker compose -f toolshop/docker-compose.yml -f toolshop/docker-compose.override.yml logs --tail=50 angular-ui
+
+          echo "Laravel container logs:"
+          docker compose -f toolshop/docker-compose.yml -f toolshop/docker-compose.override.yml logs --tail=50 laravel-api
+
+          echo "Laravel application logs:"
+          docker compose -f toolshop/docker-compose.yml -f toolshop/docker-compose.override.yml exec -T laravel-api sh -c 'for file in storage/logs/*.log; do if [ -f "$file" ]; then echo "Log: $file"; tail -n 80 "$file"; fi; done'
+          docker compose -f toolshop/docker-compose.yml -f toolshop/docker-compose.override.yml ps
+          exit 1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript type-check
+        run: npx tsc --noEmit
+
+      - name: TypeScript performance type-check
+        run: npm run typecheck:performance
+
+      - name: Run framework regression tests
+        run: npm run test:framework
+
+      - name: Verify Playwright database connectivity
+        run: |
+          node <<'NODE'
+          const mariadb = require('mariadb');
+
+          async function verifyConnection() {
+            const connection = await mariadb.createConnection({
+              host: process.env.DB_HOST,
+              port: Number(process.env.DB_PORT),
+              database: process.env.DB_NAME,
+              user: process.env.DB_USER,
+              password: process.env.DB_PASSWORD,
+              connectTimeout: 5000,
+            });
+
+            try {
+              await connection.query('SELECT 1');
+              console.log('Authenticated MariaDB connectivity verified');
+            } finally {
+              await connection.end();
+            }
+          }
+
+          verifyConnection().catch((error) => {
+            console.error(`Database connectivity check failed: ${error.code || 'UNKNOWN_ERROR'}`);
+            process.exitCode = 1;
+          });
+          NODE
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium firefox webkit
+
+      - name: Set up Grafana k6
+        uses: grafana/setup-k6-action@v1.3.0
+        with:
+          k6-version: '2.4.0'
+
+      - name: Prepare performance results directory
+        run: mkdir -p performance-results
+
+      - name: Record execution environment
+        shell: bash
+        run: |
+          {
+            echo "=== Execution metadata ==="
+            date -u
+            echo "Workflow run: $GITHUB_RUN_ID"
+            echo "Run attempt: $GITHUB_RUN_ATTEMPT"
+            echo "Repository commit: $GITHUB_SHA"
+            echo "Toolshop commit: $(git -C toolshop rev-parse HEAD)"
+            echo "API base URL: $API_BASE_URL"
+
+            echo
+            echo "=== Runtime versions ==="
+            k6 version
+            node --version
+            npm --version
+            docker --version
+            docker compose version
+
+            echo
+            echo "=== Runner environment ==="
+            uname -a
+            lscpu
+            free -h
+
+            echo
+            echo "=== Toolshop containers ==="
+            cd toolshop
+            docker compose ps
+          } | tee performance-results/environment.txt
+
+      - name: Run coordinated full regression
+        id: full_regression
+        run: npm run test:regression:evidence -- --retain-diagnostics
+        env:
+          TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
+          TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
+          TEST_ADMIN_EMAIL: ${{ secrets.TEST_ADMIN_EMAIL }}
+          TEST_ADMIN_PASSWORD: ${{ secrets.TEST_ADMIN_PASSWORD }}
+
+      - name: Upload Playwright report
+        if: ${{ !cancelled() && (steps.full_regression.outcome == 'success' || steps.full_regression.outcome == 'failure') }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: full-regression-playwright-report
+          path: playwright-report-evidence/
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Upload performance results
+        if: ${{ !cancelled() && (steps.full_regression.outcome == 'success' || steps.full_regression.outcome == 'failure') }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: full-regression-performance-results
+          path: performance-results/
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Validate coordinated execution evidence
+        id: verify_evidence
+        if: ${{ !cancelled() && (steps.full_regression.outcome == 'success' || steps.full_regression.outcome == 'failure') }}
+        run: npx --no-install tsx scripts/evidence/verify-full-regression-ci.ts
+
+      - name: Upload validated coordinated execution evidence
+        if: ${{ !cancelled() && steps.verify_evidence.outcome == 'success' }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: full-regression-execution-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          # The validator above has checked every entry in this isolated root.
+          # Keep the same archive root even when one or both pairs are absent.
+          path: evidence-results/
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Collect Toolshop diagnostics
+        if: ${{ failure() && hashFiles('toolshop/.env') != '' }}
+        working-directory: toolshop
+        run: |
+          docker compose ps
+          docker compose logs --tail=80 web angular-ui laravel-api mariadb
+
+      - name: Tear down Toolshop environment
+        if: ${{ always() && hashFiles('toolshop/.env') != '' }}
+        working-directory: toolshop
+        run: docker compose down --volumes --remove-orphans

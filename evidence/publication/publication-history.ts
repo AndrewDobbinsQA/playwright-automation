@@ -63,7 +63,7 @@ function canonicalDate(value: unknown): value is string {
 
 // Persist only the specified observations. No raw API response, report,
 // credentials, arbitrary approval strings, ZIP bytes or runner logs.
-function selectAuthority(authority: PublicationAuthority): PublicationAuthority {
+export function selectAuthority(authority: PublicationAuthority): PublicationAuthority {
   if (authority.kind === 'local') return { kind: 'local', explicitlyApproved: true };
   const { run, artifact } = authority;
   return {

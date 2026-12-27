@@ -9,7 +9,8 @@
     "test:performance:catalogue": "k6 run performance/tests/api/catalogue-browsing.ts",
     "test:performance:product-details": "k6 run performance/tests/api/product-details.ts",
     "test:performance": "npm run test:performance:catalogue && npm run test:performance:product-details",
-    "test:performance:evidence": "tsx scripts/evidence/run-performance.ts"
+    "test:performance:evidence": "tsx scripts/evidence/run-performance.ts",
+    "test:regression:evidence": "tsx scripts/evidence/run-full-regression.ts"
   },
   "keywords": [],
   "author": "",

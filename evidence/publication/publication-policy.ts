@@ -1,3 +1,5 @@
+import { FULL_REGRESSION_WORKFLOW, type FullRegressionManifest } from '../regression/types';
+import type { ExecutionProvenance } from '../types/provenance';
 import type { ExecutionEvidence } from '../types/execution-evidence';
 
 export const CI_PUBLICATION_WORKFLOWS = {
@@ -22,6 +24,13 @@ export const CI_PUBLICATION_WORKFLOWS = {
     scope: 'full',
     artifactPrefix: 'k6-execution-evidence',
   },
+} as const;
+
+export const FULL_REGRESSION_CI_PUBLICATION_WORKFLOW = {
+  name: FULL_REGRESSION_WORKFLOW,
+  path: '.github/workflows/full-regression.yml',
+  event: 'workflow_dispatch',
+  artifactPrefix: 'full-regression-execution-evidence',
 } as const;
 
 export interface LocalPublicationAuthority {
@@ -64,9 +73,10 @@ export interface CiPublicationAuthority {
 }
 
 export type PublicationAuthority = LocalPublicationAuthority | CiPublicationAuthority;
-type PublicationExecution = Pick<ExecutionEvidence, 'source' | 'scope' | 'provenance'>;
+type PublicationExecution = Pick<ExecutionEvidence, 'source' | 'scope' | 'provenance'> & { regressionId?: string };
 
 export type PublicationDenial =
+  | 'COORDINATED_REGRESSION_REQUIRED'
   | 'UNVERIFIABLE_FRAMEWORK_REVISION'
   | 'UNVERIFIABLE_APPLICATION_REVISION'
   | 'LOCAL_APPROVAL_REQUIRED'
@@ -114,7 +124,30 @@ export function checkPublicationEligibility(
   authority: unknown,
   trustedRepositoryId: string,
 ): PublicationEligibility {
-  const { provenance, scope, source } = execution;
+  if (execution.regressionId !== undefined) return deny('COORDINATED_REGRESSION_REQUIRED');
+  const { provenance, source, scope } = execution;
+  const workflow = CI_PUBLICATION_WORKFLOWS[source];
+  return checkAuthority(provenance, authority, trustedRepositoryId, workflow,
+    () => scope.source === source && scope.mode === workflow.scope);
+}
+
+/** Coordinated evidence is admitted once, using the authority of its own workflow. */
+export function checkFullRegressionPublicationEligibility(
+  manifest: FullRegressionManifest,
+  authority: unknown,
+  trustedRepositoryId: string,
+): PublicationEligibility {
+  return checkAuthority(manifest.plan.provenance, authority, trustedRepositoryId,
+    FULL_REGRESSION_CI_PUBLICATION_WORKFLOW, () => true);
+}
+
+function checkAuthority(
+  provenance: ExecutionProvenance,
+  authority: unknown,
+  trustedRepositoryId: string,
+  workflow: { name: string; path: string; event: string; artifactPrefix: string },
+  validScope: () => boolean,
+): PublicationEligibility {
 
   if (!sha(provenance.framework.commitSha)) {
     return deny('UNVERIFIABLE_FRAMEWORK_REVISION');
@@ -139,8 +172,6 @@ export function checkPublicationEligibility(
     return deny('CI_AUTHORITY_REQUIRED');
   }
   const { run, artifact } = authority;
-  const workflow = CI_PUBLICATION_WORKFLOWS[source];
-
   if (!positiveId(trustedRepositoryId) ||
       run.repositoryId !== trustedRepositoryId || run.headRepositoryId !== trustedRepositoryId) {
     return deny('UNTRUSTED_CI_REPOSITORY');
@@ -154,7 +185,7 @@ export function checkPublicationEligibility(
       provenance.eventName !== workflow.event) {
     return deny('UNSUPPORTED_CI_WORKFLOW');
   }
-  if (scope.source !== source || scope.mode !== workflow.scope) {
+  if (!validScope()) {
     return deny('UNSUPPORTED_CI_SCOPE');
   }
   // A failed application regression can still provide complete evidence.

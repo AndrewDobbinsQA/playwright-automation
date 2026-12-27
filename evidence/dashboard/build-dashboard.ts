@@ -7,9 +7,11 @@ import type {
 } from '../aggregation/types';
 import { CAPABILITY_IDS, type CapabilityId } from '../types/common';
 import type { ExecutionScope } from '../types/scope';
+import type { FullRegressionDashboardGroup } from './build-regression-dashboard';
 
 export interface DashboardExecution {
   executionId: string;
+  regressionId?: string;
   startedAt: string;
   finishedAt: string;
   executionStatus: ExecutionSummary['executionStatus'];
@@ -38,6 +40,8 @@ export interface ExecutionDashboard {
   mode: 'local-preview' | 'published';
   generatedAt: string;
   capabilities: CapabilityDashboard[];
+  // Optional for compatibility with previously generated snapshots.
+  fullRegressions?: FullRegressionDashboardGroup[];
 }
 
 function normaliseScope(scope: ExecutionScope): ExecutionScope {
@@ -103,6 +107,7 @@ export function buildDashboard(
 
       const entry: DashboardExecution = {
         executionId: execution.executionId,
+        ...(execution.regressionId === undefined ? {} : { regressionId: execution.regressionId }),
         startedAt: execution.startedAt,
         finishedAt: execution.finishedAt,
         executionStatus: execution.executionStatus,

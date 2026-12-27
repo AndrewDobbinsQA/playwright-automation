@@ -78,6 +78,7 @@ export type CapabilitySummary =
 interface BaseExecutionSummary {
   evidenceSchemaVersion: ExecutionEvidence['schemaVersion'];
   executionId: string;
+  regressionId?: string;
   provenance: ExecutionEvidence['provenance'];
   startedAt: string;
   finishedAt: string;

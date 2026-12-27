@@ -178,6 +178,7 @@ function summariseExecution(
   const metadata = {
     evidenceSchemaVersion: evidence.schemaVersion,
     executionId: evidence.executionId,
+    ...('regressionId' in evidence && evidence.regressionId !== undefined ? { regressionId: evidence.regressionId } : {}),
     provenance: structuredClone(evidence.provenance),
     startedAt: evidence.startedAt,
     finishedAt: evidence.finishedAt,

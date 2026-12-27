@@ -2,10 +2,15 @@ import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 
 import type { PublicationRecord } from './publication-history';
-import { CI_PUBLICATION_WORKFLOWS, type CiPublicationAuthority } from './publication-policy';
+import type { RegressionPublicationRecord } from './regression-publication-history';
+import { CI_PUBLICATION_WORKFLOWS, FULL_REGRESSION_CI_PUBLICATION_WORKFLOW, type CiPublicationAuthority } from './publication-policy';
 
 export const MAX_DOWNLOAD_BYTES = 32 * 1024 * 1024;
-type Source = keyof typeof CI_PUBLICATION_WORKFLOWS;
+const ARTIFACT_WORKFLOWS = {
+  ...CI_PUBLICATION_WORKFLOWS,
+  'full-regression': FULL_REGRESSION_CI_PUBLICATION_WORKFLOW,
+} as const;
+type Source = keyof typeof ARTIFACT_WORKFLOWS;
 
 function object(value: unknown): Record<string, unknown> | undefined {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -47,7 +52,7 @@ export function classifyGitHubArtifact(value: unknown, repositoryId: string): Ca
   if (!a || !run || run.head_branch !== 'main' ||
       apiId(run.repository_id) !== repositoryId || apiId(run.head_repository_id) !== repositoryId ||
       a.expired === true || typeof a.name !== 'string') return { status: 'ignored' };
-  const match = /^(playwright|browserstack|k6)-execution-evidence-([1-9][0-9]*)-([1-9][0-9]*)$/.exec(a.name);
+  const match = /^(playwright|browserstack|k6|full-regression)-execution-evidence-([1-9][0-9]*)-([1-9][0-9]*)$/.exec(a.name);
   if (!match || match[0] !== a.name) return { status: 'ignored' };
 
   const source = match[1] as Source;
@@ -75,7 +80,7 @@ export function classifyGitHubArtifact(value: unknown, repositoryId: string): Ca
 /** Exact rediscovery needs no download or inventory regeneration. A retained
  * attempt must never be replaced by a newly uploaded artifact or digest.
  */
-export function matchRetainedArtifact(candidate: CiArtifactCandidate, records: readonly PublicationRecord[]):
+export function matchRetainedArtifact(candidate: CiArtifactCandidate, records: readonly (PublicationRecord | RegressionPublicationRecord)[]):
   'new' | 'retained' | 'conflict' {
   const previous = records.find(record => record.authority.kind === 'ci' &&
     (record.authority.artifact.id === candidate.artifact.id ||
@@ -83,7 +88,8 @@ export function matchRetainedArtifact(candidate: CiArtifactCandidate, records: r
   if (!previous) return 'new';
   if (previous.authority.kind !== 'ci') return 'conflict';
   const { downloadedDigest, ...observation } = previous.authority.artifact;
-  return previous.evidence.source === candidate.source &&
+  const source = 'manifest' in previous ? 'full-regression' : previous.evidence.source;
+  return source === candidate.source &&
     previous.authority.run.id === candidate.runId && previous.authority.run.attempt === candidate.attempt &&
     downloadedDigest === candidate.artifact.digest && isDeepStrictEqual(observation, candidate.artifact)
     ? 'retained' : 'conflict';
@@ -102,7 +108,7 @@ export function observeGitHubRun(
 ): RunObservation {
   const value = object(response);
   if (!value) return { status: 'rejected', reason: 'Invalid run response' };
-  const expected = CI_PUBLICATION_WORKFLOWS[candidate.source];
+  const expected = ARTIFACT_WORKFLOWS[candidate.source];
   if (value.head_branch !== 'main' || apiId(object(value.repository)?.id) !== candidate.artifact.repositoryId ||
       apiId(object(value.head_repository)?.id) !== candidate.artifact.headRepositoryId ||
       value.event !== expected.event) return { status: 'ignored' };
@@ -129,7 +135,7 @@ export function observeGitHubRun(
 
 export function matchesGitHubWorkflow(candidate: CiArtifactCandidate, expectedId: string, response: unknown): boolean {
   const value = object(response);
-  const expected = CI_PUBLICATION_WORKFLOWS[candidate.source];
+  const expected = ARTIFACT_WORKFLOWS[candidate.source];
   return !!value && apiId(value.id) === expectedId && value.name === expected.name && value.path === expected.path;
 }
 

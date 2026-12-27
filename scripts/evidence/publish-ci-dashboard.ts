@@ -3,7 +3,7 @@
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 
 import { isSafeArtifactIdentifier, writeExclusiveJson } from '../../evidence/capture/artifact-file';
@@ -11,7 +11,7 @@ import { isRealDirectory } from '../../evidence/ingestion/read-artifact';
 import { validateExpectedInventory } from '../../evidence/inventory/inventory-validator';
 import type { ExpectedExecutionInventory } from '../../evidence/inventory/types';
 import { MAX_DOWNLOAD_BYTES, type CiArtifactCandidate } from '../../evidence/publication/github-artifacts';
-import { projectPublicationHistory } from '../../evidence/publication/publication-history';
+import { projectCombinedPublicationHistory } from '../../evidence/publication/project-combined-history';
 import { reconcileCiPublication, ARTIFACT_PAGE_SIZE, type PublicationAdapters } from '../../evidence/publication/reconcile-ci';
 
 const repoRoot = process.cwd();
@@ -104,7 +104,7 @@ function makeAdapters(repo: string): PublicationAdapters {
     async download(candidate: CiArtifactCandidate) {
       return githubApi(`${base}/artifacts/${candidate.artifact.id}/zip`, MAX_DOWNLOAD_BYTES);
     },
-    unpack(archive) {
+    unpack(archive, source) {
       const root = mkdtempSync(join(tmpdir(), 'publication-artifact-'));
       const directory = join(root, 'pair');
       try {
@@ -113,6 +113,7 @@ function makeAdapters(repo: string): PublicationAdapters {
         writeFileSync(zip, archive, { flag: 'wx', mode: 0o600 });
         const executionId = execFileSync('python3', [
           resolve(repoRoot, 'scripts/evidence/unpack-publication-artifact.py'), zip, directory,
+          ...(source === 'full-regression' ? ['full-regression'] : []),
         ], { encoding: 'utf8', timeout: 60_000, maxBuffer: 4096, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
         if (!isSafeArtifactIdentifier(executionId)) throw new Error('Invalid extracted execution identifier');
         return { directory, executionId, dispose: () => rmSync(root, { recursive: true, force: true }) };
@@ -141,9 +142,8 @@ async function run(): Promise<void> {
   const history = resolve(historyPath);
   const site = resolve(sitePath);
   if (!isRealDirectory(history) || !isRealDirectory(site)) throw new Error('Unsafe staging directory');
-  const now = new Date().toISOString();
-  const summary = await reconcileCiPublication(history, repositoryId, makeAdapters(repository), now);
-  const projection = projectPublicationHistory(history, repositoryId, new Date().toISOString());
+  const summary = await reconcileCiPublication(history, repositoryId, makeAdapters(repository), () => new Date().toISOString());
+  const projection = projectCombinedPublicationHistory(dirname(history), repositoryId, new Date().toISOString());
   if (!projection.valid) throw new Error(`History projection rejected: ${projection.code}`);
   // Staging is outside the source tree and exclusive: never deploy a stale
   // dashboard accidentally left in a checked-in docs directory.

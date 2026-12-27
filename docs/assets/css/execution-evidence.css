@@ -1707,3 +1707,190 @@
     visibility: hidden;
   }
 }
+
+/* Coordinated full regression: functional executions and workloads are
+   deliberately separate measurements, not a blended pass percentage. */
+.regression-dashboard {
+  padding-top: 56px;
+}
+
+.regression-scope-note {
+  margin: 0;
+  color: var(--colour-muted);
+  font-size: 0.875rem;
+}
+
+.regression-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  font-size: 0.875rem;
+  color: var(--colour-muted);
+}
+
+.regression-card-meta strong {
+  color: var(--colour-charcoal);
+}
+
+.regression-card .regression-component-coverage {
+  font-size: 0.875rem;
+  margin-bottom: 4px;
+}
+
+.regression-components {
+  display: grid;
+  gap: var(--evidence-space-md);
+}
+
+.regression-card > .evidence-provenance {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.regression-component {
+  min-width: 0;
+  padding: 20px;
+}
+
+.regression-component h4 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.125rem;
+}
+
+.regression-component-state {
+  font-size: 0.85rem;
+}
+
+.regression-component .regression-outcomes {
+  margin: 0;
+}
+
+.regression-capabilities {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+}
+
+.regression-capability {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  align-items: start;
+  gap: 12px 24px;
+  border-top: 1px solid var(--colour-divider);
+  padding: 14px 0;
+}
+
+.regression-capability h5 {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.regression-capability h5::before {
+  content: "";
+  width: 6px;
+  min-width: 6px;
+  height: 1.25rem;
+  align-self: center;
+  border-radius: 3px;
+  background: var(--card-accent);
+}
+
+.regression-capability.accent-ui-api h5::before {
+  background: linear-gradient(
+    to bottom,
+    var(--colour-ui) 0 50%,
+    var(--colour-api) 50% 100%
+  );
+}
+
+.regression-capability.accent-ui-api-db h5::before {
+  background: linear-gradient(
+    to bottom,
+    var(--colour-ui) 0 33.333%,
+    var(--colour-api) 33.333% 66.666%,
+    var(--colour-db) 66.666% 100%
+  );
+}
+
+.regression-capability-link {
+  text-decoration: none;
+}
+
+.regression-capability-link:hover,
+.regression-capability-link:focus-visible {
+  text-decoration: underline;
+}
+
+.regression-capability-metrics {
+  display: grid;
+  gap: 4px;
+  text-align: right;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.regression-capability-metrics span {
+  color: var(--colour-muted);
+}
+
+.regression-latest-details summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.regression-latest-details[open] > .regression-card,
+.regression-history .regression-card {
+  margin-top: 12px;
+}
+
+.regression-history .regression-card {
+  padding: 20px;
+}
+
+.regression-history summary:focus-visible,
+.regression-latest-details summary:focus-visible {
+  outline: 2px solid var(--colour-charcoal);
+  outline-offset: 4px;
+}
+
+@media (max-width: 600px) {
+  .regression-dashboard {
+    padding-top: 36px;
+  }
+
+  .regression-component,
+  .regression-history .regression-card {
+    padding: 14px;
+  }
+
+  .regression-capability {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .regression-capability-metrics {
+    text-align: left;
+    padding-left: 16px;
+  }
+}
+
+@media (max-width: 600px) {
+  .regression-card {
+    padding: 16px;
+  }
+
+  .regression-latest-details > .regression-card {
+    padding: 12px;
+  }
+
+  .regression-component .result-total strong {
+    font-size: clamp(2rem, 10vw, 3rem);
+  }
+}

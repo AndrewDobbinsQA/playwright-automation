@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="../assets/css/portfolio.css" />
     <link rel="stylesheet" href="../assets/css/documentation.css" />
     <link rel="icon" type="image/svg+xml" href="../assets/brand/favicon.svg" />
+    <script src="../assets/js/site-navigation.js" defer></script>
   </head>
   <body class="documentation-page">
     <a class="doc-skip-link" href="#main-content">Skip to content</a>
@@ -18,8 +19,12 @@
           <img src="../assets/brand/colour-strip.svg" alt="" />
           <span>Andrew Dobbins</span>
         </a>
-        <nav class="site-nav" aria-label="Main navigation">
+        <button class="site-nav-toggle" type="button" aria-controls="site-navigation" aria-expanded="false" hidden>
+          Menu
+        </button>
+        <nav class="site-nav" id="site-navigation" aria-label="Main navigation">
           <a href="../">Overview</a>
+          <a href="../full-regression.html">Full regression results</a>
           <a href="../technical-report.html">Technical report</a>
           <a href="../documentation.html" aria-current="location">Documentation</a>
           <a href="https://github.com/AndrewDobbinsQA/playwright-automation">GitHub</a>
@@ -129,6 +134,14 @@
               <a class="adr-row" href="adr-011-standardised-execution-evidence.html">
                 <span class="doc-reference">ADR-011</span>
                 <span class="adr-row-title">Standardise execution evidence across testing capabilities</span>
+                <span class="doc-version adr-status">Accepted</span>
+                <span class="capability-arrow" aria-hidden="true">→</span>
+              </a>
+            </li>
+            <li>
+              <a class="adr-row" href="adr-012-coordinated-full-regression.html">
+                <span class="doc-reference">ADR-012</span>
+                <span class="adr-row-title">Coordinate full regression execution evidence</span>
                 <span class="doc-version adr-status">Accepted</span>
                 <span class="capability-arrow" aria-hidden="true">→</span>
               </a>
