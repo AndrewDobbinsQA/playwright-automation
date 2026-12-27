@@ -229,6 +229,7 @@ class ViewNode {
   hidden = false;
   value = '';
   id = '';
+  href = '';
   focused = false;
 
   focus(): void { this.focused = true; }
@@ -424,6 +425,28 @@ async function renderView(
   // Allow the fetch and JSON promises, rendering and fallback to settle.
   await new Promise<void>(done => setImmediate(done));
   return { statusNode, content, archive, storage, clipboardWrites, timers, runTimers, observed, intersect, advanceFrame, frames, motionPreference };
+}
+
+function expectExecutionLink(details: ViewNode, runId: string, functional: boolean): void {
+  const list = details.findClass('evidence-revisions')[0];
+  const links = details.findClass('evidence-execution-link');
+  expect(links).toHaveLength(1);
+  const [link] = links;
+  expect(link.textContent).toBe('View GitHub Actions execution');
+  expect(link.href).toBe(`https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/${runId}`);
+  expect((list.children.at(-1) as ViewNode).textContent).toBe('Git ref refs/heads/main');
+  expect(details.children[1]).toBe(list);
+  expect(details.children[2]).toBe(link);
+  expect(details.open).toBe(false);
+  if (functional) {
+    const tests = details.findClass('evidence-test-identities');
+    expect(tests).toHaveLength(1);
+    expect(details.children[3]).toBe(tests[0]);
+    expect(tests[0].open).toBe(false);
+  } else {
+    expect(details.findClass('evidence-test-identities')).toHaveLength(0);
+    expect(details.children).toHaveLength(3);
+  }
 }
 
 function inventorySelection(size: number): PlaywrightExecutionSummary {
@@ -960,6 +983,76 @@ test.describe('Capability dashboard presentation behaviour', () => {
       .toBe('1 execution');
     expect(view.content.textContent).not.toContain('Execution provenance');
   });
+
+  for (const mode of ['full', 'targeted'] as const) {
+    test(`places the ${mode} Playwright CI execution link before current and historical test details`, async () => {
+      const latest = playwright('latest');
+      const older = playwright('older');
+      for (const [run, runId] of [[latest, '123456'], [older, '123455']] as const) {
+        if (mode === 'full') run.scope = { source: 'playwright', mode: 'full' };
+        run.provenance = {
+          ...run.provenance, origin: 'github-actions', workflow: 'Playwright Tests',
+          runId, runAttempt: 1, ref: 'refs/heads/main', eventName: 'push',
+        };
+      }
+      latest.finishedAt = '2026-12-24T13:00:00Z';
+      const view = await renderView(dashboard(latest, older));
+      const [current, historyLatest, historyOlder] = view.content.findClass('evidence-provenance');
+      expect(view.content.findClass('evidence-provenance')).toHaveLength(3);
+      expectExecutionLink(current, '123456', true);
+      expectExecutionLink(historyLatest, '123456', true);
+      expectExecutionLink(historyOlder, '123455', true);
+    });
+  }
+
+  test('places the BrowserStack CI execution link before current and historical test details', async () => {
+    const view = await renderView(dashboard(browserstack('cloud')));
+    const toggle = view.content.findClass('evidence-group-toggle')[0];
+    if (toggle && toggle.getAttribute('aria-expanded') !== 'true') await toggle.dispatch('click');
+    const details = view.content.findClass('evidence-provenance');
+    expect(details).toHaveLength(2);
+    details.forEach(item => expectExecutionLink(item, '123456789', true));
+  });
+
+  test('retains the k6 CI execution link directly below the Git ref without introducing test details', async () => {
+    const view = await renderView(dashboard(performance('k6')), { capabilityId: 'api-performance' });
+    const details = view.content.findClass('evidence-provenance')
+      .filter(item => (item.children[0] as ViewNode).textContent === 'Execution details');
+    expect(details).toHaveLength(2);
+    details.forEach(item => expectExecutionLink(item, '123456790', false));
+  });
+
+  test('does not display a GitHub Actions execution link for local evidence', async () => {
+    const run = playwright('local');
+    const view = await renderView(dashboard(run));
+    const details = view.content.findClass('evidence-provenance');
+    expect(details).toHaveLength(2);
+    for (const item of details) {
+      expect(item.findClass('evidence-execution-link')).toHaveLength(0);
+      expect(item.textContent).not.toContain('View GitHub Actions execution');
+      expect(item.textContent).not.toContain('Git ref');
+      expect(item.children[2]).toBe(item.findClass('evidence-test-identities')[0]);
+    }
+  });
+
+  for (const runId of ['0', '../issues/1', 'javascript:alert(1)']) {
+    test(`does not render a GitHub Actions execution link for invalid run ID ${runId}`, async () => {
+      const run = playwright('invalid');
+      run.provenance = {
+        ...run.provenance, origin: 'github-actions', workflow: 'Playwright Tests',
+        runId, runAttempt: 1, ref: 'refs/heads/main', eventName: 'push',
+      };
+      const view = await renderView(dashboard(run));
+      const details = view.content.findClass('evidence-provenance');
+      expect(details).toHaveLength(2);
+      for (const item of details) {
+        expect(item.findClass('evidence-execution-link')).toHaveLength(0);
+        expect(item.textContent).not.toContain('View GitHub Actions execution');
+        expect(item.textContent).toContain('Git ref refs/heads/main');
+        expect(item.children[2]).toBe(item.findClass('evidence-test-identities')[0]);
+      }
+    });
+  }
 
   test('uses each historical workload’s own recorded limits and preserves failed and near-perfect assessments', async () => {
     const older = performance('older');

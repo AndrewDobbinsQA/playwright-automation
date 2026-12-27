@@ -539,19 +539,18 @@
     revisionRow(list, 'Framework', entry.provenance.framework);
     revisionRow(list, 'Application', entry.provenance.application);
     details.append(list);
-    if (entry.result.kind === 'functional') {
-      details.append(testDetails(entry.result));
-    }
     if (entry.provenance.origin === 'github-actions') {
       row(list, 'Workflow', entry.provenance.workflow);
       row(list, 'Run attempt', count(entry.provenance.runAttempt));
       row(list, 'Git ref', entry.provenance.ref);
       if (/^[1-9][0-9]*$/.test(entry.provenance.runId)) {
-        const link = element('a', '', 'View GitHub Actions execution');
+        const link = element('a', 'evidence-execution-link', 'View GitHub Actions execution');
         link.href = `https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/${entry.provenance.runId}`;
         details.append(link);
-        return details;
       }
+    }
+    if (entry.result.kind === 'functional') {
+      details.append(testDetails(entry.result));
     }
     return details;
   }
