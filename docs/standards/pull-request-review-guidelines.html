@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="../assets/css/documentation-diagrams.css" />
     <script src="../assets/js/documentation-diagrams.js" defer></script>
     <link rel="icon" type="image/svg+xml" href="../assets/brand/favicon.svg" />
+    <script src="../assets/js/site-navigation.js" defer></script>
   </head>
   <body class="documentation-page">
     <a class="doc-skip-link" href="#main-content">Skip to content</a>
@@ -20,8 +21,12 @@
           <img src="../assets/brand/colour-strip.svg" alt="" />
           <span>Andrew Dobbins</span>
         </a>
-        <nav class="site-nav" aria-label="Main navigation">
+        <button class="site-nav-toggle" type="button" aria-controls="site-navigation" aria-expanded="false" hidden>
+          Menu
+        </button>
+        <nav class="site-nav" id="site-navigation" aria-label="Main navigation">
           <a href="../">Overview</a>
+          <a href="../full-regression.html">Full regression results</a>
           <a href="../technical-report.html">Technical report</a>
           <a href="../documentation.html" aria-current="location">Documentation</a>
           <a href="https://github.com/AndrewDobbinsQA/playwright-automation">GitHub</a>

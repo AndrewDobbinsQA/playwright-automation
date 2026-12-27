@@ -3,7 +3,9 @@
 (() => {
   'use strict';
 
-  const section = document.querySelector('[data-evidence-capability]');
+  const capabilitySection = document.querySelector('[data-evidence-capability]');
+  const regressionSection = capabilitySection ? null : document.querySelector('[data-full-regression]');
+  const section = capabilitySection ?? regressionSection;
   if (!section) return;
 
   const status = section.querySelector('.evidence-status');
@@ -531,11 +533,20 @@
     return technical;
   }
 
-  function provenance(entry) {
+  function provenance(entry, regression = false) {
     const details = element('details', 'evidence-provenance');
-    details.append(element('summary', '', 'Execution details'));
+    details.append(element('summary', '', regression ? 'Regression details' : 'Execution details'));
     const list = element('dl', 'result-breakdown evidence-revisions');
-    row(list, 'Execution ID', entry.executionId);
+    row(list, regression ? 'Regression ID' : 'Execution ID',
+      regression ? entry.regressionId : entry.executionId);
+    if (!regression && entry.regressionId) {
+      requireValue(regressionUuid(entry.regressionId));
+      row(list, 'Regression ID', entry.regressionId);
+    }
+    if (regression) {
+      row(list, 'Started', date.format(new Date(entry.startedAt)));
+      row(list, 'Finished', date.format(new Date(entry.finishedAt)));
+    }
     revisionRow(list, 'Framework', entry.provenance.framework);
     revisionRow(list, 'Application', entry.provenance.application);
     details.append(list);
@@ -549,7 +560,7 @@
         details.append(link);
       }
     }
-    if (entry.result.kind === 'functional') {
+    if (!regression && entry.result.kind === 'functional') {
       details.append(testDetails(entry.result));
     }
     return details;
@@ -1268,7 +1279,7 @@
     }
   }
 
-  function renderGroup(group) {
+  function renderGroup(group, linked) {
     requireValue(/^[a-f0-9]{64}$/.test(group.groupId));
     requireValue(['local', 'github-actions'].includes(group.origin));
     requireValue(Array.isArray(group.executions) && group.executions.length > 0);
@@ -1276,13 +1287,19 @@
     requireValue(latest.executionId === group.latestAttemptId);
     const complete = group.executions.find(entry => entry.executionId === group.lastCompleteId);
     requireValue(group.lastCompleteId === null || complete !== undefined);
-    const shown = complete ?? latest;
+    const shown = linked ?? complete ?? latest;
     const card = element('article', 'result-card evidence-card');
     card.append(element('h3', '', `${sourceLabels[group.scope.source]} · ${group.origin === 'local' ? 'Local' : 'CI'}`),
       element('p', 'evidence-scope', scopeLabel(group.scope, shown.result)));
     selectionSummary(group.scope, shown.result, card);
-    card.append(element('p', 'evidence-selection-label', complete ? 'Last complete execution' : 'Latest attempt · no complete execution'));
-    if (shown !== latest) {
+    card.append(element('p', 'evidence-selection-label', linked ? 'Linked full regression component' :
+      complete ? 'Last complete execution' : 'Latest attempt · no complete execution'));
+    if (linked) {
+      const reset = element('a', 'evidence-execution-link', 'Return to latest capability evidence');
+      reset.href = `${capabilityId}.html#evidence-heading`;
+      card.append(reset);
+    }
+    if (!linked && shown !== latest) {
       const notice = element('aside', 'evidence-notice');
       notice.append(element('strong', '', 'Newer attempt did not complete the selected scope'),
         time(latest.finishedAt),
@@ -1468,8 +1485,13 @@
 
   function renderOverview(mode, groups) {
     const lanes = executionLanes();
+    const request = linkedRegressionRequest();
+    let linkedLane;
     for (const group of groups) {
-      const item = renderGroup(group);
+      const linked = request?.executionId && group.scope.mode === 'full' && group.scope.source !== 'browserstack'
+        ? group.executions.find(entry => entry.executionId === request.executionId &&
+          entry.regressionId === request.regressionId) : undefined;
+      const item = renderGroup(group, linked);
       requireValue(group.scope.source === 'browserstack'
         ? group.scope.mode === 'targeted'
         : group.scope.source === (capabilityId === 'api-performance' ? 'k6' : 'playwright'));
@@ -1477,6 +1499,7 @@
         ? 'cloud' : group.origin === 'local' ? 'local' : 'ci'));
       requireValue(lane);
       lane.groups.push(item);
+      if (linked) linkedLane = lane;
     }
 
     for (const lane of lanes) {
@@ -1549,17 +1572,361 @@
 
     controls.forEach(({ button }, index) => button.addEventListener('click', () => selectLane(lanes[index])));
     content.replaceChildren(overview, panel);
+    if (request && !linkedLane) {
+      content.prepend(element('p', 'evidence-notice',
+        'The linked regression execution is unavailable. The capability evidence below is not a substitute.'));
+    }
     // Prefer a complete CI baseline, then a complete local baseline, then
     // any recorded evidence. Do not select an empty lane over real evidence.
-    selectLane(lanes.find(lane => lane.id === 'ci' && fullGroup(lane)?.complete) ??
+    selectLane(linkedLane ?? lanes.find(lane => lane.id === 'ci' && fullGroup(lane)?.complete) ??
       lanes.find(lane => fullGroup(lane)?.complete) ??
       lanes.find(lane => lane.groups.length) ?? lanes[0]);
   }
 
+  const regressionCapabilities = [
+    ['standalone-ui', 'Standalone UI', 'accent-ui'],
+    ['standalone-api', 'Standalone API', 'accent-api'],
+    ['standalone-database', 'Standalone database', 'accent-db'],
+    ['combined-ui-api', 'Combined UI/API', 'accent-ui-api'],
+    ['combined-ui-api-database', 'Combined UI/API/database', 'accent-ui-api-db'],
+    ['api-performance', 'API performance', 'accent-api'],
+  ];
+
+  function regressionUuid(value) {
+    return typeof value === 'string' && value.length === 36 &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value);
+  }
+
+  function linkedRegressionRequest() {
+    const params = new URLSearchParams(location.search ?? '');
+    if (!params.has('regression') && !params.has('execution')) return null;
+    // Retain invalid requests as nonmatching requests so the visitor sees
+    // an explicit unavailable message instead of an unrelated default.
+    const regressionId = params.get('regression');
+    const executionId = params.get('execution');
+    return regressionUuid(regressionId) && regressionUuid(executionId) &&
+      params.getAll('regression').length === 1 && params.getAll('execution').length === 1
+      ? { regressionId, executionId } : {};
+  }
+
+  function regressionState(regression) {
+    return `${labels[regression.executionStatus]} · ${labels[regression.completeness]} evidence`;
+  }
+
+  function validateRegressionCoverage(coverage) {
+    coverageLabel(coverage);
+    requireValue(coverage.expected > 0);
+    const completeness = coverage.complete === coverage.expected ? 'complete'
+      : coverage.complete + coverage.partial > 0 ? 'partial' : 'missing';
+    requireValue(coverage.completeness === completeness);
+  }
+
+  function validateRegressionGroups(groups) {
+    requireValue(Array.isArray(groups) && groups.length <= 2);
+    const origins = new Set();
+    const ids = new Set();
+    function identity(id) {
+      requireValue(regressionUuid(id) && !ids.has(id));
+      ids.add(id);
+    }
+    for (const group of groups) {
+      requireValue(['local', 'github-actions'].includes(group.origin) && !origins.has(group.origin));
+      origins.add(group.origin);
+      requireValue(Array.isArray(group.regressions) && group.regressions.length > 0 &&
+        group.latestAttemptId === group.regressions[0].regressionId);
+      let previous;
+      for (const regression of group.regressions) {
+        identity(regression.regressionId);
+        requireValue(regression.provenance.origin === group.origin &&
+          ['completed', 'failed-to-start', 'interrupted', 'cancelled'].includes(regression.executionStatus) &&
+          ['complete', 'partial', 'missing'].includes(regression.completeness));
+        // Validate even collapsed historical provenance before mounting any
+        // result; a malformed hidden revision must not fail only on expansion.
+        for (const revision of [regression.provenance.framework, regression.provenance.application]) {
+          requireValue(typeof revision.commitSha === 'string' && revision.commitSha.length === 40 &&
+            /^[a-f0-9]{40}$/.test(revision.commitSha) && ['clean', 'dirty'].includes(revision.workingTreeState));
+        }
+        if (group.origin === 'github-actions') {
+          requireValue(regression.provenance.workflow === 'Full Regression Tests' &&
+            typeof regression.provenance.runId === 'string' && /^[1-9][0-9]*$/.test(regression.provenance.runId) &&
+            Number.isSafeInteger(regression.provenance.runAttempt) && regression.provenance.runAttempt > 0 &&
+            typeof regression.provenance.ref === 'string' && /^refs\/heads\/\S+$/.test(regression.provenance.ref) &&
+            regression.provenance.eventName === 'workflow_dispatch');
+        }
+        time(regression.startedAt);
+        time(regression.finishedAt);
+        requireValue(Date.parse(regression.startedAt) <= Date.parse(regression.finishedAt) &&
+          (!previous || !newerTimestamp(regression.finishedAt, previous)));
+        previous = regression.finishedAt;
+        requireValue(Array.isArray(regression.components) && regression.components.length === 2);
+        const sources = new Set();
+        for (const component of regression.components) {
+          identity(component.executionId);
+          requireValue(['playwright', 'k6'].includes(component.source) && !sources.has(component.source));
+          sources.add(component.source);
+          validateRegressionCoverage(component.coverage);
+          const present = component.executionStatus !== null;
+          if (present) {
+            requireValue(['completed', 'failed-to-start', 'interrupted', 'cancelled'].includes(component.executionStatus));
+            time(component.startedAt);
+            time(component.finishedAt);
+            requireValue(Date.parse(component.startedAt) >= Date.parse(regression.startedAt) &&
+              Date.parse(component.finishedAt) >= Date.parse(component.startedAt) &&
+              Date.parse(component.finishedAt) <= Date.parse(regression.finishedAt));
+          } else {
+            requireValue(component.startedAt === null && component.finishedAt === null &&
+              component.coverage.completeness === 'missing');
+          }
+          const expectedCapabilities = regressionCapabilities.filter(([id]) =>
+            (id === 'api-performance') === (component.source === 'k6'));
+          requireValue(Array.isArray(component.capabilities) &&
+            component.capabilities.length === expectedCapabilities.length);
+          const keys = ['expected', 'complete', 'partial', 'missing'];
+          const totals = Object.fromEntries(keys.map(key => [key, 0]));
+          for (const [id] of expectedCapabilities) {
+            const capability = component.capabilities.find(entry => entry.capabilityId === id);
+            requireValue(capability && capability.kind === (component.source === 'k6' ? 'performance' : 'functional'));
+            validateRegressionCoverage(capability);
+            for (const key of keys) totals[key] += capability[key];
+            count(capability.recordedResults);
+            requireValue(capability.recordedResults <= capability.expected && capability.recordedResults >= capability.complete);
+            if (!present) {
+              requireValue(capability.outcomes === null && capability.recordedResults === 0);
+              continue;
+            }
+            const outcomeKeys = capability.kind === 'functional'
+              ? functionalOutcomes.filter(outcome => outcome !== 'not-recorded')
+              : ['passed', 'failed', 'not-assessed'];
+            requireValue(capability.outcomes && Object.keys(capability.outcomes).length === outcomeKeys.length);
+            let observed = 0;
+            for (const outcome of outcomeKeys) {
+              count(capability.outcomes[outcome]);
+              observed += capability.outcomes[outcome];
+            }
+            requireValue(observed === capability.recordedResults);
+          }
+          requireValue(keys.every(key => totals[key] === component.coverage[key]));
+        }
+        const completeness = regression.components.every(component => component.coverage.completeness === 'complete')
+          ? 'complete' : regression.components.every(component => component.coverage.completeness === 'missing')
+            ? 'missing' : 'partial';
+        requireValue(regression.completeness === completeness);
+      }
+      const lastComplete = group.regressions.find(regression => regression.executionStatus === 'completed' &&
+        regression.completeness === 'complete' &&
+        regression.components.every(component => component.executionStatus === 'completed'));
+      requireValue(group.lastCompleteId === (lastComplete?.regressionId ?? null));
+    }
+  }
+
+  function compactCoverage(coverage) {
+    return `${count(coverage.complete)}/${count(coverage.expected)} assessed` +
+      (coverage.partial ? ` · ${count(coverage.partial)} partial` : '') +
+      (coverage.missing ? ` · ${count(coverage.missing)} missing` : '');
+  }
+
+  function regressionOutcomeText(outcomes, expected) {
+    if (outcomes === null) return 'No results recorded';
+    return [`${count(outcomes.passed)}/${count(expected)} passed`, `${count(outcomes.failed)} failed`,
+      ...Object.entries(outcomes).filter(([outcome, value]) =>
+        outcome !== 'passed' && outcome !== 'failed' && value > 0)
+        .map(([outcome, value]) => outcomeCount(outcome, value))].join(' · ');
+  }
+
+  function regressionComponent(regression, component) {
+    const performance = component.source === 'k6';
+    const article = element('section', 'regression-component result-card');
+    article.append(element('h4', '', performance ? 'API performance · k6' : 'Functional regression · Playwright'));
+    article.append(element('p', 'regression-component-state',
+      component.executionStatus === null ? 'Component evidence not recorded' :
+        `${labels[component.executionStatus]} · ${labels[component.coverage.completeness]} evidence`));
+    const outcomes = component.executionStatus === null ? null : {};
+    if (outcomes) {
+      for (const capability of component.capabilities) {
+        for (const [outcome, quantity] of Object.entries(capability.outcomes)) {
+          outcomes[outcome] = (outcomes[outcome] ?? 0) + quantity;
+        }
+      }
+    }
+    if (outcomes) {
+      const total = element('div', 'result-total');
+      const counter = element('strong', 'regression-result-count',
+        `${count(outcomes.passed)}/${count(component.coverage.expected)}`);
+      counter.dataset.passed = String(outcomes.passed);
+      counter.dataset.total = String(component.coverage.expected);
+      counter.setAttribute('aria-hidden', 'true');
+      total.append(counter,
+        element('span', 'visually-hidden', `${count(outcomes.passed)} out of ${count(component.coverage.expected)}`),
+        element('span', '', performance ? 'Workloads passed / selected' : 'Passed / selected executions'));
+      article.append(total, bar(outcomes.passed, component.coverage.expected));
+      const breakdown = element('dl', 'result-breakdown regression-outcomes');
+      row(breakdown, 'Failed', count(outcomes.failed));
+      if (!performance) row(breakdown, 'Verified expected failures', count(outcomes['expected-failure']));
+      for (const [outcome, quantity] of Object.entries(outcomes)) {
+        if (quantity && !['passed', 'failed', 'expected-failure'].includes(outcome)) {
+          row(breakdown, labels[outcome], count(quantity));
+        }
+      }
+      article.append(breakdown);
+    }
+    article.append(element('p', 'evidence-coverage', coverageLabel(component.coverage)));
+
+    const list = element('ul', 'regression-capabilities');
+    list.setAttribute('role', 'list');
+    for (const [id, title, accent] of regressionCapabilities) {
+      const capability = component.capabilities.find(entry => entry.capabilityId === id);
+      if (!capability) continue;
+      const item = element('li', `regression-capability ${accent}`);
+      const heading = element('h5', '');
+      if (component.executionStatus !== null) {
+        const link = element('a', 'regression-capability-link', title);
+        link.href = `capabilities/${id}.html?regression=${regression.regressionId}&execution=${component.executionId}#evidence-heading`;
+        link.setAttribute('aria-label', `View ${title} evidence for this regression`);
+        heading.append(link);
+      } else {
+        heading.textContent = title;
+      }
+      const metrics = element('div', 'regression-capability-metrics');
+      metrics.append(element('strong', '', regressionOutcomeText(capability.outcomes, capability.expected)),
+        element('span', '', compactCoverage(capability)));
+      item.append(heading, metrics);
+      list.append(item);
+    }
+    article.append(list);
+    const details = element('details', 'evidence-provenance');
+    details.append(element('summary', '', 'Component execution details'));
+    const metadata = element('dl', 'result-breakdown evidence-revisions');
+    row(metadata, component.executionStatus === null ? 'Reserved execution ID' : 'Execution ID', component.executionId);
+    if (component.executionStatus !== null) {
+      row(metadata, 'Started', date.format(new Date(component.startedAt)));
+      row(metadata, 'Finished', date.format(new Date(component.finishedAt)));
+    }
+    details.append(metadata);
+    article.append(details);
+    return article;
+  }
+
+  function regressionCard(regression, title) {
+    const card = element('article', 'result-card evidence-card regression-card');
+    card.append(element('h3', '', title));
+    const meta = element('div', 'regression-card-meta');
+    meta.append(time(regression.finishedAt), element('strong', '', regressionState(regression)));
+    card.append(meta);
+    const completed = regression.components.filter(component => component.executionStatus === 'completed' &&
+      component.coverage.completeness === 'complete').length;
+    const missing = regression.components.filter(component => component.executionStatus === null).length;
+    card.append(element('p', 'regression-component-coverage',
+      `${completed}/2 components complete · ${2 - completed - missing} incomplete · ${missing} missing`));
+    const grid = element('div', 'regression-components');
+    for (const source of ['playwright', 'k6']) {
+      grid.append(regressionComponent(regression, regression.components.find(component => component.source === source)));
+    }
+    card.append(grid, provenance(regression, true));
+    return card;
+  }
+
+  function animateRegressionCard(card) {
+    // Each component owns its own counter and bar; the outer card has neither.
+    if (typeof initialiseResultAnimations === 'function') {
+      initialiseResultAnimations(card.querySelectorAll('.regression-component'));
+    }
+  }
+
+  function regressionHistory(group, excluded) {
+    const records = group.regressions.filter(regression => !excluded.includes(regression.regressionId));
+    if (!records.length) return null;
+    const history = element('details', 'evidence-history regression-history');
+    history.append(countedDisclosure('Regression history', records.length, 'earlier execution'));
+    const list = element('ul', 'evidence-history-list');
+    for (const regression of records) {
+      const entry = element('details', 'evidence-history-entry');
+      const summary = element('summary', 'evidence-history-summary');
+      summary.append(time(regression.finishedAt), element('strong', 'evidence-history-outcome', regressionState(regression)));
+      entry.append(summary);
+      // Historical detail is created only when the visitor opens this record.
+      let rendered = false;
+      entry.addEventListener('toggle', () => {
+        if (!entry.open || rendered) return;
+        rendered = true;
+        const card = regressionCard(regression, 'Recorded regression');
+        entry.append(card);
+        animateRegressionCard(card);
+      });
+      const item = element('li');
+      item.append(entry);
+      list.append(item);
+    }
+    history.append(list);
+    return history;
+  }
+
+  function renderRegressionOverview(groups) {
+    validateRegressionGroups(groups);
+    const lanes = [
+      { origin: 'local', label: 'Local execution' },
+      { origin: 'github-actions', label: 'Continuous integration' },
+    ].map(lane => ({ ...lane, group: groups.find(group => group.origin === lane.origin) }));
+    const overview = element('div', 'evidence-overview evidence-overview-2');
+    const panel = element('section', 'evidence-source-panel');
+    panel.id = 'regression-source-panel';
+    const buttons = lanes.map(lane => {
+      const button = element('button', 'result-card evidence-source-card');
+      button.type = 'button';
+      button.setAttribute('aria-controls', panel.id);
+      button.append(element('span', 'evidence-source-title', lane.label),
+        element('span', 'evidence-source-availability', lane.group ? 'Evidence available' : 'Awaiting evidence'));
+      const meta = element('span', 'evidence-source-metadata');
+      meta.append(element('span', 'evidence-source-date-label', 'Latest recorded regression'),
+        lane.group ? time(lane.group.regressions[0].finishedAt) : element('span', '', 'Not recorded'));
+      const action = element('span', 'evidence-source-action', 'View results');
+      button.append(meta, action);
+      overview.append(button);
+      return { button, action };
+    });
+    function select(lane) {
+      buttons.forEach(({ button, action }, index) => {
+        button.setAttribute('aria-pressed', String(lane === lanes[index]));
+        action.textContent = lane === lanes[index] ? 'Selected' : 'View results';
+      });
+      panel.replaceChildren(element('h3', 'evidence-group-heading', lane.label));
+      if (!lane.group) {
+        panel.append(element('p', 'evidence-empty-state', 'No coordinated full regression recorded for this environment.'));
+        return;
+      }
+      const latest = lane.group.regressions[0];
+      const complete = lane.group.regressions.find(regression => regression.regressionId === lane.group.lastCompleteId);
+      if (complete && complete !== latest) {
+        const notice = element('aside', 'evidence-notice regression-latest-notice');
+        notice.append(element('strong', '', 'Newer attempt did not complete the full regression'),
+          time(latest.finishedAt), element('span', '', regressionState(latest)));
+        const latestDetails = element('details', 'regression-latest-details');
+        const attemptCard = regressionCard(latest, 'Latest attempt');
+        latestDetails.append(element('summary', '', 'View latest attempt'), attemptCard);
+        latestDetails.addEventListener('toggle', () => {
+          if (latestDetails.open) animateRegressionCard(attemptCard);
+        });
+        notice.append(latestDetails);
+        panel.append(notice);
+      }
+      const card = regressionCard(complete ?? latest, complete ? 'Last complete regression' :
+        'Latest attempt · no complete regression');
+      panel.append(card);
+      animateRegressionCard(card);
+      const history = regressionHistory(lane.group, [latest.regressionId, complete?.regressionId]);
+      if (history) panel.append(history);
+    }
+    buttons.forEach(({ button }, index) => button.addEventListener('click', () => select(lanes[index])));
+    content.replaceChildren(overview, panel);
+    select(lanes.find(lane => lane.origin === 'github-actions' && lane.group?.lastCompleteId) ??
+      lanes.find(lane => lane.group?.lastCompleteId) ?? lanes.find(lane => lane.group) ?? lanes[0]);
+  }
+
   async function load() {
-    const response = await fetch('../execution-evidence/dashboard.json', { cache: 'no-store' });
+    const response = await fetch(regressionSection ? 'execution-evidence/dashboard.json' :
+      '../execution-evidence/dashboard.json', { cache: 'no-store' });
     if (response.status === 404) {
-      status.textContent = 'No standardised execution evidence available. Historical records are available below.';
+      status.textContent = regressionSection ? 'No coordinated full regression evidence available.' :
+        'No standardised execution evidence available. Historical records are available below.';
       return;
     }
     if (!response.ok) throw new Error('Dashboard unavailable');
@@ -1568,13 +1935,18 @@
     requireValue(['local-preview', 'published'].includes(dashboard.mode));
     const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
     requireValue(dashboard.mode !== 'local-preview' || local);
-    requireValue(Array.isArray(dashboard.capabilities));
-    const capability = dashboard.capabilities.find(entry => entry.capabilityId === capabilityId);
-    requireValue(capability && Array.isArray(capability.groups));
+
     const generated = time(dashboard.generatedAt);
     const modeLabel = dashboard.mode === 'local-preview' ? 'Local preview — not published' : 'Published evidence';
     status.replaceChildren(element('strong', 'evidence-mode', modeLabel),
       document.createTextNode(' · Snapshot generated '), generated);
+    if (regressionSection) {
+      renderRegressionOverview(dashboard.fullRegressions === undefined ? [] : dashboard.fullRegressions);
+      return;
+    }
+    requireValue(Array.isArray(dashboard.capabilities));
+    const capability = dashboard.capabilities.find(entry => entry.capabilityId === capabilityId);
+    requireValue(capability && Array.isArray(capability.groups));
     renderOverview(dashboard.mode, capability.groups);
     // Historical static results remain accessible, even after dynamic evidence
     // appears. Never silently substitute them for missing current coverage.
@@ -1583,7 +1955,8 @@
 
   load().catch(() => {
     content.replaceChildren();
-    status.textContent = 'Standardised execution evidence could not be loaded. Historical records are available below.';
-    archive.open = true;
+    status.textContent = regressionSection ? 'Full regression evidence could not be loaded.' :
+      'Standardised execution evidence could not be loaded. Historical records are available below.';
+    if (archive) archive.open = true;
   });
 })();

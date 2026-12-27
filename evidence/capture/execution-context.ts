@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { realpathSync } from 'node:fs';
 
+import { resolveRegressionReservation } from '../regression/reservation';
 import { selectExpectedInventory } from '../inventory/scope-selection';
 import type { ExpectedExecutionInventory } from '../inventory/types';
 import {
@@ -27,6 +28,7 @@ export interface ExecutionCaptureOptions<TScope extends ExecutionScope> {
 export interface ExecutionCaptureContext<TScope extends ExecutionScope = ExecutionScope> {
   schemaVersion: typeof EVIDENCE_SCHEMA_VERSION;
   executionId: string;
+  regressionId?: string;
   scope: TScope;
   provenance: ExecutionProvenance;
   startedAt: string;
@@ -79,12 +81,17 @@ export function beginExecutionCapture<TScope extends ExecutionScope>(
     ? { commitSha: null, workingTreeState: 'unknown' }
     : captureRepositoryRevision(applicationRoot);
 
+  const environment = options.environment ?? process.env;
+  const provenance = createExecutionProvenance(framework, application, environment);
+  const startedAt = new Date().toISOString();
+  const reservation = resolveRegressionReservation(environment, scope, inventory, provenance, startedAt);
   const context: ExecutionCaptureContext<TScope> = {
     schemaVersion: EVIDENCE_SCHEMA_VERSION,
-    executionId: randomUUID(),
+    executionId: reservation?.executionId ?? randomUUID(),
+    ...(reservation === undefined ? {} : { regressionId: reservation.regressionId }),
     scope,
-    provenance: createExecutionProvenance(framework, application, options.environment),
-    startedAt: new Date().toISOString(),
+    provenance,
+    startedAt,
   };
 
   let finished = false;

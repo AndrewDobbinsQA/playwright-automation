@@ -4,6 +4,7 @@ import { runInNewContext } from 'node:vm';
 
 import { expect, test } from '@playwright/test';
 
+import type { FullRegressionDashboardGroup, FullRegressionSummary, RegressionCapabilitySummary } from '../../../evidence/dashboard/build-regression-dashboard';
 import { buildDashboard } from '../../../evidence/dashboard/build-dashboard';
 import type {
   AggregatedExecutionEvidence,
@@ -303,6 +304,8 @@ async function renderView(
   projection: unknown,
   options: {
     capabilityId?: string;
+    fullRegression?: boolean;
+    search?: string;
     responseStatus?: number;
     hostname?: string;
     storage?: Map<string, string>;
@@ -387,11 +390,17 @@ async function renderView(
   const motionPreference = { matches: options.reducedMotion ?? true };
   runInNewContext(`${animationScript}\n${script}`, {
     URL,
+    URLSearchParams,
     matchMedia: () => motionPreference,
     IntersectionObserver: options.observerUnavailable ? undefined : Observer,
     requestAnimationFrame: (callback: (timestamp: number) => void) => frames.push(callback),
     document: {
-      querySelector: (selector: string) => selector === '.evidence-archive' ? archive : root,
+      querySelector: (selector: string) => {
+        if (selector === '.evidence-archive') return options.fullRegression ? null : archive;
+        if (selector === '[data-evidence-capability]') return options.fullRegression ? null : root;
+        if (selector === '[data-full-regression]') return options.fullRegression ? root : null;
+        return null;
+      },
       querySelectorAll: (selector: string) => archive.findClass(selector.slice(1)),
       createElement: () => new ViewNode(),
       createElementNS: () => new ViewNode(),
@@ -404,7 +413,7 @@ async function renderView(
       return id;
     },
     clearTimeout: (id: number) => timers.delete(id),
-    location: { hostname: options.hostname ?? '127.0.0.1' },
+    location: { hostname: options.hostname ?? '127.0.0.1', search: options.search ?? '' },
     navigator: { clipboard: {
       writeText: async (text: string) => {
         if (options.clipboardDenied) throw new Error('Clipboard access denied');
@@ -2336,4 +2345,435 @@ test.describe('Dynamic performance response-time graphs', () => {
       expect(view.content.findClass('evidence-threshold-assessment')).toHaveLength(5);
     });
   }
+});
+
+// Deliberately small, typed projection fixtures. Admission and aggregation
+// are exercised independently by the coordinated publication integration suite.
+function regressionIdentity(value: number): string {
+  return `00000000-0000-4000-8000-${String(value).padStart(12, '0')}`;
+}
+
+function regressionResult(index = 1, origin: FullRegressionDashboardGroup['origin'] = 'local'): FullRegressionSummary {
+  const provenance = origin === 'local' ? {
+    origin: 'local' as const,
+    framework: { commitSha: 'a'.repeat(40), workingTreeState: 'clean' as const },
+    application: { commitSha: 'b'.repeat(40), workingTreeState: 'dirty' as const },
+  } : {
+    origin: 'github-actions' as const,
+    framework: { commitSha: 'a'.repeat(40), workingTreeState: 'clean' as const },
+    application: { commitSha: 'b'.repeat(40), workingTreeState: 'dirty' as const },
+    workflow: 'Full Regression Tests', runId: '1234567', runAttempt: 1, ref: 'refs/heads/main',
+    eventName: 'workflow_dispatch',
+  };
+  const startedAt = `2026-12-27T10:${String(index).padStart(2, '0')}:00.000Z`;
+  const finishedAt = `2026-12-27T10:${String(index).padStart(2, '0')}:59.000Z`;
+  const capabilities = (['standalone-ui', 'standalone-api', 'standalone-database',
+    'combined-ui-api', 'combined-ui-api-database'] as const).map((capabilityId): RegressionCapabilitySummary => ({
+      ...complete, capabilityId, kind: 'functional', outcomes: { ...functional().outcomes }, recordedResults: 1,
+    }));
+  // Preserve separate failures and expected failures in a complete assessment.
+  const api = capabilities[1];
+  if (api.kind !== 'functional' || !api.outcomes) throw new Error('Expected functional fixture');
+  api.outcomes.passed = 0;
+  api.outcomes.failed = 1;
+  const combined = capabilities[4];
+  if (combined.kind !== 'functional' || !combined.outcomes) throw new Error('Expected functional fixture');
+  combined.outcomes.passed = 0;
+  combined.outcomes['expected-failure'] = 1;
+  return {
+    regressionId: regressionIdentity(index * 10),
+    startedAt, finishedAt, executionStatus: 'completed', completeness: 'complete', provenance,
+    components: [{
+      source: 'playwright', executionId: regressionIdentity(index * 10 + 1), executionStatus: 'completed',
+      startedAt, finishedAt, coverage: { ...complete, expected: 5, complete: 5 }, capabilities,
+    }, {
+      source: 'k6', executionId: regressionIdentity(index * 10 + 2), executionStatus: 'completed',
+      startedAt, finishedAt, coverage: { ...complete, expected: 2, complete: 2 },
+      capabilities: [{
+        kind: 'performance', capabilityId: 'api-performance', expected: 2, complete: 2, partial: 0, missing: 0,
+        completeness: 'complete', recordedResults: 2, outcomes: { passed: 2, failed: 0, 'not-assessed': 0 },
+      }],
+    }],
+  };
+}
+
+function regressionGroup(...regressions: FullRegressionSummary[]): FullRegressionDashboardGroup {
+  return {
+    origin: regressions[0].provenance.origin,
+    latestAttemptId: regressions[0].regressionId,
+    lastCompleteId: regressions.find(regression => regression.executionStatus === 'completed' &&
+      regression.completeness === 'complete' &&
+      regression.components.every(component => component.executionStatus === 'completed'))?.regressionId ?? null,
+    regressions,
+  };
+}
+
+function missingPerformance(index = 2): FullRegressionSummary {
+  const regression = regressionResult(index);
+  const component = regression.components[1];
+  regression.executionStatus = 'interrupted';
+  regression.completeness = 'partial';
+  component.executionStatus = null;
+  component.startedAt = component.finishedAt = null;
+  component.coverage = { ...missing, expected: 2, missing: 2 };
+  component.capabilities = [{
+    ...component.coverage, kind: 'performance', capabilityId: 'api-performance', recordedResults: 0, outcomes: null,
+  }];
+  return regression;
+}
+
+function renderRegressions(...groups: FullRegressionDashboardGroup[]) {
+  return renderView({ ...dashboard(), fullRegressions: groups }, { fullRegression: true });
+}
+
+test.describe('Coordinated full regression presentation', () => {
+  test('places the dedicated full regression feature before the six capability cards', () => {
+    const html = readFileSync(resolve('docs/index.html'), 'utf8');
+    const feature = html.match(/<article class="regression-feature[^"]*">[\s\S]*?<\/article>/);
+    expect(feature).not.toBeNull();
+    expect(feature![0]).toContain('href="full-regression.html"');
+    expect(html.indexOf(feature![0])).toBeLessThan(html.indexOf('class="capability-grid"'));
+    expect(html.match(/class="capability-card accent-/g)).toHaveLength(6);
+    const page = readFileSync(resolve('docs/full-regression.html'), 'utf8');
+    expect(page).toContain('data-full-regression');
+    expect(page).toContain('Targeted BrowserStack executions are reported separately');
+  });
+
+  test('renders independent empty states for older projections without a coordinated history', async () => {
+    const view = await renderView(dashboard(), { fullRegression: true });
+    expect(view.content.findClass('evidence-source-card')).toHaveLength(2);
+    expect(view.content.textContent).toContain('No coordinated full regression recorded');
+    expect(view.content.findClass('regression-card')).toHaveLength(0);
+  });
+
+  test('handles a missing dashboard without presenting application results', async () => {
+    const view = await renderView(dashboard(), { fullRegression: true, responseStatus: 404 });
+    expect(view.statusNode.textContent).toContain('No coordinated full regression evidence available');
+    expect(view.content.children).toHaveLength(0);
+  });
+
+  test('does not expose a private preview through a non-local host', async () => {
+    const view = await renderView({ ...dashboard(), fullRegressions: [regressionGroup(regressionResult())] },
+      { fullRegression: true, hostname: 'example.org' });
+    expect(view.statusNode.textContent).toContain('could not be loaded');
+    expect(view.content.children).toHaveLength(0);
+  });
+
+  test('presents distinct functional and performance denominators and explicit failures', async () => {
+    const view = await renderRegressions(regressionGroup(regressionResult()));
+    expect(view.content.findClass('regression-result-count').map(node => node.textContent)).toEqual(['3/5', '2/2']);
+    expect(view.content.textContent).toContain('Failed 1');
+    expect(view.content.textContent).toContain('Verified expected failures 1');
+    expect(view.content.textContent).toContain('2/2 components complete');
+    expect(view.content.findClass('regression-capability')).toHaveLength(6);
+    expect(view.content.findClass('evidence-test-identities')).toHaveLength(0);
+  });
+
+  test('loads the shared result animation before dynamic regression evidence', () => {
+    const page = readFileSync(resolve('docs/full-regression.html'), 'utf8');
+    const shared = page.indexOf('<script src="assets/js/portfolio.js" defer></script>');
+    const evidence = page.indexOf('<script src="assets/js/execution-evidence.js" defer></script>');
+    expect(shared).toBeGreaterThanOrEqual(0);
+    expect(evidence).toBeGreaterThan(shared);
+  });
+
+  test('animates each recorded component independently over 2.5 seconds with stable accessible totals', async () => {
+    const view = await renderView({ ...dashboard(), fullRegressions: [regressionGroup(regressionResult())] },
+      { fullRegression: true, reducedMotion: false });
+    const [functionalBar, performanceBar] = view.content.findClass('result-bar');
+    const [functionalCounter, performanceCounter] = view.content.findClass('regression-result-count');
+    const [functionalAccessible, performanceAccessible] = view.content.findClass('regression-component')
+      .map(component => component.findClass('visually-hidden')[0]);
+    const fill = functionalBar.children[0] as ViewNode;
+    expect(view.observed.size).toBe(2);
+    expect(functionalCounter.textContent).toBe('0/5');
+    expect(performanceCounter.textContent).toBe('0/2');
+    expect(functionalCounter.getAttribute('aria-hidden')).toBe('true');
+    expect(performanceCounter.getAttribute('aria-hidden')).toBe('true');
+    expect(functionalAccessible.textContent).toBe('3 out of 5');
+    expect(performanceAccessible.textContent).toBe('2 out of 2');
+    expect(fill.style.getPropertyValue('--result-width')).toBe('60%');
+    view.intersect(functionalBar, false);
+    expect(view.frames).toHaveLength(0);
+    view.intersect(functionalBar, true);
+    view.advanceFrame(0);
+    view.advanceFrame(1250);
+    expect(functionalCounter.textContent).toBe('2/5');
+    expect(fill.style.transform).toBe('scaleX(0.875)');
+    expect(functionalAccessible.textContent).toBe('3 out of 5');
+    expect(performanceCounter.textContent).toBe('0/2');
+    view.advanceFrame(2499);
+    expect(functionalBar.dataset.animationState).toBe('playing');
+    view.advanceFrame(2500);
+    expect(functionalCounter.textContent).toBe('3/5');
+    expect(fill.style.transform).toBe('scaleX(1)');
+    expect(functionalBar.dataset.animationState).toBe('complete');
+    view.intersect(functionalBar, true);
+    expect(view.frames).toHaveLength(0);
+    view.intersect(performanceBar, true);
+    view.advanceFrame(3000);
+    view.advanceFrame(4250);
+    expect(performanceCounter.textContent).toBe('1/2');
+    expect((performanceBar.children[0] as ViewNode).style.transform).toBe('scaleX(0.875)');
+    view.advanceFrame(5500);
+    expect(performanceCounter.textContent).toBe('2/2');
+    expect(performanceBar.dataset.animationState).toBe('complete');
+    expect(view.frames).toHaveLength(0);
+    expect(view.observed.size).toBe(0);
+  });
+
+  for (const options of [
+    { reducedMotion: true },
+    { observerUnavailable: true },
+    { observerFails: true },
+  ]) {
+    test(`preserves both recorded component totals when ${Object.keys(options)[0]}`, async () => {
+      const view = await renderView({ ...dashboard(), fullRegressions: [regressionGroup(regressionResult())] },
+        { fullRegression: true, reducedMotion: false, ...options });
+      expect(view.content.findClass('regression-result-count').map(node => node.textContent)).toEqual(['3/5', '2/2']);
+      expect(view.observed.size).toBe(0);
+      expect(view.frames).toHaveLength(0);
+      for (const bar of view.content.findClass('result-bar')) {
+        expect(bar.dataset.animationState).not.toBe('pending');
+        expect(bar.dataset.animationState).not.toBe('playing');
+      }
+    });
+  }
+
+  test('initialises the latest attempt only on disclosure and does not animate missing evidence', async () => {
+    const view = await renderView({
+      ...dashboard(), fullRegressions: [regressionGroup(missingPerformance(), regressionResult())],
+    }, { fullRegression: true, reducedMotion: false });
+    const details = view.content.findClass('regression-latest-details')[0];
+    expect(view.observed.size).toBe(2);
+    const [bar] = details.findClass('result-bar');
+    const [counter] = details.findClass('regression-result-count');
+    expect(details.findClass('result-bar')).toHaveLength(1);
+    expect(counter.textContent).toBe('3/5');
+    expect(view.observed.has(bar)).toBe(false);
+    details.open = true;
+    await details.dispatch('toggle');
+    expect(view.observed.size).toBe(3);
+    expect(counter.textContent).toBe('0/5');
+    view.intersect(bar, true);
+    view.advanceFrame(0);
+    view.advanceFrame(2500);
+    expect(counter.textContent).toBe('3/5');
+    details.open = false;
+    await details.dispatch('toggle');
+    details.open = true;
+    await details.dispatch('toggle');
+    expect(counter.textContent).toBe('3/5');
+    expect(view.observed.has(bar)).toBe(false);
+  });
+
+  test('animates lazily revealed historical components once without changing their recorded evidence', async () => {
+    const earlier = regressionResult();
+    const view = await renderView({
+      ...dashboard(), fullRegressions: [regressionGroup(regressionResult(2), earlier)],
+    }, { fullRegression: true, reducedMotion: false });
+    const entry = view.content.findClass('regression-history')[0].findClass('evidence-history-entry')[0];
+    expect(view.observed.size).toBe(2);
+    entry.open = true;
+    await entry.dispatch('toggle');
+    const bars = entry.findClass('result-bar');
+    expect(bars).toHaveLength(2);
+    expect(view.observed.size).toBe(4);
+    for (const bar of bars) view.intersect(bar, true);
+    view.advanceFrame(0);
+    view.advanceFrame(2500);
+    expect(entry.findClass('regression-result-count').map(node => node.textContent)).toEqual(['3/5', '2/2']);
+    expect(entry.textContent).toContain(earlier.regressionId);
+    entry.open = false;
+    await entry.dispatch('toggle');
+    entry.open = true;
+    await entry.dispatch('toggle');
+    expect(entry.findClass('regression-card')).toHaveLength(1);
+    expect(view.observed.size).toBe(2);
+    expect(view.frames).toHaveLength(0);
+  });
+
+  test('uses concise timestamp labels while preserving recorded UTC date and time values', async () => {
+    const view = await renderRegressions(regressionGroup(regressionResult()));
+    const disclosures = view.content.findClass('evidence-provenance');
+    expect(disclosures).toHaveLength(3);
+    for (const details of disclosures) {
+      expect(details.textContent).toContain('Started 27 Dec 2026, 10:01:00');
+      expect(details.textContent).toContain('Finished 27 Dec 2026, 10:01:59');
+      expect(details.textContent).not.toContain('(UTC)');
+    }
+  });
+
+  test('links each capability to its own reserved component and regression identity', async () => {
+    const result = regressionResult();
+    const view = await renderRegressions(regressionGroup(result));
+    const links = view.content.findClass('regression-capability-link');
+    expect(links).toHaveLength(6);
+    expect(links[0].href).toBe(`capabilities/standalone-ui.html?regression=${result.regressionId}&execution=${result.components[0].executionId}#evidence-heading`);
+    expect(links[5].href).toBe(`capabilities/api-performance.html?regression=${result.regressionId}&execution=${result.components[1].executionId}#evidence-heading`);
+    expect(links.every(link => link.getAttribute('aria-label')?.includes('for this regression'))).toBe(true);
+  });
+
+  test('preserves last complete assessment even if it contains failures', async () => {
+    const view = await renderRegressions(regressionGroup(missingPerformance(), regressionResult()));
+    expect(view.content.textContent).toContain('Last complete regression');
+    expect(view.content.textContent).toContain('Newer attempt did not complete the full regression');
+    expect(view.content.findClass('regression-latest-details')[0].open).toBe(false);
+    expect(view.content.textContent).toContain('Latest attempt');
+  });
+
+  test('reports a missing component without inventing pass or failure counts or a detail link', async () => {
+    const view = await renderRegressions(regressionGroup(missingPerformance()));
+    expect(view.content.textContent).toContain('1/2 components complete · 0 incomplete · 1 missing');
+    expect(view.content.textContent).toContain('Latest attempt · no complete regression');
+    expect(view.content.textContent).toContain('Component evidence not recorded');
+    expect(view.content.textContent).toContain('No results recorded');
+    expect(view.content.findClass('regression-result-count')).toHaveLength(1);
+    expect(view.content.findClass('regression-capability-link')).toHaveLength(5);
+    expect(view.content.textContent).toContain('Reserved execution ID');
+  });
+
+  test('reports a recorded but incomplete performance component separately from missing evidence', async () => {
+    const regression = missingPerformance();
+    const recorded = regressionResult(2).components[1];
+    recorded.executionStatus = 'interrupted';
+    recorded.coverage = { expected: 2, complete: 1, partial: 1, missing: 0, completeness: 'partial' };
+    recorded.capabilities[0] = {
+      ...recorded.coverage, capabilityId: 'api-performance', kind: 'performance', recordedResults: 2,
+      outcomes: { passed: 1, failed: 0, 'not-assessed': 1 },
+    };
+    regression.components[1] = recorded;
+    const view = await renderRegressions(regressionGroup(regression));
+    expect(view.content.textContent).toContain('1/2 components complete · 1 incomplete · 0 missing');
+    expect(view.content.textContent).toContain('1 not assessed');
+    expect(view.content.findClass('regression-result-count').map(node => node.textContent)).toEqual(['3/5', '1/2']);
+  });
+
+  test('keeps local and CI histories separate and prefers complete CI evidence', async () => {
+    const local = regressionResult(1);
+    const ci = regressionResult(2, 'github-actions');
+    const view = await renderRegressions(regressionGroup(local), regressionGroup(ci));
+    const cards = view.content.findClass('evidence-source-card');
+    expect(cards[1].getAttribute('aria-pressed')).toBe('true');
+    expect(view.content.textContent).toContain(ci.regressionId);
+    expect(view.content.textContent).not.toContain(local.regressionId);
+    expect(view.content.findClass('evidence-execution-link')[0].href).toContain('/actions/runs/1234567');
+    await cards[0].dispatch('click');
+    expect(view.content.textContent).toContain(local.regressionId);
+    expect(view.content.textContent).not.toContain(ci.regressionId);
+    expect(view.content.findClass('evidence-execution-link')).toHaveLength(0);
+  });
+
+  test('lazily expands earlier history with its original component identity and results', async () => {
+    const earlier = regressionResult();
+    const view = await renderRegressions(regressionGroup(regressionResult(2), earlier));
+    const history = view.content.findClass('regression-history')[0];
+    expect(history.open).toBe(false);
+    const entry = history.findClass('evidence-history-entry')[0];
+    expect(entry.findClass('regression-card')).toHaveLength(0);
+    entry.open = true;
+    await entry.dispatch('toggle');
+    expect(entry.textContent).toContain(earlier.regressionId);
+    expect(entry.findClass('regression-capability-link')[0].href).toContain(earlier.components[0].executionId);
+    await entry.dispatch('toggle');
+    expect(entry.findClass('regression-card')).toHaveLength(1);
+  });
+
+  test('preserves distinct outcome counts for flaky, unexpected pass and timeout', async () => {
+    const result = regressionResult();
+    const [ui, api, db] = result.components[0].capabilities;
+    for (const [capability, outcome] of [[ui, 'flaky'], [api, 'unexpected-pass'], [db, 'timed-out']] as const) {
+      if (capability.kind !== 'functional' || !capability.outcomes) throw new Error('Expected functional fixture');
+      capability.outcomes = { ...functional().outcomes, passed: 0, [outcome]: 1 };
+    }
+    const view = await renderRegressions(regressionGroup(result));
+    expect(view.content.textContent).toContain('1 flaky');
+    expect(view.content.textContent).toContain('1 unexpected pass');
+    expect(view.content.textContent).toContain('1 timed out');
+    expect(view.content.findClass('regression-result-count')[0].textContent).toBe('1/5');
+  });
+
+  for (const [title, mutate] of [
+    ['incorrect last-complete pointer', (group: FullRegressionDashboardGroup) => { group.lastCompleteId = null; }],
+    ['duplicate component identity', (group: FullRegressionDashboardGroup) => {
+      group.regressions[0].components[1].executionId = group.regressions[0].components[0].executionId;
+    }],
+    ['invalid outcome count', (group: FullRegressionDashboardGroup) => {
+      group.regressions[0].components[0].capabilities[0].outcomes!.passed = -1;
+    }],
+    ['inconsistent coverage', (group: FullRegressionDashboardGroup) => {
+      group.regressions[0].components[0].coverage.complete = 4;
+    }],
+    ['unrelated capability', (group: FullRegressionDashboardGroup) => {
+      group.regressions[0].components[0].capabilities[0].capabilityId = 'api-performance';
+    }],
+    ['inconsistent regression origin', (group: FullRegressionDashboardGroup) => { group.origin = 'github-actions'; }],
+  ] as const) {
+    test(`rejects ${title} rather than rendering misleading results`, async () => {
+      const group = regressionGroup(regressionResult());
+      mutate(group);
+      const view = await renderRegressions(group);
+      expect(view.statusNode.textContent).toContain('could not be loaded');
+      expect(view.content.children).toHaveLength(0);
+    });
+  }
+
+  test('rejects malformed historical provenance before a disclosure can be opened', async () => {
+    const earlier = regressionResult();
+    earlier.provenance.framework.commitSha = 'invalid';
+    const view = await renderRegressions(regressionGroup(regressionResult(2), earlier));
+    expect(view.statusNode.textContent).toContain('could not be loaded');
+    expect(view.content.children).toHaveLength(0);
+  });
+
+  test('selects the exact historical linked capability execution, not the latest baseline', async () => {
+    const regression = regressionResult();
+    const old = playwright(regression.components[0].executionId);
+    old.scope = { source: 'playwright', mode: 'full' };
+    old.regressionId = regression.regressionId;
+    const latest = playwright('latest');
+    latest.scope = old.scope;
+    const view = await renderView(dashboard(latest, old), {
+      search: `?regression=${regression.regressionId}&execution=${old.executionId}`,
+    });
+    expect(view.content.textContent).toContain('Linked full regression component');
+    const card = view.content.findClass('evidence-card')[0];
+    expect(card.findClass('evidence-provenance')[0].textContent).toContain(old.executionId);
+    expect(card.findClass('evidence-provenance')[0].textContent).toContain(regression.regressionId);
+    expect(card.findClass('evidence-execution-link')[0].href).toBe('standalone-ui.html#evidence-heading');
+  });
+
+  test('refuses mismatched regression and component identities', async () => {
+    const regression = regressionResult();
+    const old = playwright(regression.components[0].executionId);
+    old.scope = { source: 'playwright', mode: 'full' };
+    old.regressionId = regression.regressionId;
+    const view = await renderView(dashboard(old), {
+      search: `?regression=${regressionIdentity(999)}&execution=${old.executionId}`,
+    });
+    expect(view.content.textContent).toContain('linked regression execution is unavailable');
+    expect(view.content.textContent).not.toContain('Linked full regression component');
+  });
+
+  test('does not match a malformed or ambiguous link against independent results', async () => {
+    const view = await renderView(dashboard(playwright('one')), {
+      search: '?regression=invalid&execution=one&execution=two',
+    });
+    expect(view.content.textContent).toContain('linked regression execution is unavailable');
+    expect(view.content.textContent).not.toContain('Linked full regression component');
+  });
+
+  test('selects the correct k6 component from an older CI regression', async () => {
+    const result = regressionResult(1, 'github-actions');
+    const run = performance(result.components[1].executionId);
+    run.regressionId = result.regressionId;
+    run.provenance = result.provenance;
+    run.scope = { source: 'k6', mode: 'full' };
+    const view = await renderView(dashboard(run), { capabilityId: 'api-performance',
+      search: `?regression=${result.regressionId}&execution=${run.executionId}`,
+    });
+    expect(view.content.textContent).toContain('Linked full regression component');
+    expect(view.content.findClass('evidence-source-card')[1].getAttribute('aria-pressed')).toBe('true');
+    expect(view.content.findClass('evidence-provenance').some(node => node.textContent.includes(run.executionId))).toBe(true);
+  });
 });

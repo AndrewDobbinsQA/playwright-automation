@@ -10,7 +10,7 @@ on:
       - '.github/workflows/pages.yml'
 
   workflow_run:
-    workflows: [Playwright Tests, BrowserStack Tests, API Performance Tests]
+    workflows: [Playwright Tests, BrowserStack Tests, API Performance Tests, Full Regression Tests]
     types: [completed]
     branches: [main]
 
@@ -92,6 +92,10 @@ jobs:
             exit 1
           fi
           mkdir -p "$history/records"
+          if [[ -L "$history/regressions" || ( -e "$history/regressions" && ! -d "$history/regressions" ) ]]; then
+            echo "::error::Unsafe regression history directory"
+            exit 1
+          fi
 
       - name: Reconcile validated main execution evidence
         env:
@@ -115,6 +119,9 @@ jobs:
           git -C "$history" config user.name "github-actions[bot]"
           git -C "$history" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git -C "$history" add -- README.md records
+          if [[ -d "$history/regressions" ]]; then
+            git -C "$history" add -- regressions
+          fi
           if ! git -C "$history" diff --cached --quiet; then
             git -C "$history" commit -m "chore: retain validated execution evidence"
           fi

@@ -26,6 +26,8 @@ interface BaseExecutionEvidence {
 export interface PlaywrightExecutionEvidence
   extends BaseExecutionEvidence {
   source: 'playwright';
+  // Present only when reserved by a coordinated full regression plan.
+  regressionId?: string;
   scope: Extract<ExecutionScope, { source: 'playwright' }>;
   capabilities: PlaywrightCapabilityEvidence[];
 }
@@ -40,6 +42,8 @@ export interface BrowserStackExecutionEvidence
 export interface PerformanceExecutionEvidence
   extends BaseExecutionEvidence {
   source: 'k6';
+  // Present only when reserved by a coordinated full regression plan.
+  regressionId?: string;
   scope: Extract<ExecutionScope, { source: 'k6' }>;
   capabilities: PerformanceCapabilityEvidence[];
 }

@@ -42,8 +42,8 @@ test.describe('Bounded standardised CI ZIP extraction', () => {
   function zip(entries: [string, string][]) {
     execFileSync('python3', ['-c', pythonFixture, archive, JSON.stringify(entries)], { stdio: 'pipe', timeout: 30_000 });
   }
-  function extract() {
-    return spawnSync('python3', [helper, archive, output], { encoding: 'utf8', timeout: 30_000 });
+  function extract(coordinated = false) {
+    return spawnSync('python3', [helper, archive, output, ...(coordinated ? ['full-regression'] : [])], { encoding: 'utf8', timeout: 30_000 });
   }
 
   test('accepts an exact pair without trusting ZIP member paths for extraction', () => {
@@ -77,4 +77,47 @@ test.describe('Bounded standardised CI ZIP extraction', () => {
       expect(readdirSync(output)).toEqual([]);
     });
   }
+  const regression = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.json';
+  const first = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.json';
+  const second = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc.json';
+  const reservation: [string, string][] = [
+    ['regressions/' + regression, '{}'], ['regressions/plans/' + regression, '{}'],
+  ];
+  const component = (id: string): [string, string][] => [[id, '{}'], ['inventories/' + id, '{}']];
+
+  for (const ids of [[], [first], [first, second]]) {
+    test('accepts an isolated coordinated bundle with ' + ids.length + ' component pairs', () => {
+      zip([...reservation, ...ids.flatMap(component)]);
+      const result = extract(true);
+      expect(result.status).toBe(0);
+      expect(result.stdout.trim()).toBe(regression.slice(0, -5));
+      expect(readFileSync(join(output, 'regressions', 'plans', regression), 'utf8')).toBe('{}');
+    });
+  }
+
+  test('requires the explicit coordinated extraction mode', () => {
+    zip([...reservation, ...component(first)]);
+    expect(extract().status).toBe(1);
+    expect(readdirSync(output)).toEqual([]);
+  });
+
+  for (const [name, entries] of [
+    ['missing plan', [reservation[0], ...component(first)]],
+    ['duplicate manifest', [...reservation, ['regressions/' + second, '{}']]],
+    ['different plan', [reservation[0], ['regressions/plans/' + second, '{}']]],
+    ['orphan companion', [...reservation, ['inventories/' + first, '{}']]],
+    ['orphan component', [...reservation, [first, '{}']]],
+    ['three component pairs', [...reservation, ...component(first), ...component(second), ...component('dddddddd-dddd-4ddd-8ddd-dddddddddddd.json')]],
+    ['extra report', [...reservation, ['report.html', '{}']]],
+    ['traversal in plans', [...reservation, ['regressions/plans/../' + first, '{}']]],
+    ['symlink manifest', [['regressions/' + regression, 'symlink'], reservation[1]]],
+    ['duplicate plan', [...reservation, reservation[1]]],
+  ] as [string, [string, string][]][]) {
+    test('rejects coordinated ZIP ' + name + ' before writing any entries', () => {
+      zip(entries);
+      expect(extract(true).status).toBe(1);
+      expect(readdirSync(output)).toEqual([]);
+    });
+  }
+
 });

@@ -40,6 +40,12 @@
       "minLength": 1,
       "pattern": "\\S"
     },
+    "regressionUuid": {
+      "type": "string",
+      "minLength": 36,
+      "maxLength": 36,
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
     "nonNegativeInteger": {
       "type": "integer",
       "minimum": 0
@@ -977,6 +983,9 @@
         "executionId": {
           "$ref": "#/$defs/nonEmptyString"
         },
+        "regressionId": {
+          "$ref": "#/$defs/regressionUuid"
+        },
         "source": {
           "$ref": "#/$defs/executionSource"
         },
@@ -1006,6 +1015,35 @@
         }
       },
       "allOf": [
+        {
+          "if": {
+            "type": "object",
+            "properties": {
+              "regressionId": true
+            },
+            "required": ["regressionId"]
+          },
+          "then": {
+            "type": "object",
+            "properties": {
+              "executionId": {
+                "$ref": "#/$defs/regressionUuid"
+              },
+              "source": {
+                "enum": ["playwright", "k6"]
+              },
+              "scope": {
+                "type": "object",
+                "required": ["mode"],
+                "properties": {
+                  "mode": {
+                    "const": "full"
+                  }
+                }
+              }
+            }
+          }
+        },
         {
           "if": {
             "properties": {

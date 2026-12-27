@@ -270,6 +270,7 @@ def page(title, description, prefix, body, current="page", with_diagrams=False):
     <link rel="stylesheet" href="{prefix}assets/css/portfolio.css" />
     <link rel="stylesheet" href="{prefix}assets/css/documentation.css" />
 {diagram_assets}    <link rel="icon" type="image/svg+xml" href="{prefix}assets/brand/favicon.svg" />
+    <script src="{prefix}assets/js/site-navigation.js" defer></script>
   </head>
   <body class="documentation-page">
     <a class="doc-skip-link" href="#main-content">Skip to content</a>
@@ -279,8 +280,12 @@ def page(title, description, prefix, body, current="page", with_diagrams=False):
           <img src="{prefix}assets/brand/colour-strip.svg" alt="" />
           <span>Andrew Dobbins</span>
         </a>
-        <nav class="site-nav" aria-label="Main navigation">
+        <button class="site-nav-toggle" type="button" aria-controls="site-navigation" aria-expanded="false" hidden>
+          Menu
+        </button>
+        <nav class="site-nav" id="site-navigation" aria-label="Main navigation">
           <a href="{prefix}">Overview</a>
+          <a href="{prefix}full-regression.html">Full regression results</a>
           <a href="{prefix}technical-report.html">Technical report</a>
           <a href="{prefix}documentation.html" aria-current="{current}">Documentation</a>
           <a href="{REPOSITORY}">GitHub</a>
