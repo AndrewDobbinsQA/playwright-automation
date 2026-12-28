@@ -386,7 +386,16 @@ async function renderView(
   }
   // Other presentation tests inspect the final values, not transitional
   // counter values. Animation-specific tests opt into normal motion.
-  const motionPreference = { matches: options.reducedMotion ?? true };
+  const motionListeners = new Set<(event: { matches: boolean }) => void>();
+  const motionPreference = {
+    matches: options.reducedMotion ?? true,
+    addEventListener: (_event: string, listener: (event: { matches: boolean }) => void) => motionListeners.add(listener),
+    removeEventListener: (_event: string, listener: (event: { matches: boolean }) => void) => motionListeners.delete(listener),
+  };
+  function setReducedMotion(matches: boolean): void {
+    motionPreference.matches = matches;
+    for (const listener of [...motionListeners]) listener({ matches });
+  }
   runInNewContext(`${animationScript}\n${script}`, {
     URL,
     URLSearchParams,
@@ -431,7 +440,7 @@ async function renderView(
 
   // Allow the fetch and JSON promises, rendering and fallback to settle.
   await new Promise<void>(done => setImmediate(done));
-  return { statusNode, content, recordedCards, storage, clipboardWrites, timers, runTimers, observed, intersect, advanceFrame, frames, motionPreference };
+  return { statusNode, content, recordedCards, storage, clipboardWrites, timers, runTimers, observed, intersect, advanceFrame, frames, motionPreference, setReducedMotion };
 }
 
 function expectExecutionLink(details: ViewNode, runId: string, functional: boolean): void {
@@ -2042,6 +2051,160 @@ async function openDetails(node: ViewNode) {
 test.describe('Dynamic performance response-time graphs', () => {
   const options = { capabilityId: 'api-performance' };
   const graphNode = (view: Awaited<ReturnType<typeof renderView>>) => view.content.findClass('evidence-response-times')[0];
+
+  test('reveals each current workload series once when it enters the viewport without modifying observations', async () => {
+    const run = completePerformanceScope(measuredPerformance('current-motion'), [[295, 40], [295, 70]]);
+    const view = await renderView(dashboard(run), { ...options, reducedMotion: false });
+    const [firstPlot, secondPlot] = view.content.findClass('evidence-response-plot');
+    const [first, second] = view.content.findClass('evidence-response-series');
+    const recordedLine = first.findClass('evidence-response-line')[0];
+    const coordinates = recordedLine.getAttribute('points');
+    expect(first.dataset.responseMotion).toBe('pending');
+    expect(second.dataset.responseMotion).toBe('pending');
+    expect(view.observed.has(first)).toBe(false);
+    expect(view.observed.has(second)).toBe(false);
+    expect(view.observed.has(firstPlot)).toBe(true);
+    view.intersect(firstPlot, false);
+    expect(first.dataset.responseMotion).toBe('pending');
+    view.intersect(firstPlot, true);
+    expect(first.dataset.responseMotion).toBe('playing');
+    expect(second.dataset.responseMotion).toBe('pending');
+    expect(view.observed.has(firstPlot)).toBe(false);
+    expect(view.observed.has(secondPlot)).toBe(true);
+    await first.dispatch('animationend');
+    expect(first.dataset.responseMotion).toBe('complete');
+    view.intersect(firstPlot, true);
+    expect(first.dataset.responseMotion).toBe('complete');
+    expect(recordedLine.getAttribute('points')).toBe(coordinates);
+    expect(graphNode(view).findClass('evidence-response-summary')[0].textContent).toContain('30.00 ms');
+  });
+
+  test('initialises lazily disclosed historical series independently and never replays a finished reveal', async () => {
+    const run = completePerformanceScope(measuredPerformance('history-motion'), [[295, 40], [295, 70]]);
+    const view = await renderView(dashboard(run), { ...options, reducedMotion: false });
+    const row = view.content.findClass('evidence-history-entry')[0];
+    expect(row.findClass('evidence-response-series')).toHaveLength(0);
+    await openDetails(row);
+    const [catalogue, product] = row.findClass('evidence-history-response');
+    await openDetails(product);
+    expect(catalogue.findClass('evidence-response-series')).toHaveLength(0);
+    const plot = product.findClass('evidence-response-plot')[0];
+    const drawing = product.findClass('evidence-response-series')[0];
+    expect(view.observed.has(plot)).toBe(true);
+    expect(view.observed.has(drawing)).toBe(false);
+    expect(drawing.dataset.responseMotion).toBe('pending');
+    view.intersect(plot, true);
+    expect(drawing.dataset.responseMotion).toBe('playing');
+    product.open = false;
+    await product.dispatch('toggle');
+    await drawing.dispatch('animationcancel');
+    expect(drawing.dataset.responseMotion).toBe('complete');
+    await openDetails(product);
+    expect(product.findClass('evidence-response-series')).toEqual([drawing]);
+    expect(drawing.dataset.responseMotion).toBe('complete');
+    await openDetails(catalogue);
+    expect(catalogue.findClass('evidence-response-series')[0].dataset.responseMotion).toBe('pending');
+    expect(view.content.findClass('evidence-response-series')[0].dataset.responseMotion).toBe('pending');
+  });
+
+  test('initialises the selected execution series without replaying a previously revealed origin', async () => {
+    const local = measuredPerformance('local-motion', [[295, 15], [295, 25]]);
+    local.provenance = { origin: 'local', framework: local.provenance.framework, application: local.provenance.application };
+    const ci = measuredPerformance('ci-motion');
+    const view = await renderView(dashboard(ci, local), { ...options, reducedMotion: false });
+    await view.content.findClass('evidence-source-card').find(card => card.dataset.lane === 'ci')!.dispatch('click');
+    const current = graphNode(view).findClass('evidence-response-series')[0];
+    expect(current.findClass('evidence-response-line-ci')).toHaveLength(1);
+    view.intersect(graphNode(view).findClass('evidence-response-plot')[0], true);
+    await current.dispatch('animationend');
+    await view.content.findClass('evidence-source-card').find(card => card.dataset.lane === 'local')!.dispatch('click');
+    const next = graphNode(view).findClass('evidence-response-series')[0];
+    expect(next.dataset.responseMotion).toBe('pending');
+    expect(next.findClass('evidence-response-line-local')).toHaveLength(1);
+    await view.content.findClass('evidence-source-card').find(card => card.dataset.lane === 'ci')!.dispatch('click');
+    expect(graphNode(view).findClass('evidence-response-series')[0]).toBe(current);
+    expect(current.dataset.responseMotion).toBe('complete');
+  });
+
+  for (const fallback of [
+    { reducedMotion: true },
+    { observerUnavailable: true },
+    { observerFails: true },
+  ]) {
+    test(`retains the full recorded series when ${Object.keys(fallback)[0]}`, async () => {
+      const view = await renderView(dashboard(measuredPerformance('motion-fallback')), {
+        ...options, reducedMotion: false, ...fallback,
+      });
+      const current = graphNode(view).findClass('evidence-response-series')[0];
+      expect(current.dataset.responseMotion).not.toBe('pending');
+      expect(current.dataset.responseMotion).not.toBe('playing');
+      expect(view.observed.has(current)).toBe(false);
+      expect(view.observed.has(graphNode(view).findClass('evidence-response-plot')[0])).toBe(false);
+      expect(current.findClass('evidence-response-line')[0].getAttribute('points'))
+        .toBe('20.833333,50.000000 29.166667,25.000000');
+      await openDetails(view.content.findClass('evidence-history-entry')[0]);
+      const response = view.content.findClass('evidence-history-response')[0];
+      await openDetails(response);
+      const historical = response.findClass('evidence-response-series')[0];
+      expect(historical.dataset.responseMotion).not.toBe('pending');
+      expect(historical.dataset.responseMotion).not.toBe('playing');
+      expect(view.observed.has(historical)).toBe(false);
+      expect(view.observed.has(response.findClass('evidence-response-plot')[0])).toBe(false);
+    });
+  }
+
+  test('finishes both playing and pending series when reduced motion is enabled during viewing', async () => {
+    const run = completePerformanceScope(measuredPerformance('motion-change'), [[295, 40], [295, 70]]);
+    const view = await renderView(dashboard(run), { ...options, reducedMotion: false });
+    const [firstPlot, secondPlot] = view.content.findClass('evidence-response-plot');
+    const [first, second] = view.content.findClass('evidence-response-series');
+    view.intersect(firstPlot, true);
+    expect(first.dataset.responseMotion).toBe('playing');
+    expect(second.dataset.responseMotion).toBe('pending');
+    view.setReducedMotion(true);
+    expect(first.dataset.responseMotion).toBe('complete');
+    expect(second.dataset.responseMotion).toBe('complete');
+    expect(view.observed.has(firstPlot)).toBe(false);
+    expect(view.observed.has(secondPlot)).toBe(false);
+    view.setReducedMotion(false);
+    view.intersect(secondPlot, true);
+    expect(second.dataset.responseMotion).toBe('complete');
+  });
+
+  test('uses a 2.5-second clipping reveal only on the series and disables it for reduced motion', () => {
+    const css = readFileSync(resolve('docs/assets/css/execution-evidence.css'), 'utf8');
+    expect(css).not.toMatch(/\.evidence-response-series\[data-response-motion="pending"\]/);
+    expect(css).toMatch(/\.evidence-response-series\[data-response-motion="playing"\] \{\s*animation: evidence-response-draw 2\.5s cubic-bezier\(0\.16, 1, 0\.3, 1\);\s*\}/);
+    expect(css).toMatch(/@keyframes evidence-response-draw \{\s*from \{ clip-path: inset\(-4px 100% -4px -4px\); \}\s*to \{ clip-path: inset\(-4px -4px -4px -4px\); \}/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.evidence-response-series\[data-response-motion\] \{\s*clip-path: none;\s*animation: none;/);
+  });
+
+  test('keeps pending current and historical drawings unmasked if the observer never delivers entries', async () => {
+    const view = await renderView(dashboard(measuredPerformance('observer-silent')), {
+      ...options, reducedMotion: false,
+    });
+    const current = graphNode(view).findClass('evidence-response-series')[0];
+    await openDetails(view.content.findClass('evidence-history-entry')[0]);
+    const response = view.content.findClass('evidence-history-response')[0];
+    await openDetails(response);
+    const historical = response.findClass('evidence-response-series')[0];
+
+    for (const drawing of [current, historical]) {
+      expect(drawing.dataset.responseMotion).toBe('pending');
+      expect(view.observed.has(drawing)).toBe(false);
+      expect(drawing.findClass('evidence-response-line')[0].getAttribute('points'))
+        .toBe('20.833333,50.000000 29.166667,25.000000');
+    }
+    // Without a playing state, no clipping or animation may hide the
+    // drawing. The base styles are deliberately visible (fail open).
+    const css = readFileSync(resolve('docs/assets/css/execution-evidence.css'), 'utf8');
+    expect(css).not.toMatch(/\.evidence-response-series\[data-response-motion="pending"\]/);
+    const baseRules = [...css.matchAll(/(?:^|[\n,])\s*\.evidence-response-(?:series|plot)\s*\{([^}]*)\}/g)];
+    expect(baseRules.length).toBeGreaterThanOrEqual(2);
+    for (const rule of baseRules) {
+      expect(rule[1]).not.toMatch(/(?:clip(?:-path)?|mask(?:-image)?|visibility|opacity|animation|display)\s*:/);
+    }
+  });
 
   test('preserves the measured series through the dashboard projection without rewriting observations', () => {
     const run = measuredPerformance('measured');

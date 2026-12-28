@@ -758,10 +758,12 @@
 
 .evidence-metric-limit {
   position: absolute;
-  top: -3px;
-  bottom: -3px;
+  /* Match the archive's 16px marker across this 10px track. */
+  inset-block: -3px;
   left: var(--limit-position);
-  border-left: 3px dashed var(--colour-api);
+  border-left: 2px dashed var(--colour-api);
+  transform: translateX(-50%);
+  pointer-events: none;
 }
 
 .evidence-metric-track[data-metric-motion="pending"] .evidence-metric-fill {
@@ -975,12 +977,6 @@
 .historical-capability-return a {
   font-weight: 500;
   text-decoration: none;
-}
-
-.historical-evidence-link a:hover,
-.historical-evidence-navigation a:hover,
-.historical-capability-return a:hover {
-  text-decoration: underline;
 }
 
 .historical-capability-return {
@@ -1647,6 +1643,25 @@
   background: var(--colour-divider);
 }
 
+/* Keep pending and completed series visible. Clip only while the reveal
+   is actually running, independently of the observed plot. Extend the clip
+   slightly beyond the plot to retain edge strokes/points. */
+.evidence-response-series[data-response-motion="playing"] {
+  animation: evidence-response-draw 2.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes evidence-response-draw {
+  from { clip-path: inset(-4px 100% -4px -4px); }
+  to { clip-path: inset(-4px -4px -4px -4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .evidence-response-series[data-response-motion] {
+    clip-path: none;
+    animation: none;
+  }
+}
+
 .evidence-response-series svg {
   display: block;
   width: 100%;
@@ -1940,7 +1955,6 @@
   text-decoration: none;
 }
 
-.regression-capability-link:hover,
 .regression-capability-link:focus-visible {
   text-decoration: underline;
 }
@@ -2009,5 +2023,72 @@
 
   .regression-component .result-total strong {
     font-size: clamp(2rem, 10vw, 3rem);
+  }
+}
+
+
+/* Evidence controls mirror the shared portfolio feedback. A targeted
+   execution row emphasises its border only when its actual toggle is
+   interacted with, never when hovering the non-interactive result panel. */
+button.evidence-source-card:enabled:not([aria-pressed="true"]):active,
+button.evidence-scope-choice:enabled:not([aria-pressed="true"]):active,
+button.evidence-show-more:enabled:active {
+  border-color: var(--colour-charcoal);
+  background-color: var(--colour-interaction-tint);
+}
+
+/* Match the environment-card border without highlighting the header fill. */
+.evidence-group-row:has(> button.evidence-group-toggle:enabled:active) {
+  border-color: var(--colour-charcoal);
+}
+
+button.evidence-copy-button:enabled:active,
+button.evidence-search-clear:enabled:active,
+button.evidence-revision-toggle:enabled:active {
+  color: var(--colour-muted);
+}
+
+.evidence-outcome-filter:enabled:active {
+  border-color: var(--colour-charcoal);
+}
+
+.historical-evidence-navigation a[href]:active {
+  color: var(--colour-charcoal);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.evidence-source-card:enabled:not([aria-pressed="true"]):hover,
+  button.evidence-scope-choice:enabled:not([aria-pressed="true"]):hover,
+  button.evidence-show-more:enabled:hover {
+    border-color: var(--colour-charcoal);
+  }
+
+  .evidence-group-row:has(> button.evidence-group-toggle:enabled:hover) {
+    border-color: var(--colour-charcoal);
+  }
+
+  button.evidence-copy-button:enabled:hover,
+  button.evidence-search-clear:enabled:hover,
+  button.evidence-revision-toggle:enabled:hover {
+    color: var(--colour-muted);
+  }
+
+  .evidence-outcome-filter:enabled:hover,
+  .evidence-search-field:hover {
+    border-color: var(--colour-charcoal);
+  }
+
+  .evidence-outcome-filter:enabled:hover {
+    cursor: pointer;
+  }
+
+  .historical-evidence-link a:hover,
+  .historical-evidence-navigation a:hover,
+  .historical-capability-return a:hover {
+    text-decoration: underline;
+  }
+
+  .historical-evidence-navigation a[href]:hover {
+    color: var(--colour-charcoal);
   }
 }

@@ -112,6 +112,41 @@ test.describe('Retired static execution evidence', () => {
     expect(desktop).toMatch(/\.historical-capability > section,\s*\.historical-capability > \.historical-capability-return \{[^}]*grid-column: 4;/);
   });
 
+  test('uses the same coral dashed latency markers without changing the original threshold positions or throughput presentation', () => {
+    const performanceCss = readFileSync(resolve('docs/assets/css/performance.css'), 'utf8');
+    const evidenceCss = readFileSync(resolve('docs/assets/css/execution-evidence.css'), 'utf8');
+    // Both markers span 16px, despite the different track heights.
+    expect(performanceCss).toMatch(/\.performance-page \.performance-track \{[^}]*height: 8px;/);
+    expect(evidenceCss).toMatch(/\.evidence-metric-track \{[^}]*height: 10px;/);
+    for (const [css, selector, inset] of [
+      [performanceCss, '.performance-page .performance-limit', '-4px'],
+      [evidenceCss, '.evidence-metric-limit', '-3px'],
+    ]) {
+      const marker = css.split(`${selector} {`)[1]?.split('}')[0];
+      expect(marker).toBeDefined();
+      expect(marker).toContain(`inset-block: ${inset};`);
+      expect(marker).toContain('left: var(--limit-position);');
+      expect(marker).toContain('border-left: 2px dashed var(--colour-api);');
+      expect(marker).toContain('transform: translateX(-50%);');
+      expect(marker).toContain('pointer-events: none;');
+    }
+    const latency = archive.split('<h2>Latency percentiles</h2>')[1].split('<h2>Throughput and reliability</h2>')[0];
+    const markers = [...latency.matchAll(/class="performance-limit" style="--limit-position: ([\d.]+%)"/g)];
+    expect(markers.map(marker => marker[1])).toEqual([
+      '50.000000%', '50.000000%', '100.000000%', '100.000000%',
+      '50.000000%', '50.000000%', '75.000000%', '75.000000%',
+    ]);
+    const throughput = archive.split('<h2>Throughput and reliability</h2>')[1];
+    expect(throughput).not.toContain('class="performance-limit"');
+    expect(throughput).toContain('≥ 500 required');
+  });
+
+  test('aligns the archived response-time reveal duration while retaining reduced-motion handling', () => {
+    const performanceCss = readFileSync(resolve('docs/assets/css/performance.css'), 'utf8');
+    expect(performanceCss).toMatch(/\.performance-page \.performance-reveal \.performance-series \{[^}]*animation: performance-draw 2\.5s /);
+    expect(performanceCss).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.performance-page \.performance-pending \.performance-series,\s*\.performance-page \.performance-reveal \.performance-series \{\s*clip-path: none;\s*animation: none;/);
+  });
+
   test('retains the original performance graphs, interval disclosures and animation assets in the archive', () => {
     expect(archive).toContain('id="api-performance" class="historical-capability historical-capability-stone performance-page"');
     expect(archive).toContain('href="assets/css/performance.css"');

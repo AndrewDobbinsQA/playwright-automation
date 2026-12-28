@@ -40,6 +40,7 @@
   --colour-white: #ffffff;
   --colour-muted: #596367;
   --colour-divider: #c9bfb7;
+  --colour-interaction-tint: rgba(16, 25, 29, 0.08);
 
   --colour-setup: #0864f5;
   --colour-ui: #ffc524;
@@ -91,8 +92,19 @@ a {
   text-underline-offset: 3px;
 }
 
+/* Replace the native blue tap flash only on actionable controls.
+   Preserve text selection, scrolling and the native interaction itself. */
+a[href],
+button,
+summary,
+select,
+input[type="search"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
 a:focus-visible,
-button:focus-visible {
+button:focus-visible,
+summary:focus-visible {
   outline: 2px solid var(--colour-charcoal);
   outline-offset: 4px;
 }
@@ -143,7 +155,6 @@ button:focus-visible {
   text-decoration: none;
 }
 
-.site-nav a:hover,
 .site-nav a[aria-current="page"] {
   text-decoration: underline;
 }
@@ -169,10 +180,6 @@ button:focus-visible {
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
-}
-
-.site-nav-toggle:hover {
-  border-color: var(--colour-charcoal);
 }
 
 .site-nav-toggle::after {
@@ -277,10 +284,6 @@ button:focus-visible {
   text-decoration: none;
 }
 
-.button-primary:hover {
-  background: var(--colour-muted);
-}
-
 /* Framework capabilities */
 
 .capabilities {
@@ -320,10 +323,6 @@ button:focus-visible {
   inset: 0 0 auto;
   height: 5px;
   background: var(--card-accent);
-}
-
-.capability-card:hover {
-  border-color: var(--colour-charcoal);
 }
 
 .capability-card h3 {
@@ -455,10 +454,6 @@ button:focus-visible {
   text-decoration: none;
 }
 
-.button-secondary:hover {
-  background: var(--colour-stone);
-}
-
 /* Show just the two report pages within the approved featured artwork. */
 
 .report-preview {
@@ -541,10 +536,6 @@ button:focus-visible {
   text-decoration: none;
 }
 
-.footer-nav a:hover {
-  text-decoration: underline;
-}
-
 .site-footer a:focus-visible {
   outline-color: var(--colour-white);
 }
@@ -622,10 +613,6 @@ button:focus-visible {
 
 .breadcrumb a {
   text-decoration: none;
-}
-
-.breadcrumb a:hover {
-  text-decoration: underline;
 }
 
 .capability-hero h1 {
@@ -1081,5 +1068,67 @@ button:focus-visible {
     gap: 24px;
     padding: 24px;
     margin-bottom: 32px;
+  }
+}
+
+
+/* Interactive surfaces only: keyboard focus remains independent of pointer
+   feedback. Use :active for touch; never depend on a sticky touch hover. */
+a[href]:not(:where(.capability-card, .button-primary, .button-secondary)):active {
+  color: var(--colour-muted);
+  text-decoration: underline;
+  background-color: var(--colour-interaction-tint);
+}
+
+.site-footer a[href]:active {
+  color: var(--colour-white);
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.capability-card:active,
+.site-nav-toggle:enabled:active {
+  border-color: var(--colour-charcoal);
+  background-color: var(--colour-interaction-tint);
+}
+
+.button-primary:active {
+  background: var(--colour-muted);
+}
+
+.button-secondary:active {
+  background: var(--colour-stone);
+}
+
+summary:active {
+  color: var(--colour-muted);
+}
+
+/* Hover is only useful for a primary pointer that can actually hover. */
+@media (hover: hover) and (pointer: fine) {
+  a[href]:not(:where(.capability-card, .button-primary, .button-secondary)):hover {
+    color: var(--colour-muted);
+    text-decoration: underline;
+  }
+
+  .site-footer a[href]:hover {
+    color: var(--colour-white);
+    text-decoration: underline;
+  }
+
+  .site-nav-toggle:enabled:hover,
+  .capability-card:hover {
+    border-color: var(--colour-charcoal);
+  }
+
+  .button-primary:hover {
+    background: var(--colour-muted);
+  }
+
+  .button-secondary:hover {
+    background: var(--colour-stone);
+  }
+
+  summary:hover {
+    color: var(--colour-muted);
   }
 }
