@@ -93,42 +93,23 @@
           <h2>Test coverage</h2>
 
           <div class="coverage-group-grid">
-            <section class="coverage-group">
-              <h3>Catalogue and text fields</h3>
+            <div class="execution-item">
+              <h3>Catalogue and product information</h3>
+              <p>
+                Confirm that the catalogue contains products, names are not
+                blank and meet the length limit, and descriptions do not
+                exceed their allowed length.
+              </p>
+            </div>
 
-              <dl class="coverage-breakdown coverage-validation">
-                <div>
-                  <dt>Catalogue records</dt>
-                  <dd>&gt; 0</dd>
-                </div>
-
-                <div>
-                  <dt>Product names</dt>
-                  <dd>Non-blank; ≤ 120 chars</dd>
-                </div>
-
-                <div>
-                  <dt>Product descriptions</dt>
-                  <dd>≤ 1,250 chars</dd>
-                </div>
-              </dl>
-            </section>
-
-            <section class="coverage-group">
-              <h3>Flags and image assignments</h3>
-
-              <dl class="coverage-breakdown coverage-validation">
-                <div>
-                  <dt>Boolean flags</dt>
-                  <dd>0 or 1</dd>
-                </div>
-
-                <div>
-                  <dt>Image identifier</dt>
-                  <dd>Not null</dd>
-                </div>
-              </dl>
-            </section>
+            <div class="execution-item">
+              <h3>Product flags and images</h3>
+              <p>
+                Check that rental and location offer settings contain valid
+                values and that every product has an image reference
+                assigned.
+              </p>
+            </div>
           </div>
         </div>
       </section>

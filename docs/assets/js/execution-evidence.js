@@ -1065,6 +1065,72 @@
     }
   }
 
+  // Observe the unclipped plot, not the animated drawing. A clipped
+  // target can prevent viewport observation from starting the reveal.
+  // Until observation succeeds the series remains fully visible.
+  function animateResponseCharts(cards) {
+    const active = new Map();
+    for (const card of cards) {
+      for (const plot of card.querySelectorAll('.evidence-response-plot')) {
+        const drawing = plot.querySelector('.evidence-response-series');
+        if (drawing && !drawing.dataset.responseMotion) active.set(plot, drawing);
+      }
+    }
+    if (!active.size) return;
+    if (typeof matchMedia !== 'function' || typeof IntersectionObserver !== 'function') return;
+    const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+    if (motionPreference.matches) return;
+
+    let observer;
+
+    function finish(plot) {
+      const drawing = active.get(plot);
+      if (!drawing) return;
+      active.delete(plot);
+      drawing.dataset.responseMotion = 'complete';
+      observer?.unobserve(plot);
+      if (!active.size) {
+        observer?.disconnect();
+        motionPreference.removeEventListener?.('change', motionChanged);
+      }
+    }
+
+    function motionChanged(event) {
+      if (!event.matches) return;
+      for (const plot of active.keys()) finish(plot);
+    }
+
+    try {
+      observer = new IntersectionObserver(entries => {
+        for (const entry of entries) {
+          const plot = entry.target;
+          const drawing = active.get(plot);
+          if (!entry.isIntersecting || drawing?.dataset.responseMotion !== 'pending') continue;
+          if (motionPreference.matches) {
+            finish(plot);
+            continue;
+          }
+          drawing.dataset.responseMotion = 'playing';
+          observer.unobserve(plot);
+        }
+      }, { threshold: 0 });
+
+      for (const [plot, drawing] of active) {
+        drawing.addEventListener('animationend', () => finish(plot), { once: true });
+        // Closing a disclosure or changing a selection mid-animation must
+        // leave the original series fully visible when it is reopened.
+        drawing.addEventListener('animationcancel', () => finish(plot), { once: true });
+        drawing.dataset.responseMotion = 'pending';
+        observer.observe(plot);
+      }
+      motionPreference.addEventListener?.('change', motionChanged);
+    } catch {
+      // Even a browser that cannot observe the plot must show the data.
+      observer?.disconnect();
+      for (const plot of active.keys()) finish(plot);
+    }
+  }
+
   function detailsFor(entry, card) {
     const result = entry.result;
     requireValue(result.capabilityId === capabilityId);
@@ -1205,6 +1271,7 @@
             `${labels[result.outcome]} · ${count(result.workload.virtualUsers)} VUs · ${metric(result.workload.durationMs / 1000)}s workload · ${metric(result.workload.thinkTimeMs / 1000)}s think time`),
             responseTimeSection(entry, result, responseContext, false));
           response.append(content);
+          animateResponseCharts([content]);
         });
         panel.append(response);
       }
@@ -1314,6 +1381,7 @@
   function animateCards(cards) {
     if (typeof initialiseResultAnimations === 'function') initialiseResultAnimations(cards);
     animatePerformanceMetrics(cards);
+    animateResponseCharts(cards);
   }
 
   function executionLanes() {
