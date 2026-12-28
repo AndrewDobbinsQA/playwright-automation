@@ -10,7 +10,6 @@
 
   const status = section.querySelector('.evidence-status');
   const content = section.querySelector('.evidence-content');
-  const archive = document.querySelector('.evidence-archive');
   const capabilityId = section.dataset.evidenceCapability;
   const SEARCH_THRESHOLD = 10;
   const GROUP_PAGE_SIZE = 10;
@@ -1926,7 +1925,7 @@
       '../execution-evidence/dashboard.json', { cache: 'no-store' });
     if (response.status === 404) {
       status.textContent = regressionSection ? 'No coordinated full regression evidence available.' :
-        'No standardised execution evidence available. Historical records are available below.';
+        'No standardised execution evidence available.';
       return;
     }
     if (!response.ok) throw new Error('Dashboard unavailable');
@@ -1948,15 +1947,11 @@
     const capability = dashboard.capabilities.find(entry => entry.capabilityId === capabilityId);
     requireValue(capability && Array.isArray(capability.groups));
     renderOverview(dashboard.mode, capability.groups);
-    // Historical static results remain accessible, even after dynamic evidence
-    // appears. Never silently substitute them for missing current coverage.
-    if (capability.groups.length) archive.open = false;
   }
 
   load().catch(() => {
     content.replaceChildren();
     status.textContent = regressionSection ? 'Full regression evidence could not be loaded.' :
-      'Standardised execution evidence could not be loaded. Historical records are available below.';
-    if (archive) archive.open = true;
+      'Standardised execution evidence could not be loaded.';
   });
 })();
