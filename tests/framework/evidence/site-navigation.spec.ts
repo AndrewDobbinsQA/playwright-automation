@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test';
 
 const docs = resolve('docs');
 const pages = [
-  'index.html', 'full-regression.html', 'documentation.html',
+  'index.html', 'full-regression.html', 'documentation.html', 'historical-execution-evidence.html',
   ...['capabilities', 'architecture', 'standards'].flatMap(directory =>
     readdirSync(resolve(docs, directory))
       .filter(filename => filename.endsWith('.html'))

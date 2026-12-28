@@ -320,8 +320,7 @@ async function renderView(
   root.dataset.evidenceCapability = options.capabilityId ?? 'standalone-ui';
   const statusNode = new ViewNode();
   const content = new ViewNode();
-  const archive = new ViewNode();
-  archive.open = true;
+  const recordedCards = new ViewNode();
   if (options.historicalResult) {
     const { passed, total } = options.historicalResult;
     const card = new ViewNode();
@@ -336,7 +335,7 @@ async function renderView(
     fill.style.setProperty('--result-width', `${passed / total * 100}%`);
     track.append(fill);
     card.append(counter, track);
-    archive.append(card);
+    recordedCards.append(card);
   }
   const storage = options.storage ?? new Map<string, string>();
   Object.assign(root, {
@@ -396,12 +395,11 @@ async function renderView(
     requestAnimationFrame: (callback: (timestamp: number) => void) => frames.push(callback),
     document: {
       querySelector: (selector: string) => {
-        if (selector === '.evidence-archive') return options.fullRegression ? null : archive;
         if (selector === '[data-evidence-capability]') return options.fullRegression ? null : root;
         if (selector === '[data-full-regression]') return options.fullRegression ? root : null;
         return null;
       },
-      querySelectorAll: (selector: string) => archive.findClass(selector.slice(1)),
+      querySelectorAll: (selector: string) => recordedCards.findClass(selector.slice(1)),
       createElement: () => new ViewNode(),
       createElementNS: () => new ViewNode(),
       createDocumentFragment: () => new ViewNode(),
@@ -433,7 +431,7 @@ async function renderView(
 
   // Allow the fetch and JSON promises, rendering and fallback to settle.
   await new Promise<void>(done => setImmediate(done));
-  return { statusNode, content, archive, storage, clipboardWrites, timers, runTimers, observed, intersect, advanceFrame, frames, motionPreference };
+  return { statusNode, content, recordedCards, storage, clipboardWrites, timers, runTimers, observed, intersect, advanceFrame, frames, motionPreference };
 }
 
 function expectExecutionLink(details: ViewNode, runId: string, functional: boolean): void {
@@ -517,12 +515,11 @@ function projectedSelection(selections: SelectedFunctionalExecution[][]): Playwr
 }
 
 test.describe('Capability dashboard presentation behaviour', () => {
-  test('renders a private preview and collapses historical evidence when a result exists', async () => {
+  test('renders a private preview without depending on a historical disclosure', async () => {
     const view = await renderView(dashboard(playwright('one')));
     expect(view.statusNode.textContent).toContain('Local preview — not published');
     expect(view.content.textContent).toContain('Passed / selected executions');
     expect(view.content.textContent).toContain('1/1');
-    expect(view.archive.open).toBe(false);
   });
 
   test('animates each dynamically inserted result bar once when it enters the viewport', async () => {
@@ -592,9 +589,9 @@ test.describe('Capability dashboard presentation behaviour', () => {
     const view = await renderView(dashboard(playwright('one')), {
       reducedMotion: false, historicalResult: { passed: 8, total: 10 },
     });
-    const historicalBar = view.archive.findClass('result-bar')[0];
+    const historicalBar = view.recordedCards.findClass('result-bar')[0];
     const dynamicBar = view.content.findClass('result-bar')[0];
-    const historicalCount = view.archive.querySelector('[data-passed][data-total]')!;
+    const historicalCount = view.recordedCards.querySelector('[data-passed][data-total]')!;
     const dynamicCount = view.content.findClass('evidence-result-count')[0];
     expect(historicalCount.textContent).toBe('0/10');
     expect(dynamicCount.textContent).toBe('0/1');
@@ -644,7 +641,6 @@ test.describe('Capability dashboard presentation behaviour', () => {
       expect(bar.dataset.animationState).not.toBe('playing');
       expect((bar.children[0] as ViewNode).style.getPropertyValue('--result-width')).toBe('100%');
       expect(view.content.findClass('result-total')[0].textContent).toContain('1/1');
-      expect(view.archive.open).toBe(false);
     });
   }
 
@@ -675,7 +671,6 @@ test.describe('Capability dashboard presentation behaviour', () => {
       expect(cards.map(card => card.dataset.lane)).toEqual(cloud ? ['local', 'ci', 'cloud'] : ['local', 'ci']);
       expect(view.content.findClass(cloud ? 'evidence-overview-3' : 'evidence-overview-2')).toHaveLength(1);
       expect(view.content.findClass('evidence-card')).toHaveLength(0);
-      expect(view.archive.open).toBe(true);
     });
   }
 
@@ -1126,28 +1121,26 @@ test.describe('Capability dashboard presentation behaviour', () => {
     expect(panel.findClass('evidence-history-response')).toHaveLength(0);
   });
 
-  test('keeps historical records available when there are no selected executions', async () => {
+  test('reports unavailable selected execution evidence without substituting historical observations', async () => {
     const view = await renderView(dashboard());
     expect(view.content.textContent).toContain('No selected execution evidence');
-    expect(view.archive.open).toBe(true);
   });
 
-  test('keeps historical records available when the dashboard is absent', async () => {
+  test('reports absence of the dashboard without substituting historical observations', async () => {
     const view = await renderView(null, { responseStatus: 404 });
-    expect(view.statusNode.textContent).toContain('No standardised execution evidence available');
-    expect(view.archive.open).toBe(true);
+    expect(view.statusNode.textContent).toBe('No standardised execution evidence available.');
+    expect(view.content.children).toHaveLength(0);
   });
 
-  test('falls back to historical records for unsupported dashboard versions', async () => {
+  test('reports a load failure for unsupported dashboard versions without substituting historical observations', async () => {
     const view = await renderView({ ...dashboard(), dashboardVersion: 99 });
-    expect(view.statusNode.textContent).toContain('could not be loaded');
-    expect(view.archive.open).toBe(true);
+    expect(view.statusNode.textContent).toBe('Standardised execution evidence could not be loaded.');
+    expect(view.content.children).toHaveLength(0);
   });
 
   test('does not render private preview data on a non-loopback host', async () => {
     const view = await renderView(dashboard(playwright('one')), { hostname: 'example.test' });
     expect(view.content.findClass('evidence-card')).toHaveLength(0);
-    expect(view.archive.open).toBe(true);
   });
 
   test('does not mark the first visit or a repeat visit as new evidence', async () => {
@@ -1632,7 +1625,6 @@ test.describe('Capability dashboard presentation behaviour', () => {
       if (invalid === 'unknown outcome') Object.assign(first.executions![0], { outcome: 'unknown' });
       const view = await renderView(dashboard(run));
       expect(view.statusNode.textContent).toContain('could not be loaded');
-      expect(view.archive.open).toBe(true);
       expect(view.content.findClass('evidence-individual-outcome')).toHaveLength(0);
     });
   }
@@ -2315,7 +2307,6 @@ test.describe('Dynamic performance response-time graphs', () => {
     expect(graph.findClass('evidence-response-graph')).toHaveLength(0);
     expect(graph.findClass('evidence-response-data')).toHaveLength(0);
     expect(graph.findClass('evidence-response-summary')[0].textContent).toContain('25.00 ms');
-    expect(view.archive.open).toBe(false);
     const row = view.content.findClass('evidence-history-entry')[1];
     await openDetails(row);
     expect(view.content.findClass('evidence-response-graph')).toHaveLength(0);

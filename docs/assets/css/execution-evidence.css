@@ -1,6 +1,5 @@
 /* Dynamic evidence shares the existing portfolio typography and result cards. */
-.evidence-dashboard,
-.evidence-archive {
+.evidence-dashboard {
   --evidence-space-xs: 8px;
   --evidence-space-sm: 12px;
   --evidence-space-md: 16px;
@@ -317,8 +316,7 @@
 
 .evidence-provenance summary,
 .evidence-selection summary,
-.evidence-history summary,
-.evidence-archive summary {
+.evidence-history summary {
   cursor: pointer;
   font-weight: 600;
 }
@@ -327,7 +325,6 @@
 .evidence-execution-link:focus-visible,
 .evidence-selection summary:focus-visible,
 .evidence-history summary:focus-visible,
-.evidence-archive summary:focus-visible,
 .evidence-copy-button:focus-visible,
 .evidence-revision-toggle:focus-visible,
 .evidence-source-card:focus-visible,
@@ -916,13 +913,134 @@
   }
 }
 
-.evidence-archive {
-  margin: 0 0 48px;
+/* Legacy observations remain separately accessible, even without JavaScript. */
+.historical-evidence-link {
+  margin: 0;
+  font-size: 0.9rem;
 }
 
-.evidence-archive > summary {
-  border-top: 1px solid var(--colour-divider);
-  padding-block: var(--evidence-space-lg);
+.historical-evidence-navigation {
+  width: min(calc(100% - 2 * var(--page-gutter)), var(--content-width));
+  margin: 32px auto 0;
+  padding: 24px;
+  border: 1px solid var(--colour-divider);
+  border-radius: var(--radius-medium);
+  background: var(--colour-white);
+}
+
+.historical-evidence-navigation h2 {
+  margin: 0 0 12px;
+  font-size: 1.375rem;
+}
+
+.historical-evidence-navigation ul {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.historical-evidence-navigation a {
+  display: block;
+  min-height: 44px;
+  padding-block: 12px;
+  color: var(--colour-muted);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.historical-evidence-navigation a:focus-visible {
+  color: var(--colour-charcoal);
+  text-decoration: underline;
+}
+
+.historical-results {
+  min-width: 0;
+}
+
+.historical-capability {
+  scroll-margin-top: 24px;
+  background: var(--colour-white);
+}
+
+.historical-capability-stone {
+  background: var(--colour-stone);
+}
+
+/* Internal archive navigation follows the shared site navigation treatment. */
+.historical-evidence-link a,
+.historical-evidence-navigation a,
+.historical-capability-return a {
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.historical-evidence-link a:hover,
+.historical-evidence-navigation a:hover,
+.historical-capability-return a:hover {
+  text-decoration: underline;
+}
+
+.historical-capability-return {
+  padding-bottom: 32px;
+  font-size: 0.9rem;
+}
+
+/* Match the documentation contents pattern without constraining tablet cards.
+   The results span the grid so their alternating section backgrounds remain
+   full width, while the sticky contents occupy a separate readable column. */
+@media (min-width: 1280px) {
+  .historical-layout {
+    --historical-columns: minmax(var(--page-gutter), 1fr) 224px 32px
+      minmax(0, calc(var(--content-width) - 256px)) minmax(var(--page-gutter), 1fr);
+    display: grid;
+    grid-template-columns: var(--historical-columns);
+    align-items: start;
+  }
+
+  .historical-evidence-navigation {
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    top: 24px;
+    z-index: 1;
+    align-self: start;
+    width: auto;
+    margin: 32px 0 24px;
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+  }
+
+  .historical-results {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .historical-capability {
+    display: grid;
+    grid-template-columns: var(--historical-columns);
+  }
+
+  .historical-capability > section,
+  .historical-capability > .historical-capability-return {
+    grid-column: 4;
+    min-width: 0;
+  }
+
+  .historical-capability > section > .container,
+  .historical-capability > .historical-capability-return {
+    width: 100%;
+    margin-inline: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .historical-evidence-navigation {
+    margin-top: 24px;
+    padding: 20px;
+  }
 }
 
 .evidence-card .evidence-test-title {
@@ -1413,8 +1531,7 @@
 
   .evidence-provenance summary,
   .evidence-selection summary,
-  .evidence-history summary,
-  .evidence-archive summary {
+  .evidence-history summary {
     box-sizing: border-box;
     min-height: 44px;
     padding-block: var(--evidence-space-sm);
@@ -1422,7 +1539,7 @@
 }
 
 /* Workload response times: the original monochrome chart treatment, scoped
-   to the selected dynamic execution rather than the static archive. */
+   to the selected dynamic execution rather than the separately archived observations. */
 .evidence-response-times {
   min-width: 0;
   gap: var(--evidence-space-sm);
