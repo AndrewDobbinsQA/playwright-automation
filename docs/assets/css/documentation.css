@@ -65,9 +65,13 @@
     transition: border-color 150ms ease;
 }
 
-.doc-card:hover,
+.doc-card:active,
 .doc-card:focus-visible {
     border-color: var(--colour-charcoal);
+}
+
+.doc-card:active {
+    background-color: var(--colour-interaction-tint);
 }
 
 .doc-reference,
@@ -186,13 +190,10 @@
     color: var(--colour-muted);
     font-size: 0.9rem;
     line-height: 1.45;
-    text-decoration: none;
 }
 
-.doc-contents-list a:hover,
 .doc-contents-list a:focus-visible {
     color: var(--colour-charcoal);
-    text-decoration: underline;
 }
 
 .doc-source {
@@ -272,10 +273,6 @@
 
 .doc-body a {
     font-weight: 500;
-}
-
-.doc-body a:hover {
-    color: var(--colour-muted);
 }
 
 /* Tables and code examples */
@@ -499,7 +496,7 @@
     border-radius: 0 0 var(--radius-medium) var(--radius-medium);
 }
 
-.adr-row:hover,
+.adr-row:active,
 .adr-row:focus-visible {
     background: #f8f5f2;
 }
@@ -591,5 +588,21 @@
 
     .adr-layout {
         padding-block: 40px 56px;
+    }
+}
+
+/* Match the capability cards, while treating each ADR as a row in a list.
+   Hover never underlines the contents of a linked surface. */
+@media (hover: hover) and (pointer: fine) {
+    .doc-card:hover {
+        border-color: var(--colour-charcoal);
+    }
+
+    .adr-row:hover {
+        background: #f8f5f2;
+    }
+
+    .doc-contents-list a:hover {
+        color: var(--colour-charcoal);
     }
 }

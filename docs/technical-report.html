@@ -1124,17 +1124,37 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         vertical-align: top;
       }
       #delivered-value .dbtable a {
-        color: inherit;
-        text-decoration: none;
         font-weight: 600;
       }
     </style>
     <style>
       /* Performance report additions */
       .ref {
-        color: inherit;
         font-weight: 600;
+      }
+      /* This report remains self-contained, including when downloaded. */
+      a {
+        color: inherit;
         text-decoration: none;
+        text-underline-offset: 3px;
+        -webkit-tap-highlight-color: transparent;
+      }
+      a[href]:where([href^="http:" i], [href^="https:" i], [href^="//"], [href^="mailto:" i], [href^="tel:" i]):not(:where(
+        [href^="https://andrewdobbinsqa.github.io/playwright-automation/"],
+        [href="https://andrewdobbinsqa.github.io/playwright-automation"],
+        [href^="//andrewdobbinsqa.github.io/playwright-automation/"],
+        [href="//andrewdobbinsqa.github.io/playwright-automation"]
+      )) {
+        text-decoration: underline;
+      }
+      a:focus-visible {
+        outline: 2px solid #10191d;
+        outline-offset: 4px;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        a[href]:hover {
+          text-decoration: underline;
+        }
       }
       .contents > .entries {
         margin-top: 10mm;
@@ -1502,7 +1522,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           ><a
             class="name"
             href="#executive-summary"
-            style="color: inherit; text-decoration: none"
             >Executive summary</a
           ><span class="page">03</span>
         </div>
@@ -1511,7 +1530,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           ><a
             class="name"
             href="#solution-architecture"
-            style="color: inherit; text-decoration: none"
             >Solution architecture</a
           ><span class="page">04</span>
         </div>
@@ -1520,7 +1538,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           ><a
             class="name"
             href="#engineering-principles"
-            style="color: inherit; text-decoration: none"
             >Engineering principles in practice</a
           ><span class="page">05</span>
         </div>
@@ -1529,7 +1546,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           ><a
             class="name"
             href="#engineering-challenges"
-            style="color: inherit; text-decoration: none"
             >Engineering challenges</a
           ><span class="page">06</span>
         </div>
@@ -1538,7 +1554,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           ><a
             class="name"
             href="#database-testing"
-            style="color: inherit; text-decoration: none"
             >Database testing</a
           ><span class="page">08</span>
         </div>
@@ -1547,7 +1562,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           ><a
             class="name"
             href="#combined-testing"
-            style="color: inherit; text-decoration: none"
             >Combined UI, API &amp; database</a
           ><span class="page">11</span>
         </div>
@@ -1556,7 +1570,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           ><a
             class="name"
             href="#framework-reliability"
-            style="color: inherit; text-decoration: none"
             >Framework reliability</a
           ><span class="page">12</span>
         </div>
@@ -1565,7 +1578,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           ><a
             class="name"
             href="#performance-strategy"
-            style="color: inherit; text-decoration: none"
             >API performance testing strategy</a
           ><span class="page">14</span>
         </div>
@@ -1574,7 +1586,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           ><a
             class="name"
             href="#performance-framework"
-            style="color: inherit; text-decoration: none"
             >Performance framework architecture</a
           ><span class="page">15</span>
         </div>
@@ -1583,7 +1594,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           ><a
             class="name"
             href="#performance-baselines"
-            style="color: inherit; text-decoration: none"
             >Baseline investigation &amp; thresholds</a
           ><span class="page">16</span>
         </div>
@@ -1592,7 +1602,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           ><a
             class="name"
             href="#performance-validation"
-            style="color: inherit; text-decoration: none"
             >Performance validation &amp; CI</a
           ><span class="page">17</span>
         </div>
@@ -1601,7 +1610,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           ><a
             class="name"
             href="#test-coverage"
-            style="color: inherit; text-decoration: none"
             >Test coverage and execution</a
           ><span class="page">18</span>
         </div>
@@ -1610,7 +1618,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           ><a
             class="name"
             href="#delivered-value"
-            style="color: inherit; text-decoration: none"
             >Delivered engineering value</a
           ><span class="page">19</span>
         </div>

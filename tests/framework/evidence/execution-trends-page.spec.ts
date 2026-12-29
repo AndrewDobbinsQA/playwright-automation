@@ -433,8 +433,14 @@ test('preserves complete failed performance outcomes and unavailable measurement
 });
 
 test('styles the internal architecture link consistently and keeps observation actions responsive', () => {
-  expect(html).toContain('class="trend-architecture-link" href="architecture/adr-013-historical-execution-trend-analysis.html"');
-  expect(css).toMatch(/\.trend-record-link,\s*\.trend-architecture-link\s*\{[^}]*text-decoration: none/);
+  expect(html).toContain('class="architecture-decision-link" href="architecture/adr-013-historical-execution-trend-analysis.html"');
+  const regression = readFileSync(resolve('docs/full-regression.html'), 'utf8');
+  expect(regression).toContain('class="architecture-decision-link" href="architecture/adr-012-coordinated-full-regression.html"');
+  const portfolio = readFileSync(resolve('docs/assets/css/portfolio.css'), 'utf8');
+  expect(portfolio).toMatch(/\.architecture-decision-link\s*\{[^}]*display: inline-block;[^}]*margin-top: 8px;[^}]*font-weight: 600;/);
+  expect(portfolio).toMatch(/\na \{[^}]*text-decoration: none;/);
+  expect(css).toMatch(/\.trend-record-link\s*\{[^}]*font-weight: 600/);
+  expect(css).not.toContain('architecture-decision-link');
   expect(css).toMatch(/\.trend-table th:last-child,\s*\.trend-table td:last-child\s*\{[^}]*text-align: right/);
   expect(css).toMatch(/@media \(max-width: 600px\)[\s\S]*?\.trend-table td:last-child\s*\{[^}]*text-align: left/);
 });
@@ -731,4 +737,78 @@ test('keeps final metrics and graph geometry visible with reduced motion or unsu
     expect(motion.frames.size).toBe(0);
     expect(motion.listeners.size).toBe(0);
   }
+});
+
+test('keeps sparse functional summary metrics static with one or no comparable complete observations', async () => {
+  const data = snapshot();
+  const group = data.trends.functional[0];
+  group.observations.pop();
+  group.completeObservations = 1;
+  for (const complete of [1, 0]) {
+    const motion = motionHarness();
+    const view = await render(data, '', 'localhost', 200, motion.browser);
+    expect(counter(metric(view, 'Complete observations')).textContent).toBe(complete === 1 ? '1/2' : '0/1');
+    expect(counter(metric(view, 'Evidence gaps')).textContent).toBe('1');
+    expect(counter(metric(view, 'Passed / selected')).textContent).toBe(complete === 1 ? '2/3' : 'Not recorded');
+    expect(view.content.textContent).toContain(complete === 1 ? 'Only one complete observation' : 'No complete observations');
+    expect(view.content.textContent).toContain('Recorded observations');
+    expect(view.content.all(element => element.className === 'trend-chart')).toHaveLength(0);
+    expect(motion.observers).toHaveLength(0);
+    expect(motion.frames.size).toBe(0);
+    expect(motion.listeners.size).toBe(0);
+    group.observations = group.observations.filter(entry => !entry.eligibleForTrend);
+    group.completeObservations = 0;
+  }
+});
+
+test('keeps single-observation performance reliability and threshold metrics static', async () => {
+  const data = snapshot();
+  const group = data.trends.performance[0];
+  group.observations.pop();
+  group.completeObservations = 1;
+  const motion = motionHarness();
+  const view = await render(data, '?capability=api-performance', 'localhost', 200, motion.browser);
+  expect(counter(metric(view, 'Complete observations')).textContent).toBe('1/2');
+  expect(counter(metric(view, 'Evidence gaps')).textContent).toBe('1');
+  expect(counter(metric(view, 'Latest request failure rate')).textContent).toBe('0%');
+  expect(counter(metric(view, 'Latest response check pass rate')).textContent).toBe('100%');
+  expect(counter(metric(view, 'Latest thresholds passed')).textContent).toBe('1/1');
+  expect(view.content.textContent).toContain('Only one complete observation');
+  expect(view.content.textContent).toContain('p95 15 ms');
+  expect(view.content.all(element => element.className === 'trend-chart')).toHaveLength(0);
+  expect(motion.observers).toHaveLength(0);
+  expect(motion.frames.size).toBe(0);
+  expect(motion.listeners.size).toBe(0);
+  view.workload.change('product-details');
+  expect(counter(metric(view, 'Latest response check pass rate')).textContent).toBe('100%');
+  expect(view.content.textContent).toContain('p95 35 ms');
+  expect(motion.observers).toHaveLength(0);
+});
+
+test('stops active animations when switching to sparse full regression and preserves multi-observation animation on return', async () => {
+  const motion = motionHarness();
+  const view = await render(snapshot(), '', 'localhost', 200, motion.browser);
+  const tile = metric(view, 'Complete observations');
+  const observer = motion.observers[0];
+  observer.intersect(tile);
+  expect(counter(tile).textContent).toBe('0/3');
+  view.capability.change('full-regression');
+  view.environment.change('local');
+  expect(observer.disconnected).toBe(true);
+  expect(counter(tile).textContent).toBe('2/3');
+  expect(counter(metric(view, 'Complete observations')).textContent).toBe('1/1');
+  expect(counter(metric(view, 'Evidence gaps')).textContent).toBe('0');
+  expect(view.content.textContent).toContain('Only one complete observation');
+  expect(view.content.textContent).toContain('View regression');
+  expect(view.content.all(element => element.className === 'trend-chart')).toHaveLength(0);
+  expect(motion.observers).toHaveLength(1);
+  expect(motion.frames.size).toBe(0);
+  view.capability.change('standalone-ui');
+  expect(motion.observers).toHaveLength(2);
+  const restored = metric(view, 'Complete observations');
+  motion.observers[1].intersect(restored);
+  expect(counter(restored).textContent).toBe('0/3');
+  motion.tick(100);
+  motion.tick(2600);
+  expect(counter(restored).textContent).toBe('2/3');
 });

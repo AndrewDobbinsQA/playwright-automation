@@ -347,7 +347,6 @@
 
 .evidence-latest-link {
   font-weight: 600;
-  text-decoration: none;
 }
 
 .evidence-revisions > div {
@@ -960,7 +959,6 @@
 
 .historical-evidence-navigation a:focus-visible {
   color: var(--colour-charcoal);
-  text-decoration: underline;
 }
 
 .historical-results {
@@ -976,12 +974,11 @@
   background: var(--colour-stone);
 }
 
-/* Internal archive navigation follows the shared site navigation treatment. */
+/* Archive links use the shared portfolio text-link conventions. */
 .historical-evidence-link a,
 .historical-evidence-navigation a,
 .historical-capability-return a {
   font-weight: 500;
-  text-decoration: none;
 }
 
 .historical-capability-return {
@@ -1956,14 +1953,6 @@
   );
 }
 
-.regression-capability-link {
-  text-decoration: none;
-}
-
-.regression-capability-link:focus-visible {
-  text-decoration: underline;
-}
-
 .regression-capability-metrics {
   display: grid;
   gap: 4px;
@@ -2085,12 +2074,6 @@ button.evidence-revision-toggle:enabled:active {
 
   .evidence-outcome-filter:enabled:hover {
     cursor: pointer;
-  }
-
-  .historical-evidence-link a:hover,
-  .historical-evidence-navigation a:hover,
-  .historical-capability-return a:hover {
-    text-decoration: underline;
   }
 
   .historical-evidence-navigation a[href]:hover {

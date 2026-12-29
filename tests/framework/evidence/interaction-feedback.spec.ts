@@ -5,10 +5,11 @@ import { expect, test } from '@playwright/test';
 
 const read = (path: string) => readFileSync(resolve('docs', path), 'utf8');
 const portfolio = read('assets/css/portfolio.css');
+const documentation = read('assets/css/documentation.css');
 const evidence = read('assets/css/execution-evidence.css');
 const performance = read('assets/css/performance.css');
 const hoverQuery = '@media (hover: hover) and (pointer: fine)';
-const plainLink = 'a[href]:not(:where(.capability-card, .button-primary, .button-secondary))';
+const plainLink = 'a[href]:not(:where(.capability-card, .doc-card, .adr-row, .button-primary, .button-secondary))';
 
 function hoverRules(css: string): string {
   const block = css.match(/@media \(hover: hover\) and \(pointer: fine\) \{([\s\S]*?)\n\}/);
@@ -53,7 +54,7 @@ test.describe('Portfolio interaction feedback', () => {
   });
 
   test('only applies hover rules when the primary pointer is fine and supports hover', () => {
-    for (const css of [portfolio, evidence]) {
+    for (const css of [portfolio, evidence, documentation]) {
       expect(css.split(hoverQuery)).toHaveLength(2);
       const block = hoverRules(css);
       expect(block).toContain(':hover');
@@ -116,19 +117,78 @@ test.describe('Portfolio interaction feedback', () => {
     expect(style(hoverRules(evidence), '.evidence-search-field:hover')).toContain('border-color: var(--colour-charcoal);');
   });
 
-  test('gives text links feedback without permanent underlines or reduced footer contrast', () => {
+  test('gives text links desktop underline feedback and independent touch feedback without reducing footer contrast', () => {
+    expect(style(portfolio, 'a')).toContain('text-decoration: none;');
+    expect(style(hoverRules(portfolio), plainLink + ':hover')).toContain('text-decoration: underline;');
+    expect(style(hoverRules(portfolio), plainLink + ':hover')).toContain('color: var(--colour-muted);');
+    expect(style(portfolio, plainLink + ':active')).not.toContain('text-decoration');
+    expect(style(portfolio, plainLink + ':active')).toContain('background-color: var(--colour-interaction-tint);');
     for (const state of ['hover', 'active']) {
       const stylesheet = state === 'hover' ? hoverRules(portfolio) : portfolio;
-      const link = style(stylesheet, `${plainLink}:${state}`);
-      expect(link).toContain('text-decoration: underline;');
-      expect(link).toContain('color: var(--colour-muted);');
       expect(style(stylesheet, `.site-footer a[href]:${state}`)).toContain('color: var(--colour-white);');
+      expect(style(stylesheet, `.site-footer a[href]:${state}`)).toContain('text-decoration: underline;');
     }
-    expect(style(evidence, '.regression-capability-link')).toContain('text-decoration: none;');
-    for (const selector of ['.historical-evidence-link a', '.historical-evidence-navigation a', '.historical-capability-return a']) {
-      expect(style(evidence, selector)).toContain('text-decoration: none;');
-      expect(style(hoverRules(evidence), selector + ':hover')).toContain('text-decoration: underline;');
+    // Archive and trend links inherit the shared site-wide treatment.
+    expect(evidence).not.toMatch(/\.historical-(?:evidence-link|capability-return) a:hover/);
+    expect(evidence).not.toMatch(/\.regression-capability-link\s*\{[^}]*text-decoration/);
+    expect(read('assets/css/execution-trends.css')).not.toMatch(/\.trend-record-link\s*\{[^}]*text-decoration/);
+  });
+
+  test('distinguishes external text links from relative, fragment and published portfolio links centrally', () => {
+    const external = portfolio.match(/a\[href\]:where\([\s\S]*?\)\)\s*\{([^}]+)\}/)?.[0];
+    expect(external).toBeDefined();
+    for (const selector of ['[href^="https:" i]', '[href^="http:" i]', '[href^="//"]',
+      '[href^="https://andrewdobbinsqa.github.io/playwright-automation/"]',
+      '.site-header a', '.site-footer a', '.capability-card', '.doc-card', '.adr-row', '.button-primary', '.button-secondary']) {
+      expect(external).toContain(selector);
     }
+    expect(external).toContain(':not(:where(');
+    expect(external).toContain('text-decoration: underline;');
+    const guide = read('standards/contributor-onboarding-guide.html');
+    expect(guide).toContain('href="https://andrewdobbinsqa.github.io/playwright-automation/standards/automation-coding-standards.html"');
+    expect(guide).toContain('href="https://github.com/AndrewDobbinsQA/playwright-automation');
+    expect(guide).toContain('assets/css/portfolio.css');
+    const generated = read('architecture/adr-013-historical-execution-trend-analysis.html');
+    expect(generated).toContain('assets/css/portfolio.css');
+    // Generated evidence links use actual destination URLs, not a separate
+    // presentation path for runtime-created anchors.
+    const runtime = read('assets/js/execution-evidence.js');
+    expect(runtime).toContain('link.href = url.href');
+    expect(runtime).toContain('link.href = `https://github.com/');
+    expect(runtime).toContain('link.href = `capabilities/');
+  });
+
+  test('gives documentation cards border-only hover and ADR rows stone-only hover with independent keyboard and touch feedback', () => {
+    expect(read('documentation.html')).toContain('class="doc-card doc-card-wide"');
+    expect(read('architecture/index.html')).toContain('class="adr-row"');
+    const hover = hoverRules(documentation);
+    expect(style(hover, '.doc-card:hover').trim()).toBe('border-color: var(--colour-charcoal);');
+    expect(style(hover, '.adr-row:hover').trim()).toBe('background: #f8f5f2;');
+    for (const selector of ['.doc-card', '.adr-row']) {
+      expect(plainLink).toContain(selector);
+      expect(style(documentation, selector)).toContain('text-decoration: none;');
+      expect(style(documentation, selector + ':active')).not.toMatch(/color: var\(--colour-muted\)|text-decoration/);
+    }
+    expect(style(documentation, '.doc-card:active')).toContain('border-color: var(--colour-charcoal);');
+    expect(style(documentation, '.adr-row:active')).toContain('background: #f8f5f2;');
+    expect(style(documentation, '.doc-card:focus-visible')).toContain('border-color: var(--colour-charcoal);');
+    expect(style(documentation, '.adr-row:focus-visible')).toContain('background: #f8f5f2;');
+    expect(style(portfolio, 'a:focus-visible')).toContain('outline: 2px solid var(--colour-charcoal);');
+  });
+
+  test('applies the link convention in the independently downloadable technical report', () => {
+    const report = read('technical-report.html');
+    const linkStyles = report.match(/\/\* This report remains self-contained, including when downloaded\. \*\/([\s\S]*?)\n      \.contents/)?.[1];
+    expect(linkStyles).toBeDefined();
+    expect(style(linkStyles!, 'a')).toContain('text-decoration: none;');
+    expect(style(linkStyles!, 'a')).toContain('-webkit-tap-highlight-color: transparent;');
+    expect(linkStyles).toMatch(/a\[href\]:where\([\s\S]*?\)\)\s*\{[^}]*text-decoration: underline;/);
+    expect(style(linkStyles!, 'a:focus-visible')).toContain('outline: 2px solid #10191d;');
+    expect(linkStyles).toMatch(/@media \(hover: hover\) and \(pointer: fine\)\s*\{\s*a\[href\]:hover\s*\{[^}]*text-decoration: underline;/);
+    expect(report).not.toContain('style="color: inherit; text-decoration: none"');
+    expect(report).toContain('href="#executive-summary"');
+    expect(report).toContain('href="https://github.com/AndrewDobbinsQA/playwright-automation');
+    expect(report).not.toMatch(/<link[^>]*rel="stylesheet"/);
   });
 
   test('emphasises the targeted execution card border only when its native toggle is hovered or pressed', () => {
