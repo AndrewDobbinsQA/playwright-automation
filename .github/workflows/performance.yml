@@ -1,7 +1,14 @@
 name: API Performance Tests
+run-name: ${{ inputs.self_service_id != '' && format('Self-service {0}', inputs.self_service_id) || '' }}
 
 on:
   workflow_dispatch:
+    inputs:
+      self_service_id:
+        description: Optional self-service execution reference (leave empty for direct execution)
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read

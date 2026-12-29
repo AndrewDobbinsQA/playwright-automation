@@ -33,3 +33,10 @@ node_modules/
 
 # Local standardised execution evidence
 /evidence-results/
+
+# Private execution console build and local Workers state/secrets
+/.self-service-build/
+/.wrangler/
+/self-service/.wrangler/
+.dev.vars
+.dev.vars.*

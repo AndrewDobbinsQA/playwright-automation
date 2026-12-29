@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 import type { PublicationRecord } from './publication-history';
 import type { RegressionPublicationRecord } from './regression-publication-history';
-import { CI_PUBLICATION_WORKFLOWS, FULL_REGRESSION_CI_PUBLICATION_WORKFLOW, type CiPublicationAuthority } from './publication-policy';
+import { CI_PUBLICATION_WORKFLOWS, FULL_REGRESSION_CI_PUBLICATION_WORKFLOW, TARGETED_FUNCTIONAL_CI_PUBLICATION_WORKFLOW, type CiPublicationAuthority } from './publication-policy';
 
 export const MAX_DOWNLOAD_BYTES = 32 * 1024 * 1024;
 const ARTIFACT_WORKFLOWS = {
@@ -52,10 +52,10 @@ export function classifyGitHubArtifact(value: unknown, repositoryId: string): Ca
   if (!a || !run || run.head_branch !== 'main' ||
       apiId(run.repository_id) !== repositoryId || apiId(run.head_repository_id) !== repositoryId ||
       a.expired === true || typeof a.name !== 'string') return { status: 'ignored' };
-  const match = /^(playwright|browserstack|k6|full-regression)-execution-evidence-([1-9][0-9]*)-([1-9][0-9]*)$/.exec(a.name);
+  const match = /^(playwright|browserstack|k6|full-regression|targeted-functional)-execution-evidence-([1-9][0-9]*)-([1-9][0-9]*)$/.exec(a.name);
   if (!match || match[0] !== a.name) return { status: 'ignored' };
 
-  const source = match[1] as Source;
+  const source = (match[1] === 'targeted-functional' ? 'playwright' : match[1]) as Source;
   const runId = apiId(run.id);
   const id = apiId(a.id);
   const attempt = Number(match[3]);
@@ -95,6 +95,15 @@ export function matchRetainedArtifact(candidate: CiArtifactCandidate, records: r
     ? 'retained' : 'conflict';
 }
 
+function expectedWorkflow(candidate: CiArtifactCandidate) {
+  // The new artifact uses the existing Playwright capture/archive shape,
+  // but requires its own exact workflow identity and dispatch event.
+  return candidate.source === 'playwright' &&
+    candidate.artifact.name === `${TARGETED_FUNCTIONAL_CI_PUBLICATION_WORKFLOW.artifactPrefix}-${candidate.runId}-${candidate.attempt}`
+    ? TARGETED_FUNCTIONAL_CI_PUBLICATION_WORKFLOW
+    : ARTIFACT_WORKFLOWS[candidate.source];
+}
+
 export type RunObservation =
   | { status: 'ignored' }
   | { status: 'rejected'; reason: string }
@@ -108,7 +117,7 @@ export function observeGitHubRun(
 ): RunObservation {
   const value = object(response);
   if (!value) return { status: 'rejected', reason: 'Invalid run response' };
-  const expected = ARTIFACT_WORKFLOWS[candidate.source];
+  const expected = expectedWorkflow(candidate);
   if (value.head_branch !== 'main' || apiId(object(value.repository)?.id) !== candidate.artifact.repositoryId ||
       apiId(object(value.head_repository)?.id) !== candidate.artifact.headRepositoryId ||
       value.event !== expected.event) return { status: 'ignored' };
@@ -135,7 +144,7 @@ export function observeGitHubRun(
 
 export function matchesGitHubWorkflow(candidate: CiArtifactCandidate, expectedId: string, response: unknown): boolean {
   const value = object(response);
-  const expected = ARTIFACT_WORKFLOWS[candidate.source];
+  const expected = expectedWorkflow(candidate);
   return !!value && apiId(value.id) === expectedId && value.name === expected.name && value.path === expected.path;
 }
 

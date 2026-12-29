@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Execution console | Andrew Dobbins</title>
+    <link rel="stylesheet" href="/assets/css/portfolio.css" />
+    <link rel="stylesheet" href="/console.css" />
+    <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg" />
+    <script src="/console-model.js" defer></script>
+    <script src="/console.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header" id="top">
+      <div class="container header-inner">
+        <a class="site-brand" href="https://andrewdobbinsqa.github.io/playwright-automation/">
+          <img src="/assets/brand/colour-strip.svg" alt="" />
+          <span>Andrew Dobbins</span>
+        </a>
+        <nav class="site-nav console-nav" aria-label="Main navigation">
+          <a href="https://andrewdobbinsqa.github.io/playwright-automation/">View portfolio</a>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <section class="capability-hero console-hero">
+        <div class="container">
+          <p class="console-context" id="console-mode">Controlled self-service execution</p>
+          <h1>Execution console.</h1>
+          <p>Select a testing capability, run an approved execution and follow its progress through to recorded evidence.</p>
+        </div>
+      </section>
+      <section class="console-section" aria-label="Execution controls">
+        <div class="container">
+          <p id="console-notice" class="console-notice" role="status" hidden></p>
+          <div class="console-grid">
+            <section class="console-card" aria-labelledby="selection-heading">
+              <h2 id="selection-heading">Run an execution</h2>
+              <div class="console-fields">
+                <label for="execution-category">Execution type</label>
+                <span class="console-select"><select id="execution-category" disabled></select></span>
+                <div id="browser-field" hidden>
+                  <label for="execution-browser">Browser</label>
+                  <span class="console-select"><select id="execution-browser"></select></span>
+                </div>
+                <div id="option-field" hidden>
+                  <label for="execution-option" id="option-label">Execution scope</label>
+                  <span class="console-select"><select id="execution-option"></select></span>
+                </div>
+              </div>
+              <div class="console-scope">
+                <h3>Selected scope</h3>
+                <p id="selection-description">Loading the approved execution catalogue.</p>
+                <p id="selection-scope" class="console-muted"></p>
+                <p class="console-muted">Execution uses the main branch in continuous integration.</p>
+              </div>
+              <div id="confirmation" class="console-confirmation" hidden>
+                <h3>Confirm execution</h3>
+                <p id="confirmation-text"></p>
+                <div class="console-actions">
+                  <button type="button" class="button-primary" id="confirm-execution">Confirm and run</button>
+                  <button type="button" class="button-primary" id="cancel-confirmation">Cancel</button>
+                </div>
+              </div>
+              <div class="console-actions" id="selection-actions">
+                <button type="button" class="button-primary" id="review-execution" disabled>Run execution</button>
+                <button type="button" class="button-primary" id="recover-submission" hidden>Check submission</button>
+              </div>
+              <p id="selection-feedback" class="console-feedback" role="status"></p>
+            </section>
+
+            <section class="console-card" aria-labelledby="status-heading">
+              <div class="console-card-heading">
+                <h2 id="status-heading" tabindex="-1">Execution status</h2>
+                <button class="button-primary" id="refresh-status" type="button" disabled>Refresh status</button>
+              </div>
+              <div class="console-current" aria-live="polite" aria-atomic="true">
+                <p class="console-muted" id="status-selection">No execution selected</p>
+                <h3 class="console-status-value" id="status-value">Ready</h3>
+                <p id="status-description">Choose an execution to get started.</p>
+                <div class="console-activity" id="status-activity" aria-hidden="true" hidden><span></span></div>
+                <p class="console-muted" id="status-updates" hidden></p>
+                <p class="console-muted" id="status-time" hidden></p>
+              </div>
+              <div class="console-publication">
+                <h3>Recorded evidence</h3>
+                <p id="publication-status" aria-live="polite">Evidence will appear here when an execution has been recorded and published.</p>
+                <div class="console-links">
+                  <a id="workflow-link" hidden>View workflow run</a>
+                  <a id="evidence-link" hidden>View recorded evidence</a>
+                </div>
+              </div>
+              <div class="console-capacity">
+                <h3>Daily execution allowance</h3>
+                <dl class="console-limit-grid">
+                  <div><dt>All executions</dt><dd id="daily-limit">—</dd></div>
+                  <div><dt>Cloud browser</dt><dd id="cloud-limit">—</dd></div>
+                </dl>
+                <p class="console-muted" id="capacity-description">One self-service execution at a time. Daily allowances reset each day.</p>
+              </div>
+            </section>
+          </div>
+
+          <section class="console-card console-history" aria-labelledby="history-heading">
+            <div class="console-card-heading">
+              <h2 id="history-heading">Recent executions</h2>
+              <p class="console-muted">Latest first · up to 10</p>
+            </div>
+            <p id="history-empty" class="console-muted">Loading recent executions.</p>
+            <table id="history-table" class="console-history-table" role="table" aria-labelledby="history-heading" hidden>
+              <thead role="rowgroup">
+                <tr role="row">
+                  <th scope="col" role="columnheader">Execution</th>
+                  <th scope="col" role="columnheader">Requested at</th>
+                  <th scope="col" role="columnheader">Workflow status</th>
+                  <th scope="col" role="columnheader">Details</th>
+                </tr>
+              </thead>
+              <tbody id="execution-history" role="rowgroup"></tbody>
+            </table>
+          </section>
+        </div>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <nav class="footer-nav" aria-label="Footer navigation">
+          <a href="https://andrewdobbinsqa.github.io/playwright-automation/architecture/adr-014-controlled-self-service-execution.html">Architecture decision</a>
+          <a href="https://github.com/AndrewDobbinsQA/playwright-automation">GitHub</a>
+          <a href="#top">Back to top</a>
+        </nav>
+      </div>
+    </footer>
+  </body>
+</html>
