@@ -90,6 +90,20 @@ img {
 a {
   color: inherit;
   text-underline-offset: 3px;
+  text-decoration: none;
+}
+
+/* Text links to the published portfolio are internal even when written as
+   absolute URLs in Markdown. Repository and other off-site links remain
+   underlined; navigation, buttons and linked surfaces have their own styles. */
+a[href]:where([href^="http:" i], [href^="https:" i], [href^="//"], [href^="mailto:" i], [href^="tel:" i]):not(:where(
+  [href^="https://andrewdobbinsqa.github.io/playwright-automation/"],
+  [href="https://andrewdobbinsqa.github.io/playwright-automation"],
+  [href^="//andrewdobbinsqa.github.io/playwright-automation/"],
+  [href="//andrewdobbinsqa.github.io/playwright-automation"],
+  .site-header a, .site-footer a, .capability-card, .doc-card, .adr-row, .button-primary, .button-secondary
+)) {
+  text-decoration: underline;
 }
 
 /* Replace the native blue tap flash only on actionable controls.
@@ -410,6 +424,12 @@ summary:focus-visible {
 .execution-item p {
   margin: 0;
   color: var(--colour-muted);
+}
+
+.architecture-decision-link {
+  display: inline-block;
+  margin-top: 8px;
+  font-weight: 600;
 }
 
 /* Technical report */
@@ -1086,10 +1106,15 @@ summary:focus-visible {
 
 /* Interactive surfaces only: keyboard focus remains independent of pointer
    feedback. Use :active for touch; never depend on a sticky touch hover. */
-a[href]:not(:where(.capability-card, .button-primary, .button-secondary)):active {
+a[href]:not(:where(.capability-card, .doc-card, .adr-row, .button-primary, .button-secondary)):active {
   color: var(--colour-muted);
-  text-decoration: underline;
   background-color: var(--colour-interaction-tint);
+}
+
+/* Keep the existing press feedback for the main navigation and footer. */
+.site-header a[href]:active,
+.site-footer a[href]:active {
+  text-decoration: underline;
 }
 
 .site-footer a[href]:active {
@@ -1117,7 +1142,7 @@ summary:active {
 
 /* Hover is only useful for a primary pointer that can actually hover. */
 @media (hover: hover) and (pointer: fine) {
-  a[href]:not(:where(.capability-card, .button-primary, .button-secondary)):hover {
+  a[href]:not(:where(.capability-card, .doc-card, .adr-row, .button-primary, .button-secondary)):hover {
     color: var(--colour-muted);
     text-decoration: underline;
   }

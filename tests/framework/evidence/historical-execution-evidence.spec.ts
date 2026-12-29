@@ -18,6 +18,7 @@ const records = [
 ] as const;
 const archive = readFileSync(resolve('docs/historical-execution-evidence.html'), 'utf8');
 const css = readFileSync(resolve('docs/assets/css/execution-evidence.css'), 'utf8');
+const portfolio = readFileSync(resolve('docs/assets/css/portfolio.css'), 'utf8');
 const capabilityPage = (id: string) => readFileSync(resolve('docs/capabilities', id + '.html'), 'utf8');
 
 test.describe('Retired static execution evidence', () => {
@@ -80,8 +81,9 @@ test.describe('Retired static execution evidence', () => {
     expect(css).toMatch(/\.historical-capability \{[^}]*background: var\(--colour-white\);[^}]*\}/);
     expect(css).toMatch(/\.historical-capability-stone \{[^}]*background: var\(--colour-stone\);[^}]*\}/);
     expect(css).not.toMatch(/\.historical-capability \{[^}]*border-bottom/);
-    expect(css).toMatch(/\.historical-evidence-link a,\s*\.historical-evidence-navigation a,\s*\.historical-capability-return a \{[^}]*text-decoration: none;/);
-    expect(css).toMatch(/\.historical-capability-return a:hover \{[^}]*text-decoration: underline;/);
+    expect(portfolio).toMatch(/\na \{[^}]*text-decoration: none;/);
+    expect(portfolio).toMatch(/a\[href\]:not\(:where\([^)]*\)\):hover \{[^}]*text-decoration: underline;/);
+    expect(css).toMatch(/\.historical-evidence-link a,\s*\.historical-evidence-navigation a,\s*\.historical-capability-return a \{[^}]*font-weight: 500;/);
   });
 
   test('provides one labelled, ordered contents list with native links to all six archived capabilities', () => {
@@ -102,7 +104,8 @@ test.describe('Retired static execution evidence', () => {
     expect(panel).not.toContain('position: sticky');
     expect(css).toMatch(/\.historical-evidence-navigation ul \{[^}]*display: grid;[^}]*list-style: none;/);
     expect(css).toMatch(/\.historical-evidence-navigation a \{[^}]*min-height: 44px;[^}]*overflow-wrap: anywhere;/);
-    expect(css).toMatch(/\.historical-evidence-navigation a:focus-visible \{[^}]*text-decoration: underline;/);
+    expect(portfolio).toMatch(/a:focus-visible,[^}]*outline: 2px solid var\(--colour-charcoal\);/);
+    expect(css).toMatch(/\.historical-evidence-navigation a:focus-visible \{[^}]*color: var\(--colour-charcoal\);/);
     const desktop = css.split('@media (min-width: 1280px) {')[1]?.split('@media (max-width: 600px) {')[0];
     expect(desktop).toBeDefined();
     expect(desktop).toMatch(/\.historical-layout \{[^}]*grid-template-columns: var\(--historical-columns\);/);

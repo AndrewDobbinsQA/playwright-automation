@@ -657,7 +657,8 @@
     }
     panel.append(observationTable(group));
     content.append(panel);
-    stopMotion = animateTrendPanel(motionTargets);
+    // A single complete observation is recorded evidence, not a trend.
+    if (hasTrend) stopMotion = animateTrendPanel(motionTargets);
   }
 
   function selectScope() {

@@ -438,15 +438,8 @@
   user-select: none;
 }
 
-.trend-record-link,
-.trend-architecture-link {
+.trend-record-link {
   font-weight: 600;
-  text-decoration: none;
-}
-
-.trend-architecture-link {
-  display: inline-block;
-  margin-top: 8px;
 }
 
 .trend-observation-gap {
