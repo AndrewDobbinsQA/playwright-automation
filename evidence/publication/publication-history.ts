@@ -2,11 +2,12 @@ import { readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
-import { aggregateExecutionEvidence } from '../aggregation/aggregate-evidence';
+import { buildTrendIndex } from '../trends/build-trend-index';
 import type { AggregationInput } from '../aggregation/types';
 import { artifactPath, isSafeArtifactIdentifier, serialiseArtifactJson, writeExclusiveJson } from '../capture/artifact-file';
 import { INVENTORY_DIRECTORY, verifyExecutionInventoryAssociation } from '../capture/inventory-association';
-import { buildDashboard, type ExecutionDashboard } from '../dashboard/build-dashboard';
+import type { ExecutionDashboard } from '../dashboard/build-dashboard';
+import { buildTrendDashboard } from '../dashboard/build-trend-dashboard';
 import { isRealDirectory, MAX_ARTIFACT_BYTES, readBoundedArtifact } from '../ingestion/read-artifact';
 import { validateExpectedInventory } from '../inventory/inventory-validator';
 import type { ExpectedExecutionInventory } from '../inventory/types';
@@ -290,8 +291,11 @@ export function projectPublicationHistory(
     evidence: record.evidence,
     inventory: record.referenceInventory,
   }));
-  const result = aggregateExecutionEvidence(inputs);
-  return result.valid
-    ? { valid: true, dashboard: buildDashboard(result.aggregation, generatedAt, 'published') }
-    : failure('AGGREGATION_REJECTED');
+  const result = buildTrendIndex(inputs);
+  if (!result.valid) return failure('AGGREGATION_REJECTED');
+  try {
+    return { valid: true, dashboard: buildTrendDashboard(result, generatedAt, 'published') };
+  } catch {
+    return failure('AGGREGATION_REJECTED');
+  }
 }

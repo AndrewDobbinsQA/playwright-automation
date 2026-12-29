@@ -1,5 +1,6 @@
 import type { AggregatedExecutionEvidence } from '../aggregation/types';
-import { buildDashboard, type ExecutionDashboard } from '../dashboard/build-dashboard';
+import type { ExecutionDashboard } from '../dashboard/build-dashboard';
+import { buildTrendDashboard } from '../dashboard/build-trend-dashboard';
 import { ingestExecutionEvidence, type IngestionError } from '../ingestion/ingest-evidence';
 import type { ExpectedExecutionInventory } from '../inventory/types';
 import { checkPublicationEligibility, type PublicationDenial } from './publication-policy';
@@ -80,6 +81,6 @@ export function preparePublication(
   return {
     prepared: true,
     aggregation: result.aggregation,
-    dashboard: buildDashboard(result.aggregation, generatedAt, 'published'),
+    dashboard: buildTrendDashboard(result, generatedAt, 'published'),
   };
 }

@@ -1,0 +1,577 @@
+/* Read-only historical projections, using the shared portfolio tokens. */
+.trends-section [hidden] {
+  display: none !important;
+}
+
+.trend-status,
+.trend-note,
+.trend-meta {
+  color: var(--colour-muted);
+  font-size: 0.9375rem;
+}
+
+.trend-status strong {
+  color: var(--colour-charcoal);
+}
+
+.trend-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: 16px;
+  margin: 24px 0 32px;
+}
+
+.trend-filters:has(#trend-workload-label:not([hidden])) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
+}
+
+.trend-filters label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.trend-select-field {
+  position: relative;
+  min-width: 0;
+  color: var(--colour-charcoal);
+}
+
+.trend-select-field::after {
+  content: '';
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-75%) rotate(45deg);
+  pointer-events: none;
+}
+
+.trend-filters select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 36px 10px 12px;
+  appearance: none;
+  -webkit-appearance: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--colour-charcoal);
+  border: 1px solid var(--colour-divider);
+  border-radius: var(--radius-small);
+  background: var(--colour-white);
+}
+
+.trend-filters select:enabled:active,
+.trend-filters select:focus-visible {
+  border-color: var(--colour-charcoal);
+}
+
+.trend-filters select:focus-visible {
+  outline: 2px solid var(--colour-charcoal);
+  outline-offset: 3px;
+}
+
+.trend-filters select:disabled {
+  color: var(--colour-muted);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .trend-filters select:enabled:hover,
+  .trend-page-button:enabled:hover {
+    border-color: var(--colour-charcoal);
+  }
+}
+
+@media (forced-colors: active) {
+  .trend-filters select {
+    appearance: auto;
+    -webkit-appearance: auto;
+    padding-right: 12px;
+  }
+
+  .trend-select-field::after {
+    display: none;
+  }
+}
+
+.trend-panel {
+  border: 1px solid var(--colour-divider);
+  border-radius: var(--radius-medium);
+  padding: 28px;
+  min-width: 0;
+}
+
+.trend-panel h3 {
+  margin: 0 0 6px;
+  font-size: 1.5rem;
+}
+
+.trend-panel h4 {
+  margin: 0 0 12px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.trend-panel p {
+  margin: 0 0 12px;
+}
+
+.trend-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.trend-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.trend-metric strong {
+  font-family: var(--font-heading);
+  font-weight: 600;
+  font-size: clamp(1.5rem, 3vw, 2.5rem);
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+
+.trend-metric-label {
+  color: var(--colour-muted);
+  font-size: 0.875rem;
+}
+
+.trend-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.trend-chart {
+  min-width: 0;
+  margin: 20px 0 24px;
+}
+
+.trend-chart-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 8px 0 12px;
+  color: var(--colour-muted);
+  font-size: 0.8125rem;
+}
+
+.trend-key-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.trend-key-swatch {
+  display: inline-block;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 10px;
+  overflow: visible;
+}
+
+/* The same CSS paint is used for count bars and legend swatches. Unlike an
+   anisotropically scaled SVG pattern, the hatch stays at 45 degrees at every
+   chart width (and while the bar height animates). */
+[data-trend-outcome="passed"] {
+  background: var(--colour-charcoal);
+}
+
+[data-trend-outcome="expected-failure"],
+[data-trend-outcome="not-assessed"] {
+  background: var(--colour-stone);
+}
+
+[data-trend-outcome="failed"] {
+  background: repeating-linear-gradient(45deg, var(--colour-charcoal) 0 8px, var(--colour-white) 8px 9.5px);
+}
+
+[data-trend-outcome="flaky"] {
+  background:
+    repeating-linear-gradient(45deg, transparent 0 4px, var(--colour-charcoal) 4px 5px),
+    repeating-linear-gradient(-45deg, var(--colour-stone) 0 4px, var(--colour-charcoal) 4px 5px);
+}
+
+[data-trend-outcome="unexpected-pass"] {
+  background: radial-gradient(circle, var(--colour-charcoal) 1px, var(--colour-white) 1.5px) 0 0 / 5px 5px;
+}
+
+[data-trend-outcome="skipped"] {
+  background: repeating-linear-gradient(0deg, var(--colour-stone) 0 4px, var(--colour-muted) 4px 5px);
+}
+
+[data-trend-outcome="timed-out"] {
+  background: repeating-linear-gradient(0deg, var(--colour-muted) 0 4px, var(--colour-white) 4px 5px);
+}
+
+[data-trend-outcome="interrupted"] {
+  background: var(--colour-muted);
+}
+
+.trend-bar-segment {
+  position: absolute;
+}
+
+@media (forced-colors: active) {
+  /* Preserve outcome distinctions; the exact values remain in the table. */
+  .trend-bar-segment,
+  .trend-key-swatch[data-trend-outcome] {
+    forced-color-adjust: none;
+  }
+}
+
+.trend-plot {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-rows: 184px auto;
+  gap: 6px 8px;
+}
+
+.trend-y-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  color: var(--colour-muted);
+  font-size: 0.75rem;
+  line-height: 1;
+}
+
+.trend-chart-stage {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
+.trend-chart-stage > svg,
+.trend-chart-series {
+  position: absolute;
+  inset: 0;
+}
+
+.trend-chart-stage svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Anchor the bar layer to the baseline and animate its height, not a
+   scale transform, so painted patterns never stretch. */
+.trend-chart-series-bars {
+  top: auto;
+  height: 100%;
+}
+
+/* Only the data overlay animates; axes, gridlines and evidence gaps remain
+   stationary. Unobserved, completed and unsupported animations stay visible. */
+.trend-chart-series-bars[data-trend-motion="playing"] {
+  animation: trend-bars-rise 2.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes trend-bars-rise {
+  from { height: 0; }
+  to { height: 100%; }
+}
+
+.trend-chart-series-lines[data-trend-motion="playing"] {
+  animation: trend-lines-reveal 2.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes trend-lines-reveal {
+  from { clip-path: inset(-4px 100% -4px -4px); }
+  to { clip-path: inset(-4px -4px -4px -4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trend-chart-series[data-trend-motion] {
+    animation: none;
+    clip-path: none;
+  }
+}
+
+.trend-x-axis {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--colour-muted);
+  font-size: 0.75rem;
+}
+
+.trend-gap {
+  stroke: var(--colour-muted);
+  stroke-dasharray: 2 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.trend-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 20px;
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+.trend-table caption {
+  text-align: left;
+  font-family: var(--font-heading);
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.trend-table th,
+.trend-table td {
+  text-align: left;
+  padding: 14px 12px 14px 0;
+  border-bottom: 1px solid var(--colour-divider);
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+.trend-table th:last-child,
+.trend-table td:last-child {
+  padding-right: 0;
+  text-align: right;
+}
+
+.trend-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.trend-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  color: var(--colour-muted);
+  font-size: 0.875rem;
+}
+
+.trend-pagination-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.trend-page-button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--colour-divider);
+  border-radius: var(--radius-small);
+  background: var(--colour-white);
+  color: var(--colour-charcoal);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.trend-page-button:enabled:active {
+  border-color: var(--colour-charcoal);
+  background: var(--colour-interaction-tint);
+}
+
+.trend-page-button:focus-visible {
+  outline: 2px solid var(--colour-charcoal);
+  outline-offset: 3px;
+}
+
+.trend-page-button:disabled {
+  color: var(--colour-muted);
+  opacity: 0.55;
+  cursor: default;
+}
+
+.trend-observation-date {
+  min-width: 160px;
+}
+
+.trend-observation-date .trend-meta,
+.trend-observation-gap {
+  margin-top: 4px;
+  font-size: 0.8125rem;
+}
+
+.trend-observation-action {
+  white-space: nowrap;
+}
+
+/* Position decorative separators in the inter-phrase gap. When a phrase
+   wraps to the start of a flex line, its separator is clipped outside the
+   result line, leaving neither a stray dot nor an indent. */
+.trend-result-line {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  overflow: hidden;
+}
+
+.trend-result-part {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.trend-result-separator {
+  position: absolute;
+  inset-inline-end: 100%;
+  margin-inline-end: 4px;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.trend-record-link,
+.trend-architecture-link {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.trend-architecture-link {
+  display: inline-block;
+  margin-top: 8px;
+}
+
+.trend-observation-gap {
+  font-weight: 600;
+  color: var(--colour-muted);
+}
+
+@media (max-width: 768px) {
+  .trend-filters,
+  .trend-filters:has(#trend-workload-label:not([hidden])),
+  .trend-chart-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .trend-panel {
+    padding: 20px;
+  }
+
+  .trend-chart-grid {
+    margin: 24px 0;
+    gap: 24px;
+  }
+
+  .trend-chart-grid > .trend-chart {
+    margin: 0;
+  }
+
+  .trend-metrics {
+    gap: 12px;
+  }
+}
+
+/* Keep the three summary tiles on portrait tablets. Switch when the
+   longest labels would no longer fit comfortably. */
+@media (max-width: 680px) {
+  .trend-metrics {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .trend-metric {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .trend-metric strong {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right;
+    max-width: 9rem;
+  }
+
+  .trend-metric-label {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
+
+/* Phones use full-width recorded results. */
+@media (max-width: 600px) {
+  .trend-table,
+  .trend-table tbody,
+  .trend-table tr,
+  .trend-table td {
+    display: block;
+    width: 100%;
+  }
+
+  /* A native table caption otherwise retains its table-caption sizing
+     after the table becomes a block, collapsing to a narrow column. */
+  .trend-table caption {
+    display: block;
+    width: 100%;
+  }
+
+  .trend-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .trend-table tr {
+    border-bottom: 1px solid var(--colour-divider);
+    padding: 14px 0;
+  }
+
+  .trend-table tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .trend-table td {
+    border: 0;
+    padding: 4px 0;
+    min-width: 0;
+  }
+
+  .trend-table td:last-child {
+    text-align: left;
+  }
+
+  .trend-observation-action {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 420px) {
+  .trend-panel {
+    padding: 16px;
+  }
+}
+
+/* On very narrow phones, give every metric label the full panel width. */
+@media (max-width: 340px) {
+  .trend-metric {
+    display: flex;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .trend-metric strong {
+    text-align: left;
+    max-width: 100%;
+  }
+}

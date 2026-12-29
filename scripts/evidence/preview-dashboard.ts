@@ -2,15 +2,12 @@ import { cpSync, lstatSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 import { writeExclusiveJson } from '../../evidence/capture/artifact-file';
-import { buildDashboard } from '../../evidence/dashboard/build-dashboard';
-import { ingestExecutionEvidence } from '../../evidence/ingestion/ingest-evidence';
+import { projectDashboardPreview } from '../../evidence/dashboard/project-dashboard-preview';
 
 function run(): void {
   const root = process.cwd();
   const outputDirectory = resolve(root, 'evidence-results');
-  const result = ingestExecutionEvidence(outputDirectory, process.argv.slice(2), {
-    mode: 'local-preview',
-  });
+  const result = projectDashboardPreview(outputDirectory, process.argv.slice(2), new Date().toISOString());
 
   if (!result.valid) {
     console.error('[Dashboard Preview] Rejected selected evidence.');
@@ -34,15 +31,16 @@ function run(): void {
       recursive: true,
       filter: source => source !== evidenceDirectory,
     });
-    const dashboard = buildDashboard(result.aggregation, new Date().toISOString());
-    writeExclusiveJson(join(destination, 'execution-evidence'), 'dashboard', dashboard);
+    writeExclusiveJson(join(destination, 'execution-evidence'), 'dashboard', result.dashboard);
   } catch (error) {
     rmSync(destination, { recursive: true, force: true });
     throw error;
   }
 
   console.log(`[Dashboard Preview] Saved: ${destination}`);
-  console.log(`[Dashboard Preview] ${result.aggregation.executions.length} execution(s); private local preview only.`);
+  const executionIds = new Set(result.dashboard.capabilities.flatMap(capability =>
+    capability.groups.flatMap(group => group.executions.map(execution => execution.executionId))));
+  console.log(`[Dashboard Preview] ${executionIds.size} execution(s); private local preview only.`);
   console.log(`python3 -m http.server 8766 --bind 127.0.0.1 --directory "${destination}"`);
 }
 

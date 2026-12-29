@@ -2,7 +2,6 @@ import { lstatSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
-import { aggregateExecutionEvidence } from '../aggregation/aggregate-evidence';
 import type {
   AggregatedExecutionEvidence,
   AggregationInput,
@@ -16,6 +15,7 @@ import {
 } from '../capture/inventory-association';
 import { validateExpectedInventory } from '../inventory/inventory-validator';
 import type { ExpectedExecutionInventory } from '../inventory/types';
+import { buildTrendIndex, type TrendIndex } from '../trends/build-trend-index';
 import { isRealDirectory, readBoundedArtifact, type ArtifactReadResult } from './read-artifact';
 
 export const MAX_INGESTION_EXECUTIONS = 100;
@@ -46,23 +46,27 @@ export type IngestionResult =
       valid: true;
       mode: IngestionPolicy['mode'];
       aggregation: AggregatedExecutionEvidence;
+      index: TrendIndex;
     }
   | { valid: false; error: IngestionError };
 
-function failure(error: IngestionError): IngestionResult {
+type SelectedInputs =
+  | { valid: true; inputs: AggregationInput[]; bytes: number }
+  | { valid: false; error: IngestionError };
+
+function failure(error: IngestionError): { valid: false; error: IngestionError } {
   return { valid: false, error };
 }
 
-/**
- * Ingest an explicit collection of immutable execution/inventory pairs, then
- * use the existing unified validation and aggregation path. No directory-wide
- * discovery, silent skipping, trust inference or writing of public results.
+/** Read explicitly selected, digest-associated inputs. Evidence is still unknown
+ * and must pass structural and semantic validation before projection.
+ * No discovery, silent skipping, trust inference or publication.
  */
-export function ingestExecutionEvidence(
+export function readSelectedExecutionInputs(
   outputDirectory: string,
   executionIds: readonly string[],
   policy: IngestionPolicy,
-): IngestionResult {
+): SelectedInputs {
   if (
     !executionIds.length || executionIds.length > MAX_INGESTION_EXECUTIONS ||
     new Set(executionIds).size !== executionIds.length ||
@@ -136,8 +140,30 @@ export function ingestExecutionEvidence(
     inputs.push({ evidence: association.evidence, inventory: reference });
   }
 
-  const aggregated = aggregateExecutionEvidence(inputs);
-  if (!aggregated.valid) return failure({ code: 'AGGREGATION_REJECTED', error: aggregated.error });
+  return { valid: true, inputs, bytes: totalBytes };
+}
 
-  return { valid: true, mode: policy.mode, aggregation: aggregated.aggregation };
+/** Validate and aggregate explicitly selected capture pairs. */
+export function ingestExecutionEvidence(
+  outputDirectory: string,
+  executionIds: readonly string[],
+  policy: IngestionPolicy,
+): IngestionResult {
+  const selected = readSelectedExecutionInputs(outputDirectory, executionIds, policy);
+  if (!selected.valid) return selected;
+  // Reuse the same validated aggregation for both existing results and trends.
+  const aggregated = buildTrendIndex(selected.inputs);
+  if (!aggregated.valid) {
+    const error = aggregated.error;
+    if (error.code === 'INVALID_TREND_REFERENCE_INVENTORY') {
+      return failure({
+        code: 'INVALID_INVENTORY',
+        executionId: executionIds[error.inputIndex],
+        instancePath: error.instancePath, message: error.message,
+      });
+    }
+    return failure({ code: 'AGGREGATION_REJECTED', error });
+  }
+
+  return { valid: true, mode: policy.mode, aggregation: aggregated.aggregation, index: aggregated.index };
 }

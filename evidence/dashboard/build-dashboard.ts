@@ -7,6 +7,7 @@ import type {
 } from '../aggregation/types';
 import { CAPABILITY_IDS, type CapabilityId } from '../types/common';
 import type { ExecutionScope } from '../types/scope';
+import type { ExecutionTrends } from '../trends/build-execution-trends';
 import type { FullRegressionDashboardGroup } from './build-regression-dashboard';
 
 export interface DashboardExecution {
@@ -42,6 +43,8 @@ export interface ExecutionDashboard {
   capabilities: CapabilityDashboard[];
   // Optional for compatibility with previously generated snapshots.
   fullRegressions?: FullRegressionDashboardGroup[];
+  // Older snapshots remain valid without the additive versioned projection.
+  trends?: ExecutionTrends;
 }
 
 function normaliseScope(scope: ExecutionScope): ExecutionScope {

@@ -2894,7 +2894,8 @@ test.describe('Coordinated full regression presentation', () => {
     const card = view.content.findClass('evidence-card')[0];
     expect(card.findClass('evidence-provenance')[0].textContent).toContain(old.executionId);
     expect(card.findClass('evidence-provenance')[0].textContent).toContain(regression.regressionId);
-    expect(card.findClass('evidence-execution-link')[0].href).toBe('standalone-ui.html#evidence-heading');
+    expect(card.findClass('evidence-latest-link')[0].href).toBe('standalone-ui.html#evidence-heading');
+    expect(card.findClass('evidence-latest-link')[0].textContent).toBe('View latest capability evidence');
   });
 
   test('refuses mismatched regression and component identities', async () => {
@@ -2929,5 +2930,82 @@ test.describe('Coordinated full regression presentation', () => {
     expect(view.content.textContent).toContain('Linked full regression component');
     expect(view.content.findClass('evidence-source-card')[1].getAttribute('aria-pressed')).toBe('true');
     expect(view.content.findClass('evidence-provenance').some(node => node.textContent.includes(run.executionId))).toBe(true);
+  });
+});
+
+test.describe('Historical trend observation links', () => {
+  test('selects an older independent full execution by exact record identity', async () => {
+    const old = playwright('record-old');
+    old.scope = { source: 'playwright', mode: 'full' };
+    const latest = playwright('record-latest');
+    latest.scope = old.scope;
+    const view = await renderView(dashboard(latest, old), { search: '?record=record-old' });
+    expect(view.content.textContent).toContain('Linked historical execution');
+    expect(view.content.findClass('evidence-provenance')[0].textContent).toContain('record-old');
+    expect(view.content.findClass('evidence-latest-link')[0].textContent).toBe('View latest capability evidence');
+  });
+
+  test('selects and expands the requested targeted cloud group among multiple scopes', async () => {
+    const first = browserstack('cloud-first');
+    const second = browserstack('cloud-second');
+    second.scope = { ...second.scope, project: 'browserstack-edge-windows' };
+    const view = await renderView(dashboard(first, second), { search: '?record=cloud-second' });
+    expect(view.content.findClass('evidence-source-card')[2].getAttribute('aria-pressed')).toBe('true');
+    expect(view.content.findClass('evidence-group-toggle').filter(node => node.getAttribute('aria-expanded') === 'true')).toHaveLength(1);
+    expect(view.content.textContent).toContain('Linked historical execution');
+    expect(view.content.findClass('evidence-provenance')[0].textContent).toContain('cloud-second');
+  });
+
+  test('refuses an unavailable or ambiguous record instead of relabelling the default execution', async () => {
+    for (const search of ['?record=absent', '?record=one&record=one', '?record=one&execution=one']) {
+      const view = await renderView(dashboard(playwright('one')), { search });
+      expect(view.content.textContent).toContain('linked historical execution is unavailable');
+      expect(view.content.textContent).not.toContain('Linked historical execution');
+    }
+  });
+
+  test('selects the exact older coordinated regression by its record identity', async () => {
+    const earlier = regressionResult(1);
+    const recent = regressionResult(2);
+    const view = await renderView({ dashboardVersion: 1, mode: 'local-preview', generatedAt: timestamp,
+      fullRegressions: [regressionGroup(recent, earlier)] }, {
+      fullRegression: true, search: `?record=${earlier.regressionId}`,
+    });
+    expect(view.content.textContent).toContain('Linked historical regression');
+    expect(view.content.findClass('regression-card')[0].textContent).toContain(earlier.regressionId);
+    expect(view.content.findClass('regression-card')[0].textContent).not.toContain(recent.regressionId);
+    expect(view.content.findClass('evidence-latest-link')[0].textContent).toBe('View latest regression evidence');
+  });
+});
+
+test.describe('Latest linked evidence navigation', () => {
+  test('does not offer a redundant latest link for the displayed independent record', async () => {
+    const latest = playwright('record-latest');
+    latest.scope = { source: 'playwright', mode: 'full' };
+    const view = await renderView(dashboard(latest), { search: '?record=record-latest' });
+    expect(view.content.textContent).toContain('Linked historical execution');
+    expect(view.content.findClass('evidence-latest-link')).toHaveLength(0);
+  });
+
+  test('does not offer a redundant latest link for the displayed coordinated component', async () => {
+    const regression = regressionResult();
+    const latest = playwright(regression.components[0].executionId);
+    latest.scope = { source: 'playwright', mode: 'full' };
+    latest.regressionId = regression.regressionId;
+    const view = await renderView(dashboard(latest), {
+      search: `?regression=${regression.regressionId}&execution=${latest.executionId}`,
+    });
+    expect(view.content.textContent).toContain('Linked full regression component');
+    expect(view.content.findClass('evidence-latest-link')).toHaveLength(0);
+  });
+
+  test('does not offer a redundant latest link for the displayed full regression', async () => {
+    const recent = regressionResult(2);
+    const view = await renderView({ dashboardVersion: 1, mode: 'local-preview', generatedAt: timestamp,
+      fullRegressions: [regressionGroup(recent)] }, {
+      fullRegression: true, search: `?record=${recent.regressionId}`,
+    });
+    expect(view.content.textContent).toContain('Linked historical regression');
+    expect(view.content.findClass('evidence-latest-link')).toHaveLength(0);
   });
 });

@@ -345,6 +345,11 @@
   margin-top: var(--evidence-space-sm);
 }
 
+.evidence-latest-link {
+  font-weight: 600;
+  text-decoration: none;
+}
+
 .evidence-revisions > div {
   display: grid;
   gap: 2px;
@@ -2091,4 +2096,11 @@ button.evidence-revision-toggle:enabled:active {
   .historical-evidence-navigation a[href]:hover {
     color: var(--colour-charcoal);
   }
+}
+
+.evidence-related-links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 24px;
+  row-gap: 12px;
 }
