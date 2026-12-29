@@ -1024,8 +1024,9 @@ summary:focus-visible {
   }
 }
 
-/* Prominent coordinated regression destination */
-.regression-feature {
+/* Prominent execution evidence destinations */
+.regression-feature,
+.trends-feature {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -1039,7 +1040,12 @@ summary:focus-visible {
   background: var(--colour-white);
 }
 
-.regression-feature::before {
+.regression-feature {
+  margin-bottom: 16px;
+}
+
+.regression-feature::before,
+.trends-feature::before {
   content: "";
   position: absolute;
   inset: 0 0 auto;
@@ -1057,17 +1063,23 @@ summary:focus-visible {
   color: var(--colour-muted);
 }
 
-.regression-feature .button-primary {
+.regression-feature .button-primary,
+.trends-feature .button-primary {
   justify-self: start;
   text-align: center;
 }
 
 @media (max-width: 768px) {
-  .regression-feature {
+  .regression-feature,
+  .trends-feature {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
     padding: 24px;
     margin-bottom: 32px;
+  }
+
+  .regression-feature {
+    margin-bottom: 16px;
   }
 }
 

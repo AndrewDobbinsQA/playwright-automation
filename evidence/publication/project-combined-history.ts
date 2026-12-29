@@ -1,6 +1,6 @@
-import { aggregateExecutionEvidence } from '../aggregation/aggregate-evidence';
-import { buildDashboard, type ExecutionDashboard } from '../dashboard/build-dashboard';
-import { buildRegressionDashboard } from '../dashboard/build-regression-dashboard';
+import type { ExecutionDashboard } from '../dashboard/build-dashboard';
+import { buildTrendDashboard } from '../dashboard/build-trend-dashboard';
+import { buildTrendIndex } from '../trends/build-trend-index';
 import type { FullRegressionAssessment } from '../regression/types';
 import { reconcileFullRegression } from '../regression/validate-regression';
 import type { HistoryFailure } from './publication-history';
@@ -18,7 +18,7 @@ export function projectCombinedPublicationHistory(
   if (!Number.isFinite(time) || new Date(time).toISOString() !== generatedAt) {
     return { valid: false, code: 'INVALID_RECORD' };
   }
-  const aggregated = aggregateExecutionEvidence(combinedAggregationInputs(history));
+  const aggregated = buildTrendIndex(combinedAggregationInputs(history));
   if (!aggregated.valid) return { valid: false, code: 'AGGREGATION_REJECTED' };
   const assessments: FullRegressionAssessment[] = [];
   for (const record of history.regressions) {
@@ -31,10 +31,7 @@ export function projectCombinedPublicationHistory(
   try {
     return {
       valid: true,
-      dashboard: {
-        ...buildDashboard(aggregated.aggregation, generatedAt, 'published'),
-        fullRegressions: buildRegressionDashboard(assessments, aggregated.aggregation),
-      },
+      dashboard: buildTrendDashboard(aggregated, generatedAt, 'published', assessments),
     };
   } catch {
     return { valid: false, code: 'AGGREGATION_REJECTED' };

@@ -1345,7 +1345,7 @@
     }
   }
 
-  function renderGroup(group, linked) {
+  function renderGroup(group, linked, linkedRecord = false) {
     requireValue(/^[a-f0-9]{64}$/.test(group.groupId));
     requireValue(['local', 'github-actions'].includes(group.origin));
     requireValue(Array.isArray(group.executions) && group.executions.length > 0);
@@ -1358,10 +1358,10 @@
     card.append(element('h3', '', `${sourceLabels[group.scope.source]} · ${group.origin === 'local' ? 'Local' : 'CI'}`),
       element('p', 'evidence-scope', scopeLabel(group.scope, shown.result)));
     selectionSummary(group.scope, shown.result, card);
-    card.append(element('p', 'evidence-selection-label', linked ? 'Linked full regression component' :
+    card.append(element('p', 'evidence-selection-label', linked ? (linkedRecord ? 'Linked historical execution' : 'Linked full regression component') :
       complete ? 'Last complete execution' : 'Latest attempt · no complete execution'));
-    if (linked) {
-      const reset = element('a', 'evidence-execution-link', 'Return to latest capability evidence');
+    if (linked && linked !== (complete ?? latest)) {
+      const reset = element('a', 'evidence-execution-link evidence-latest-link', 'View latest capability evidence');
       reset.href = `${capabilityId}.html#evidence-heading`;
       card.append(reset);
     }
@@ -1460,7 +1460,7 @@
     return terms.join(' ').toLowerCase();
   }
 
-  function targetedList(lane, groups) {
+  function targetedList(lane, groups, linkedItem) {
     const container = element('div', 'evidence-targeted-list');
     const list = element('div', 'evidence-group-list');
     const matches = element('p', 'evidence-group-count');
@@ -1546,19 +1546,28 @@
     });
     container.append(list, more);
     refresh();
-    if (entries.length === 1) setExpanded(entries[0]);
+    const linkedEntry = entries.find(entry => entry.item === linkedItem);
+    if (linkedEntry) {
+      limit = Math.max(limit, entries.indexOf(linkedEntry) + 1);
+      refresh();
+      setExpanded(linkedEntry);
+    } else if (entries.length === 1) setExpanded(entries[0]);
     return container;
   }
 
   function renderOverview(mode, groups) {
     const lanes = executionLanes();
+    const record = linkedRecordRequest();
     const request = linkedRegressionRequest();
     let linkedLane;
+    let linkedItem;
     for (const group of groups) {
-      const linked = request?.executionId && group.scope.mode === 'full' && group.scope.source !== 'browserstack'
-        ? group.executions.find(entry => entry.executionId === request.executionId &&
-          entry.regressionId === request.regressionId) : undefined;
-      const item = renderGroup(group, linked);
+      const linked = record && !request && record.id
+        ? group.executions.find(entry => entry.executionId === record.id)
+        : !record && request?.executionId && group.scope.mode === 'full' && group.scope.source !== 'browserstack'
+          ? group.executions.find(entry => entry.executionId === request.executionId &&
+            entry.regressionId === request.regressionId) : undefined;
+      const item = renderGroup(group, linked, Boolean(record));
       requireValue(group.scope.source === 'browserstack'
         ? group.scope.mode === 'targeted'
         : group.scope.source === (capabilityId === 'api-performance' ? 'k6' : 'playwright'));
@@ -1566,7 +1575,7 @@
         ? 'cloud' : group.origin === 'local' ? 'local' : 'ci'));
       requireValue(lane);
       lane.groups.push(item);
-      if (linked) linkedLane = lane;
+      if (linked) { linkedLane = lane; linkedItem = item; }
     }
 
     for (const lane of lanes) {
@@ -1615,7 +1624,7 @@
         } else if (!targeted.length) {
           detail.append(element('p', 'evidence-empty-state', 'No targeted execution evidence recorded.'));
         } else {
-          detail.append(targetedList(lane, targeted));
+          detail.append(targetedList(lane, targeted, linkedItem));
         }
       }
 
@@ -1634,14 +1643,15 @@
         panel.append(element('p', 'evidence-cloud-scope', 'Targeted execution evidence'));
       }
       panel.append(detail);
-      selectScope(lane.id === 'cloud' ? 'targeted' : full || !targeted.length ? 'full' : 'targeted');
+      selectScope(lane === linkedLane ? linkedItem.group.scope.mode : lane.id === 'cloud' ? 'targeted' : full || !targeted.length ? 'full' : 'targeted');
     }
 
     controls.forEach(({ button }, index) => button.addEventListener('click', () => selectLane(lanes[index])));
     content.replaceChildren(overview, panel);
-    if (request && !linkedLane) {
-      content.prepend(element('p', 'evidence-notice',
-        'The linked regression execution is unavailable. The capability evidence below is not a substitute.'));
+    if ((request || record) && !linkedLane) {
+      content.prepend(element('p', 'evidence-notice', record
+        ? 'The linked historical execution is unavailable. The capability evidence below is not a substitute.'
+        : 'The linked regression execution is unavailable. The capability evidence below is not a substitute.'));
     }
     // Prefer a complete CI baseline, then a complete local baseline, then
     // any recorded evidence. Do not select an empty lane over real evidence.
@@ -1662,6 +1672,18 @@
   function regressionUuid(value) {
     return typeof value === 'string' && value.length === 36 &&
       /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value);
+  }
+
+  // Separate historical-record links from the existing paired regression
+  // component link contract. Ambiguous or invalid requests never match.
+  function linkedRecordRequest() {
+    const params = new URLSearchParams(location.search ?? '');
+    if (!params.has('record')) return null;
+    const id = params.get('record');
+    return params.getAll('record').length === 1 && typeof id === 'string' &&
+      /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,127}$/.exec(id)?.[0] === id &&
+      (!regressionSection || regressionUuid(id)) &&
+      !params.has('regression') && !params.has('execution') ? { id } : {};
   }
 
   function linkedRegressionRequest() {
@@ -1929,10 +1951,12 @@
 
   function renderRegressionOverview(groups) {
     validateRegressionGroups(groups);
+    const request = linkedRecordRequest();
     const lanes = [
       { origin: 'local', label: 'Local execution' },
       { origin: 'github-actions', label: 'Continuous integration' },
     ].map(lane => ({ ...lane, group: groups.find(group => group.origin === lane.origin) }));
+    const linkedLane = request?.id ? lanes.find(lane => lane.group?.regressions.some(regression => regression.regressionId === request.id)) : undefined;
     const overview = element('div', 'evidence-overview evidence-overview-2');
     const panel = element('section', 'evidence-source-panel');
     panel.id = 'regression-source-panel';
@@ -1962,6 +1986,20 @@
       }
       const latest = lane.group.regressions[0];
       const complete = lane.group.regressions.find(regression => regression.regressionId === lane.group.lastCompleteId);
+      const linked = lane === linkedLane ? lane.group.regressions.find(regression => regression.regressionId === request.id) : undefined;
+      if (linked) {
+        const card = regressionCard(linked, 'Linked historical regression');
+        if (linked !== (complete ?? latest)) {
+          const reset = element('a', 'evidence-execution-link evidence-latest-link', 'View latest regression evidence');
+          reset.href = 'full-regression.html#evidence-heading';
+          panel.append(reset);
+        }
+        panel.append(card);
+        animateRegressionCard(card);
+        const history = regressionHistory(lane.group, [linked.regressionId]);
+        if (history) panel.append(history);
+        return;
+      }
       if (complete && complete !== latest) {
         const notice = element('aside', 'evidence-notice regression-latest-notice');
         notice.append(element('strong', '', 'Newer attempt did not complete the full regression'),
@@ -1984,7 +2022,11 @@
     }
     buttons.forEach(({ button }, index) => button.addEventListener('click', () => select(lanes[index])));
     content.replaceChildren(overview, panel);
-    select(lanes.find(lane => lane.origin === 'github-actions' && lane.group?.lastCompleteId) ??
+    if (request && !linkedLane) {
+      content.prepend(element('p', 'evidence-notice',
+        'The linked historical regression is unavailable. The regression evidence below is not a substitute.'));
+    }
+    select(linkedLane ?? lanes.find(lane => lane.origin === 'github-actions' && lane.group?.lastCompleteId) ??
       lanes.find(lane => lane.group?.lastCompleteId) ?? lanes.find(lane => lane.group) ?? lanes[0]);
   }
 
