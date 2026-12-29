@@ -1,6 +1,11 @@
 import { FULL_REGRESSION_WORKFLOW, type FullRegressionManifest } from '../regression/types';
 import type { ExecutionProvenance } from '../types/provenance';
 import type { ExecutionEvidence } from '../types/execution-evidence';
+import type { ExpectedExecutionInventory } from '../inventory/types';
+import {
+  TARGETED_FUNCTIONAL_ARTIFACT_PREFIX, TARGETED_FUNCTIONAL_WORKFLOW_ID, TARGETED_FUNCTIONAL_WORKFLOW_NAME,
+} from '../self-service/execution-contract';
+import { isAllowedFunctionalScope } from '../self-service/functional-scope';
 
 export const CI_PUBLICATION_WORKFLOWS = {
   playwright: {
@@ -24,6 +29,13 @@ export const CI_PUBLICATION_WORKFLOWS = {
     scope: 'full',
     artifactPrefix: 'k6-execution-evidence',
   },
+} as const;
+
+export const TARGETED_FUNCTIONAL_CI_PUBLICATION_WORKFLOW = {
+  name: TARGETED_FUNCTIONAL_WORKFLOW_NAME,
+  path: `.github/workflows/${TARGETED_FUNCTIONAL_WORKFLOW_ID}`,
+  event: 'workflow_dispatch',
+  artifactPrefix: TARGETED_FUNCTIONAL_ARTIFACT_PREFIX,
 } as const;
 
 export const FULL_REGRESSION_CI_PUBLICATION_WORKFLOW = {
@@ -123,9 +135,15 @@ export function checkPublicationEligibility(
   execution: PublicationExecution,
   authority: unknown,
   trustedRepositoryId: string,
+  referenceInventory?: ExpectedExecutionInventory,
 ): PublicationEligibility {
   if (execution.regressionId !== undefined) return deny('COORDINATED_REGRESSION_REQUIRED');
   const { provenance, source, scope } = execution;
+  if (source === 'playwright' && provenance.origin === 'github-actions' &&
+      provenance.workflow === TARGETED_FUNCTIONAL_CI_PUBLICATION_WORKFLOW.name) {
+    return checkAuthority(provenance, authority, trustedRepositoryId, TARGETED_FUNCTIONAL_CI_PUBLICATION_WORKFLOW,
+      () => referenceInventory !== undefined && isAllowedFunctionalScope(scope, referenceInventory));
+  }
   const workflow = CI_PUBLICATION_WORKFLOWS[source];
   return checkAuthority(provenance, authority, trustedRepositoryId, workflow,
     () => scope.source === source && scope.mode === workflow.scope);

@@ -1,0 +1,290 @@
+/* Private console: reuse the public portfolio's tokens, typography and
+   component feedback instead of introducing a second design language. */
+[hidden] { display: none !important; }
+
+/* Keep the footer at the viewport edge on short pages, without overlaying
+   content when the execution history grows or on smaller screens. */
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+body > main { flex: 1 0 auto; }
+
+/* The console operates across the entire framework, including setup. */
+.console-hero {
+  --card-accent: linear-gradient(
+    to right,
+    var(--colour-setup) 0 25%,
+    var(--colour-ui) 25% 50%,
+    var(--colour-api) 50% 75%,
+    var(--colour-db) 75% 100%
+  );
+}
+
+.console-context {
+  font-size: 0.875rem !important;
+  font-weight: 600;
+  color: var(--colour-muted);
+}
+
+.console-section { padding-block: 40px 64px; }
+
+.console-notice {
+  margin: 0 0 24px;
+  padding: 14px 18px;
+  border: 1px solid var(--colour-divider);
+  border-radius: var(--radius-small);
+  background: var(--colour-stone);
+  font-size: 0.875rem;
+}
+
+.console-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  /* Equal-height cards in a shared row, with no fixed height or clipping. */
+  align-items: stretch;
+  gap: 24px;
+}
+
+.console-card {
+  min-width: 0;
+  border: 1px solid var(--colour-divider);
+  border-radius: var(--radius-medium);
+  padding: 28px;
+}
+
+.console-card h2 {
+  margin: 0 0 24px;
+  font-size: clamp(1.35rem, 2vw, 1.65rem);
+  letter-spacing: -0.025em;
+}
+
+.console-card h3 { margin: 0 0 8px; font-size: 1.05rem; }
+.console-card p { margin: 0; }
+.console-card p + p { margin-top: 8px; }
+.console-muted { color: var(--colour-muted); font-size: 0.875rem; }
+
+.console-card-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.console-card-heading h2 { margin: 0; }
+
+.console-fields { display: grid; gap: 8px; }
+.console-fields > div { display: grid; gap: 8px; margin-top: 8px; }
+.console-fields label { font-size: 0.875rem; font-weight: 600; }
+
+.console-select { position: relative; display: block; min-width: 0; }
+.console-select::after {
+  position: absolute;
+  content: '';
+  pointer-events: none;
+  right: 17px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-right: 1.5px solid var(--colour-charcoal);
+  border-bottom: 1.5px solid var(--colour-charcoal);
+  transform: translateY(-70%) rotate(45deg);
+}
+
+.console-select select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  appearance: none;
+  border: 1px solid var(--colour-divider);
+  border-radius: var(--radius-small);
+  background: var(--colour-white);
+  color: var(--colour-charcoal);
+  font: inherit;
+  font-size: 0.94rem;
+  padding: 11px 38px 11px 14px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.console-scope {
+  margin-block: 24px;
+  border-top: 1px solid var(--colour-divider);
+  padding-top: 20px;
+}
+
+/* Confirmation is part of the existing card, not an inset panel.
+   Keep both actions aligned with the original Run execution button. */
+.console-confirmation .console-actions { margin-top: 16px; align-items: stretch; }
+.console-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.console-card button { font-family: inherit; font-size: 0.875rem; line-height: 1.5; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.console-card .button-primary { border: 1px solid var(--colour-charcoal); }
+.console-card button:disabled, .console-card select:disabled { opacity: 0.5; cursor: default; }
+.console-card .console-feedback { margin-top: 12px; color: var(--colour-muted); font-size: 0.875rem; }
+.console-card .console-feedback:empty { display: none; }
+
+.console-current { min-width: 0; }
+.console-current .console-status-value {
+  margin-block: 8px 12px;
+  font-family: var(--font-heading);
+  font-size: clamp(1.9rem, 3vw, 2.5rem);
+  letter-spacing: -0.04em;
+}
+/* Indeterminate activity reflects an active or submitting request, never a
+   guessed completion percentage. Only a newly observed terminal transition
+   plays the short completion animation. */
+.console-activity {
+  height: 5px;
+  margin-top: 16px;
+  overflow: hidden;
+  background: var(--colour-stone);
+  border-radius: var(--radius-small);
+}
+.console-activity > span {
+  display: block;
+  height: 100%;
+  width: 32%;
+  background: var(--colour-charcoal);
+  border-radius: inherit;
+  animation: console-activity-sweep 1.8s ease-in-out infinite;
+}
+@keyframes console-activity-sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(315%); }
+}
+.console-status-value[data-completion-feedback="true"] {
+  animation: console-completion 280ms ease-out both;
+}
+@keyframes console-completion {
+  from { opacity: 0.5; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.console-current #status-time,
+.console-current #status-updates { margin-top: 12px; }
+@media (prefers-reduced-motion: reduce) {
+  .console-activity > span {
+    animation: none;
+    transform: translateX(105%);
+  }
+  .console-status-value[data-completion-feedback="true"] { animation: none; }
+}
+
+.console-publication, .console-capacity {
+  border-top: 1px solid var(--colour-divider);
+  margin-top: 24px;
+  padding-top: 20px;
+}
+.console-publication p { font-size: 0.9rem; color: var(--colour-muted); }
+.console-links { display: flex; gap: 8px 20px; flex-wrap: wrap; }
+.console-links a { font-size: 0.875rem; font-weight: 600; margin-top: 10px; }
+.console-limit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-block: 12px; }
+.console-limit-grid dt { font-size: 0.875rem; color: var(--colour-muted); }
+.console-limit-grid dd { margin: 3px 0 0; font-family: var(--font-heading); font-weight: 600; font-size: 1.6rem; line-height: 1.15; }
+
+.console-history { margin-top: 24px; }
+.console-history-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  text-align: left;
+}
+.console-history-table th,
+.console-history-table td {
+  padding: 14px 12px 14px 0;
+  text-align: left;
+  border-bottom: 1px solid var(--colour-divider);
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.console-history-table thead th { padding-top: 0; font-weight: 600; }
+.console-history-table th:last-child,
+.console-history-table td:last-child {
+  text-align: right;
+  padding-right: 0;
+}
+.console-history-table tbody tr:last-child > * { border-bottom: 0; }
+.console-history-table .history-name { font-weight: 600; }
+.console-history-table .history-date { color: var(--colour-muted); }
+.console-history-table .history-state { font-weight: 500; }
+.console-history-table .history-details { padding-block: 6px; }
+.console-history-table .history-action,
+.console-history-table .history-current {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 0;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.console-history-table .history-action {
+  border: 0;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--colour-charcoal);
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+.console-history-table .history-current { color: var(--colour-muted); }
+.console-history-table .history-action:not(:disabled):active {
+  color: var(--colour-muted);
+  background-color: var(--colour-interaction-tint);
+}
+#status-heading { scroll-margin-top: 24px; }
+#status-heading:focus-visible {
+  outline: 2px solid var(--colour-charcoal);
+  outline-offset: 4px;
+  border-radius: var(--radius-small);
+}
+.console-card button:focus-visible, .console-card select:focus-visible {
+  outline: 2px solid var(--colour-charcoal);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .console-select select:not(:disabled):hover { border-color: var(--colour-charcoal); }
+  .console-history-table .history-action:not(:disabled):hover {
+    color: var(--colour-muted);
+    text-decoration: underline;
+  }
+}
+
+@media (max-width: 880px) {
+  .console-grid { grid-template-columns: 1fr; align-items: start; }
+}
+@media (max-width: 600px) {
+  .console-section { padding-block: 24px 40px; }
+  .console-card { padding: 20px; }
+  .console-grid { gap: 16px; }
+  .console-history { margin-top: 16px; }
+  .console-card h2, .console-card-heading { margin-bottom: 18px; }
+  .console-card-heading h2 { margin: 0; }
+  .console-actions .button-primary { flex: 1; }
+  .console-history-table,
+  .console-history-table tbody,
+  .console-history-table tr,
+  .console-history-table td,
+  .console-history-table th[scope="row"] { display: block; width: 100%; }
+  .console-history-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .console-history-table tbody tr { border-bottom: 1px solid var(--colour-divider); padding: 14px 0; }
+  .console-history-table tbody tr:first-child { padding-top: 0; }
+  .console-history-table tbody tr:last-child { border-bottom: 0; padding-bottom: 0; }
+  .console-history-table tbody th,
+  .console-history-table tbody td {
+    border: 0;
+    padding: 4px 0;
+    text-align: left;
+    min-width: 0;
+  }
+  .console-history-table td:last-child { padding: 0; text-align: left; }
+  .console-history-table .history-action { text-align: left; }
+  .console-nav { gap: 12px; }
+}

@@ -10,7 +10,7 @@ on:
       - '.github/workflows/pages.yml'
 
   workflow_run:
-    workflows: [Playwright Tests, BrowserStack Tests, API Performance Tests, Full Regression Tests]
+    workflows: [Playwright Tests, BrowserStack Tests, API Performance Tests, Full Regression Tests, Targeted Functional Tests]
     types: [completed]
     branches: [main]
 

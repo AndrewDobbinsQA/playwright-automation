@@ -55,6 +55,7 @@ export function preparePublication(
       execution,
       authorities.get(execution.executionId),
       trustedRepositoryId,
+      references.get(execution.executionId),
     );
     if (!eligibility.eligible) {
       return {

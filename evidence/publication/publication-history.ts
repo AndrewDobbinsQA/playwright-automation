@@ -104,7 +104,7 @@ function validateRecord(
     return failure('INVALID_RECORD');
   }
   const executionId = validated.evidence.executionId;
-  const eligibility = checkPublicationEligibility(validated.evidence, value.authority, repositoryId);
+  const eligibility = checkPublicationEligibility(validated.evidence, value.authority, repositoryId, reference.inventory);
   if (!eligibility.eligible) return failure('INELIGIBLE_RECORD', executionId);
   // The policy above verifies every persisted authority field and variant.
   const authority = selectAuthority(value.authority as PublicationAuthority);
@@ -162,7 +162,7 @@ export function prepareHistoryRecord(
       if (!validated.valid || validated.evidence.executionId !== executionId) {
         return failure('INVALID_RECORD', executionId);
       }
-      const eligibility = checkPublicationEligibility(validated.evidence, authority, trustedRepositoryId);
+      const eligibility = checkPublicationEligibility(validated.evidence, authority, trustedRepositoryId, captured.inventory);
       if (validated.evidence.provenance.origin === 'github-actions' &&
           !eligibility.eligible && eligibility.reason === 'UNVERIFIABLE_FRAMEWORK_REVISION') {
         return failure('INELIGIBLE_DIRTY_CI_FRAMEWORK', executionId);

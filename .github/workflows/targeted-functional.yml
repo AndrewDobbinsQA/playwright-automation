@@ -1,0 +1,254 @@
+name: Targeted Functional Tests
+run-name: ${{ inputs.self_service_id != '' && format('Self-service {0}', inputs.self_service_id) || '' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      selection:
+        description: Supported functional capability and execution scope
+        required: true
+        type: choice
+        options:
+          - standalone-api
+          - standalone-database
+          - standalone-ui-chromium
+          - standalone-ui-firefox
+          - standalone-ui-webkit
+          - standalone-ui-all
+          - combined-ui-api-chromium
+          - combined-ui-api-firefox
+          - combined-ui-api-webkit
+          - combined-ui-api-all
+          - combined-ui-api-database-chromium
+          - combined-ui-api-database-firefox
+          - combined-ui-api-database-webkit
+          - combined-ui-api-database-all
+
+      self_service_id:
+        description: Optional self-service execution reference (leave empty for direct execution)
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SELF_SERVICE_SELECTION: ${{ inputs.selection }}
+      EVIDENCE_APPLICATION_ROOT: ${{ github.workspace }}/toolshop
+      BASE_URL: http://localhost:4200
+      API_BASE_URL: http://localhost:8091
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate allowlisted execution selection
+        id: selection
+        run: npx --no-install tsx scripts/evidence/run-targeted-functional.ts --prepare
+
+      - name: TypeScript type-check
+        run: npx tsc --noEmit
+
+      - name: Checkout Toolshop
+        uses: actions/checkout@v7
+        with:
+          repository: testsmith-io/practice-software-testing
+          ref: ae7caecb811dd8952c09d997e69be7cb946ecd44
+          path: toolshop
+          persist-credentials: false
+
+      - name: Configure Toolshop environment
+        run: echo "SPRINT=sprint5" > toolshop/.env
+
+      - name: Start Toolshop database and PHP API
+        working-directory: toolshop
+        run: |
+          docker compose up -d --build mariadb laravel-api
+
+      - name: Install Toolshop PHP dependencies
+        working-directory: toolshop
+        run: docker compose run --rm composer
+
+      - name: Fix Laravel directory permissions
+        working-directory: toolshop
+        run: |
+          docker compose exec -T -u root laravel-api sh -c \
+            'chown -R 1000:82 storage bootstrap/cache'
+
+          docker compose exec -T laravel-api sh -c \
+            'test -w storage/logs && test -w storage/framework/views && test -w bootstrap/cache && echo "Laravel directories are writable"'
+
+      - name: Wait for Toolshop database
+        working-directory: toolshop
+        run: |
+          for attempt in {1..30}; do
+            if docker compose exec -T mariadb mariadb-admin ping --silent; then
+              echo "MariaDB is responding"
+              exit 0
+            fi
+            echo "Waiting for MariaDB... ($attempt/30)"
+            sleep 2
+          done
+          echo "MariaDB did not become ready"
+          exit 1
+
+      - name: Prepare Toolshop database
+        working-directory: toolshop
+        run: |
+          docker compose exec -T laravel-api php artisan migrate --force
+          docker compose exec -T laravel-api php artisan db:seed --force
+
+      - name: Configure Playwright database connection
+        working-directory: toolshop
+        run: |
+          DB_NAME=$(docker compose exec -T mariadb printenv MYSQL_DATABASE)
+          DB_USER=$(docker compose exec -T mariadb printenv MYSQL_USER)
+          DB_PASSWORD=$(docker compose exec -T mariadb printenv MYSQL_PASSWORD)
+
+          if [[ -z "$DB_NAME" || -z "$DB_USER" || -z "$DB_PASSWORD" ]]; then
+            echo "::error::MariaDB connection configuration is incomplete"
+            exit 1
+          fi
+
+          echo "::add-mask::$DB_PASSWORD"
+
+          {
+            echo "DB_HOST=127.0.0.1"
+            echo "DB_PORT=3306"
+            echo "DB_NAME=$DB_NAME"
+            echo "DB_USER=$DB_USER"
+            echo "DB_PASSWORD=$DB_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+          echo "Playwright database connection configured"
+
+      - name: Start Toolshop frontend and web server
+        working-directory: toolshop
+        run: |
+          docker compose up -d --build phpmyadmin web angular-ui
+
+      - name: Wait for Toolshop application
+        run: |
+          for attempt in {1..60}; do
+            if curl --fail --silent --output /dev/null http://localhost:4200/ && \
+               curl --fail --silent --output /dev/null http://localhost:8091/products; then
+              echo "Toolshop frontend and API are ready"
+              exit 0
+            fi
+            echo "Waiting for Toolshop application... ($attempt/60)"
+            sleep 2
+          done
+          echo "Toolshop did not become ready"
+          echo "Frontend HTTP response:"
+          curl -sS -o /dev/null -w "HTTP %{http_code}\n" http://localhost:4200/ || true
+
+          echo "API HTTP response:"
+          curl -sS -o /dev/null -w "HTTP %{http_code}\n" http://localhost:8091/products || true
+
+          echo "Nginx container logs:"
+          docker compose -f toolshop/docker-compose.yml -f toolshop/docker-compose.override.yml logs --tail=50 web
+
+          echo "Angular container logs:"
+          docker compose -f toolshop/docker-compose.yml -f toolshop/docker-compose.override.yml logs --tail=50 angular-ui
+
+          echo "Laravel container logs:"
+          docker compose -f toolshop/docker-compose.yml -f toolshop/docker-compose.override.yml logs --tail=50 laravel-api
+
+          echo "Laravel application logs:"
+          docker compose -f toolshop/docker-compose.yml -f toolshop/docker-compose.override.yml exec -T laravel-api sh -c 'for file in storage/logs/*.log; do if [ -f "$file" ]; then echo "Log: $file"; tail -n 80 "$file"; fi; done'
+          docker compose -f toolshop/docker-compose.yml -f toolshop/docker-compose.override.yml ps
+          exit 1
+
+      - name: Verify Playwright database connectivity
+        run: |
+          node <<'NODE'
+          const mariadb = require('mariadb');
+
+          async function verifyConnection() {
+            const connection = await mariadb.createConnection({
+              host: process.env.DB_HOST,
+              port: Number(process.env.DB_PORT),
+              database: process.env.DB_NAME,
+              user: process.env.DB_USER,
+              password: process.env.DB_PASSWORD,
+              connectTimeout: 5000,
+            });
+
+            try {
+              await connection.query('SELECT 1');
+              console.log('Authenticated MariaDB connectivity verified');
+            } finally {
+              await connection.end();
+            }
+          }
+
+          verifyConnection().catch((error) => {
+            console.error(`Database connectivity check failed: ${error.code || 'UNKNOWN_ERROR'}`);
+            process.exitCode = 1;
+          });
+          NODE
+
+      - name: Install selected Playwright browsers
+        if: ${{ steps.selection.outputs.browsers != '' }}
+        env:
+          SELECTED_BROWSERS: ${{ steps.selection.outputs.browsers }}
+        shell: bash
+        run: |
+          read -r -a browsers <<< "$SELECTED_BROWSERS"
+          npx --no-install playwright install --with-deps "${browsers[@]}"
+
+      - name: Run targeted functional tests
+        id: targeted_execution
+        run: npx --no-install tsx scripts/evidence/run-targeted-functional.ts --run
+        env:
+          TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
+          TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
+          TEST_ADMIN_EMAIL: ${{ secrets.TEST_ADMIN_EMAIL }}
+          TEST_ADMIN_PASSWORD: ${{ secrets.TEST_ADMIN_PASSWORD }}
+
+      - name: Upload Playwright report
+        if: ${{ !cancelled() && (steps.targeted_execution.outcome == 'success' || steps.targeted_execution.outcome == 'failure') }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: targeted-functional-report
+          path: playwright-report-evidence/
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Validate captured execution evidence
+        id: verify_evidence
+        if: ${{ !cancelled() && (steps.targeted_execution.outcome == 'success' || steps.targeted_execution.outcome == 'failure') }}
+        run: npx --no-install tsx scripts/evidence/run-targeted-functional.ts --verify
+
+      - name: Upload validated targeted functional evidence
+        if: ${{ !cancelled() && steps.verify_evidence.outcome == 'success' }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: targeted-functional-execution-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            evidence-results/*.json
+            evidence-results/inventories/*.json
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Tear down Toolshop environment
+        if: ${{ always() && hashFiles('toolshop/.env') != '' }}
+        working-directory: toolshop
+        run: docker compose down --volumes --remove-orphans
