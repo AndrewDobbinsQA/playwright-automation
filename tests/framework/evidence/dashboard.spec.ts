@@ -2945,6 +2945,55 @@ test.describe('Historical trend observation links', () => {
     expect(view.content.findClass('evidence-latest-link')[0].textContent).toBe('View latest capability evidence');
   });
 
+  test('labels an older linked targeted execution without claiming a newer complete attempt was incomplete', async () => {
+    const older = playwright('record-old');
+    const latest = playwright('record-latest');
+    latest.finishedAt = '2026-12-23T14:00:00Z';
+    const view = await renderView(dashboard(latest, older), { search: '?record=record-old' });
+    const outcome = view.content.findClass('evidence-group-outcome')[0];
+    expect(outcome.textContent).toContain('Selected historical execution');
+    expect(outcome.textContent).not.toContain('Last complete execution');
+    expect(outcome.textContent).not.toContain('Newer incomplete attempt');
+    expect(outcome.children[2]).toMatchObject({ dateTime: older.finishedAt });
+    expect(view.content.findClass('evidence-provenance')[0].textContent).toContain(older.executionId);
+  });
+
+  test('keeps the latest linked complete targeted execution labelled as the last complete execution', async () => {
+    const older = playwright('record-old');
+    const latest = playwright('record-latest');
+    latest.finishedAt = '2026-12-23T14:00:00Z';
+    const view = await renderView(dashboard(latest, older), { search: '?record=record-latest' });
+    const outcome = view.content.findClass('evidence-group-outcome')[0];
+    expect(outcome.textContent).toContain('Last complete execution');
+    expect(outcome.textContent).not.toContain('Newer incomplete attempt');
+    expect(outcome.children[2]).toMatchObject({ dateTime: latest.finishedAt });
+    expect(view.content.findClass('evidence-latest-link')).toHaveLength(0);
+  });
+
+  test('preserves the warning in the default targeted view when a newer attempt really is incomplete', async () => {
+    const latest = absent('record-incomplete');
+    latest.finishedAt = '2026-12-23T14:00:00Z';
+    const older = playwright('record-old');
+    const view = await renderView(dashboard(latest, older));
+    const outcome = view.content.findClass('evidence-group-outcome')[0];
+    expect(outcome.textContent).toContain('Last complete execution');
+    expect(outcome.textContent).toContain('Newer incomplete attempt');
+    expect(outcome.children[2]).toMatchObject({ dateTime: older.finishedAt });
+  });
+
+  test('does not attribute complete evidence to an explicitly selected incomplete targeted record', async () => {
+    const latest = absent('record-incomplete');
+    latest.finishedAt = '2026-12-23T14:00:00Z';
+    const older = playwright('record-old');
+    const view = await renderView(dashboard(latest, older), { search: '?record=record-incomplete' });
+    const outcome = view.content.findClass('evidence-group-outcome')[0];
+    expect(outcome.textContent).toContain('Selected historical execution');
+    expect(outcome.textContent).not.toContain('Last complete execution');
+    expect(outcome.textContent).not.toContain('Newer incomplete attempt');
+    expect(outcome.children[2]).toMatchObject({ dateTime: latest.finishedAt });
+    expect(view.content.findClass('evidence-provenance')[0].textContent).toContain(latest.executionId);
+  });
+
   test('selects and expands the requested targeted cloud group among multiple scopes', async () => {
     const first = browserstack('cloud-first');
     const second = browserstack('cloud-second');
