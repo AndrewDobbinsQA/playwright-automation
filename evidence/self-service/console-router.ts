@@ -11,6 +11,7 @@ export const CONSOLE_ASSET_TYPES = Object.freeze({
   '/console-model.js': 'text/javascript; charset=utf-8',
   '/console.css': 'text/css; charset=utf-8',
   '/assets/css/portfolio.css': 'text/css; charset=utf-8',
+  '/assets/js/site-navigation.js': 'text/javascript; charset=utf-8',
   '/assets/fonts/Inter-Regular.woff2': 'font/woff2',
   '/assets/fonts/Inter-Medium.woff2': 'font/woff2',
   '/assets/fonts/Inter-SemiBold.woff2': 'font/woff2',

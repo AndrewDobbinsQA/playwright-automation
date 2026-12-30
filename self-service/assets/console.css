@@ -298,5 +298,4 @@ body > main { flex: 1 0 auto; }
   }
   .console-history-table td:last-child { padding: 0; text-align: left; }
   .console-history-table .history-action { text-align: left; }
-  .console-nav { gap: 12px; }
 }

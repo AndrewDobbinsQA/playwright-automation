@@ -1044,7 +1044,8 @@ summary:focus-visible {
   }
 }
 
-/* Prominent execution evidence destinations */
+/* Prominent execution and evidence destinations */
+.self-service-feature,
 .regression-feature,
 .trends-feature {
   position: relative;
@@ -1060,10 +1061,22 @@ summary:focus-visible {
   background: var(--colour-white);
 }
 
+.self-service-feature {
+  --card-accent: linear-gradient(
+    to right,
+    var(--colour-setup) 0 25%,
+    var(--colour-ui) 25% 50%,
+    var(--colour-api) 50% 75%,
+    var(--colour-db) 75% 100%
+  );
+}
+
+.self-service-feature,
 .regression-feature {
   margin-bottom: 16px;
 }
 
+.self-service-feature::before,
 .regression-feature::before,
 .trends-feature::before {
   content: "";
@@ -1083,6 +1096,7 @@ summary:focus-visible {
   color: var(--colour-muted);
 }
 
+.self-service-feature .button-primary,
 .regression-feature .button-primary,
 .trends-feature .button-primary {
   justify-self: start;
@@ -1090,6 +1104,7 @@ summary:focus-visible {
 }
 
 @media (max-width: 768px) {
+  .self-service-feature,
   .regression-feature,
   .trends-feature {
     grid-template-columns: minmax(0, 1fr);
@@ -1098,6 +1113,7 @@ summary:focus-visible {
     margin-bottom: 32px;
   }
 
+  .self-service-feature,
   .regression-feature {
     margin-bottom: 16px;
   }
