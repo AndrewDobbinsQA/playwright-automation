@@ -131,6 +131,48 @@
     }
     return rows;
   }
+  const readinessLabels = {
+    ready: 'Ready', review: 'Review required',
+    'not-ready': 'Not ready', 'insufficient-evidence': 'Insufficient evidence',
+  };
+  const readinessReasons = {
+    'unexpected-failures': 'Unexpected functional failures were recorded.',
+    'performance-threshold-failures': 'Performance thresholds were breached.',
+    'incomplete-evidence': 'Required regression evidence is incomplete or missing.',
+    'unverified-revision': 'The tested revision could not be verified as a clean release candidate.',
+    'expected-failures': 'Verified expected failures require consideration before a release decision.',
+    'flaky-tests': 'Flaky tests require investigation.',
+    'unexpected-passes': 'Unexpected passes require investigation.',
+    retries: 'Test retries require consideration.',
+  };
+  function readiness(row, observation, mode, now = Date.now()) {
+    const link = evidenceLink(observation, mode);
+    if (row?.request?.kind !== 'full-regression' || row.run?.status !== 'completed' ||
+        !link.startsWith(portfolio + 'full-regression.html?record=')) return null;
+    const value = observation.readiness;
+    if (!value || value.policyVersion !== 1 ||
+        link !== portfolio + 'full-regression.html?record=' + value.regressionId + '#evidence-heading' ||
+        !Object.hasOwn(readinessLabels, value.status) || !Array.isArray(value.reasons) ||
+        !value.reasons.every(reason => Object.hasOwn(readinessReasons, reason)) ||
+        new Set(value.reasons).size !== value.reasons.length) return null;
+    const assessedAt = Date.parse(value.assessedAt);
+    const freshUntil = Date.parse(value.freshUntil);
+    if (!Number.isFinite(assessedAt) || !Number.isFinite(freshUntil) ||
+        freshUntil - assessedAt !== 7 * 86400000) return null;
+    const expectedStatus = value.reasons.some(reason => ['unexpected-failures', 'performance-threshold-failures'].includes(reason)) ? 'not-ready' :
+      value.reasons.some(reason => ['incomplete-evidence', 'unverified-revision'].includes(reason)) ? 'insufficient-evidence' :
+      value.reasons.length ? 'review' : 'ready';
+    if (value.status !== expectedStatus) return null;
+    return {
+      status: value.status, label: readinessLabels[value.status],
+      description: value.reasons.length ? value.reasons.map(reason => readinessReasons[reason]).join(' ') :
+        'All required regression criteria have been met. No concerns identified within the assessed evidence.',
+      freshness: (now < assessedAt ? 'Evidence timestamp is in the future. Not applicable to a current release.' :
+        now >= freshUntil ? 'Recorded assessment · evidence is seven days old or older and is insufficient for a current release.' :
+        'Assessment applies to the recorded regression only.') +
+        ' This assessment informs release decisions and does not constitute release approval.',
+    };
+  }
   function blocked(limits, request, now = Date.now()) {
     if (!limits) return 'Execution availability could not be verified.';
     if (limits.active) return 'An execution is already active.';
@@ -161,7 +203,7 @@
     return value && typeof value.key === 'string' && uuid.test(value.key) &&
       categories.some(category => category.options.some(option => JSON.stringify(option.request) === JSON.stringify(value.request)));
   }
-  const model = { executionLabel, status, activity, completionFeedback, allowanceReset, publication, headlines, blocked, denied, workflowLink, evidenceLink, validPending };
+  const model = { executionLabel, status, activity, completionFeedback, allowanceReset, publication, headlines, readiness, blocked, denied, workflowLink, evidenceLink, validPending };
   if (typeof module === 'object' && module.exports) module.exports = model;
   else root.SelfServiceConsoleModel = model;
 })(globalThis);

@@ -18,6 +18,9 @@
     statusTime: byId('status-time'), publication: byId('publication-status'),
     publicationActivity: byId('publication-activity'), publicationDescription: byId('publication-description'),
     workflow: byId('workflow-link'), evidence: byId('evidence-link'), headlines: byId('publication-headlines'),
+    readiness: byId('release-readiness'), readinessHeadline: byId('readiness-headline'),
+    readinessLabel: byId('readiness-label'), readinessDescription: byId('readiness-description'),
+    readinessFreshness: byId('readiness-freshness'),
     daily: byId('daily-limit'), cloud: byId('cloud-limit'),
     capacity: byId('capacity-description'), history: byId('execution-history'),
     empty: byId('history-empty'), historyTable: byId('history-table'), statusHeading: byId('status-heading'),
@@ -236,6 +239,19 @@
     setLink(el.workflow, model.workflowLink(row, mode));
     setLink(el.evidence, model.evidenceLink(observation, mode));
     renderHeadlines(observation);
+    const readiness = model.readiness(row, observation, mode);
+    el.readiness.hidden = !readiness;
+    if (readiness) {
+      el.readinessHeadline.dataset.readiness = readiness.status;
+      setText(el.readinessLabel, readiness.label);
+      setText(el.readinessDescription, readiness.description);
+      setText(el.readinessFreshness, readiness.freshness);
+    } else {
+      delete el.readinessHeadline.dataset.readiness;
+      setText(el.readinessLabel, '');
+      setText(el.readinessDescription, '');
+      setText(el.readinessFreshness, '');
+    }
     setText(el.daily, limits ? `${limits.usedToday} / ${limits.daily}` : '—');
     setText(el.cloud, limits ? `${limits.browserStackUsedToday} / ${limits.browserStackDaily}` : '—');
     setText(el.capacity, 'One self-service execution at a time. Daily allowances reset at ' + model.allowanceReset() + '.' +

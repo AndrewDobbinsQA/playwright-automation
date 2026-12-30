@@ -1,3 +1,5 @@
+import { READINESS_POLICY_VERSION, READINESS_FRESHNESS_MS, READINESS_REASONS, readinessStatus, type ReadinessReason } from '../readiness/policy';
+import type { ReleaseReadiness } from '../readiness/assess-release-readiness';
 import { getFunctionalSelection, TARGETED_FUNCTIONAL_WORKFLOW_NAME, validateExecutionRequest } from './execution-contract';
 import type { SelfServiceRequest } from './execution-contract';
 import { FUNCTIONAL_OUTCOMES } from '../types/functional-result';
@@ -19,11 +21,14 @@ export interface EvidenceHeadline {
   notRecorded: number;
 }
 
+export type ReadinessHeadline = Pick<ReleaseReadiness, 'policyVersion' | 'regressionId' |
+  'status' | 'reasons' | 'assessedAt' | 'freshUntil'>;
+
 export type PublicationObservation =
   | { kind: 'not-completed' }
   | { kind: 'pending' }
   | { kind: 'unavailable' }
-  | { kind: 'published'; evidenceUrl: string; completeness: 'complete' | 'partial' | 'missing'; headlines?: EvidenceHeadline[] };
+  | { kind: 'published'; evidenceUrl: string; completeness: 'complete' | 'partial' | 'missing'; headlines?: EvidenceHeadline[]; readiness?: ReadinessHeadline };
 
 const WORKFLOWS = {
   functional: TARGETED_FUNCTIONAL_WORKFLOW_NAME,
@@ -105,6 +110,64 @@ function regressionHeadlines(components: unknown[]): EvidenceHeadline[] {
   return summaries;
 }
 
+/** Read the additive versioned headline only for the exact correlated regression.
+ * Reject unsupported or inconsistent projections rather than guessing readiness.
+ * Detailed capability and defect evidence remains on the public results page.
+ */
+function readReadiness(regression: Record<string, unknown>): ReadinessHeadline | undefined {
+  const value = record(regression.readiness);
+  if (!value || value.policyVersion !== READINESS_POLICY_VERSION ||
+      !recordedId(value.regressionId) || value.regressionId !== regression.regressionId ||
+      typeof value.assessedAt !== 'string' || value.assessedAt !== regression.finishedAt ||
+      typeof value.freshUntil !== 'string' || !Array.isArray(value.reasons) ||
+      !value.reasons.every(reason => READINESS_REASONS.some(allowed => allowed === reason)) ||
+      new Set(value.reasons).size !== value.reasons.length) return;
+  const assessedAt = Date.parse(value.assessedAt);
+  if (!Number.isFinite(assessedAt) || new Date(assessedAt).toISOString() !== value.assessedAt ||
+      new Date(assessedAt + READINESS_FRESHNESS_MS).toISOString() !== value.freshUntil) return;
+  const reasons = value.reasons as ReadinessReason[];
+  const status = readinessStatus(reasons);
+  if (status !== value.status) return;
+  const provenance = record(regression.provenance);
+  const candidate = record(value.candidate);
+  for (const key of ['framework', 'application']) {
+    const from = record(candidate?.[key]);
+    const actual = record(provenance?.[key]);
+    if (!from || !actual || from.commitSha !== actual.commitSha || from.workingTreeState !== actual.workingTreeState) return;
+  }
+  const clean = [provenance?.framework, provenance?.application].every(item => {
+    const revision = record(item);
+    return revision?.workingTreeState === 'clean' && typeof revision.commitSha === 'string' &&
+      /^[a-f0-9]{40}$/.test(revision.commitSha);
+  });
+  if (reasons.includes('unverified-revision') === clean) return;
+  const components = regression.components as unknown[];
+  const incomplete = regression.completeness !== 'complete' || regression.executionStatus !== 'completed' ||
+    components.some(item => record(item)?.executionStatus !== 'completed');
+  if (incomplete && !reasons.includes('incomplete-evidence')) return;
+  // A favourable headline requires the same complete outcomes as the original
+  // compact component projection; a malformed projection must not claim readiness.
+  if (status === 'ready' || status === 'review') {
+    const headlines = regressionHeadlines(components);
+    if (headlines.length !== 2 || headlines.some(row => row.failed !== 0 || row.notRecorded !== 0) ||
+        headlines.some(row => row.kind === 'performance' && row.other !== 0) ||
+        (headlines.some(row => row.expectedFailures > 0) !== reasons.includes('expected-failures'))) return;
+    for (const item of components) {
+      const component = record(item);
+      if (record(component?.coverage)?.completeness !== 'complete' || !Array.isArray(component?.capabilities)) return;
+      for (const item of component.capabilities) {
+        const capability = record(item);
+        const outcomes = record(capability?.outcomes);
+        if (!outcomes || capability?.completeness !== 'complete' ||
+            ['failed', 'timed-out', 'skipped', 'interrupted', 'not-assessed'].some(key => count(outcomes[key]) && outcomes[key] !== 0)) return;
+        if (status === 'ready' && ['flaky', 'unexpected-pass', 'expected-failure'].some(key => count(outcomes[key]) && outcomes[key] !== 0)) return;
+      }
+    }
+  }
+  return { policyVersion: READINESS_POLICY_VERSION, regressionId: value.regressionId, status, reasons,
+    assessedAt: value.assessedAt, freshUntil: value.freshUntil };
+}
+
 function sameStrings(value: unknown, expected: readonly string[]): boolean {
   return Array.isArray(value) && value.every(item => typeof item === 'string') &&
     value.length === expected.length && JSON.stringify([...value].sort()) === JSON.stringify([...expected].sort());
@@ -176,8 +239,10 @@ export function matchPublishedEvidence(
           return { kind: 'unavailable' };
         }
         const headlines = regressionHeadlines(regression.components);
+        const readiness = readReadiness(regression);
         matches.push({ kind: 'published', completeness: regression.completeness,
           ...(headlines.length ? { headlines } : {}),
+          ...(readiness ? { readiness } : {}),
           evidenceUrl: `${PORTFOLIO_URL}full-regression.html?record=${regression.regressionId}#evidence-heading` });
       }
     }

@@ -1825,7 +1825,120 @@
         .map(([outcome, value]) => outcomeCount(outcome, value))].join(' · ');
   }
 
-  function regressionComponent(regression, component) {
+  const readinessLabels = {
+    ready: 'Ready', review: 'Review required',
+    'not-ready': 'Not ready', 'insufficient-evidence': 'Insufficient evidence',
+  };
+  const readinessReasons = {
+    'unexpected-failures': 'Unexpected functional failures were recorded.',
+    'performance-threshold-failures': 'One or more configured performance thresholds were breached.',
+    'incomplete-evidence': 'Required regression evidence is incomplete or missing.',
+    'unverified-revision': 'The framework or application checkout was not verified as a clean release candidate.',
+    'expected-failures': 'Verified expected failures require consideration before a release decision.',
+    'flaky-tests': 'Flaky tests require investigation.',
+    'unexpected-passes': 'Unexpected passes require investigation.',
+    retries: 'Test retries require consideration.',
+  };
+
+  function readinessStatus(reasons) {
+    return reasons.some(reason => ['unexpected-failures', 'performance-threshold-failures'].includes(reason)) ? 'not-ready' :
+      reasons.some(reason => ['incomplete-evidence', 'unverified-revision'].includes(reason)) ? 'insufficient-evidence' :
+      reasons.length ? 'review' : 'ready';
+  }
+
+  // The readiness projection is additive. An old or malformed projection
+  // cannot manufacture a favourable readiness headline or suppress results.
+  function validatedReadiness(regression) {
+    const assessment = regression.readiness;
+    const validReasons = reasons => Array.isArray(reasons) &&
+      reasons.every(reason => Object.hasOwn(readinessReasons, reason)) &&
+      new Set(reasons).size === reasons.length;
+    if (!assessment || assessment.policyVersion !== 1 || assessment.regressionId !== regression.regressionId ||
+        assessment.assessedAt !== regression.finishedAt ||
+        Date.parse(assessment.freshUntil) - Date.parse(assessment.assessedAt) !== 7 * 86400000 ||
+        !validReasons(assessment.reasons) || assessment.status !== readinessStatus(assessment.reasons) ||
+        !Array.isArray(assessment.capabilities) || assessment.capabilities.length !== regressionCapabilities.length) return null;
+    for (const key of ['framework', 'application']) {
+      if (assessment.candidate?.[key]?.commitSha !== regression.provenance[key].commitSha ||
+          assessment.candidate[key].workingTreeState !== regression.provenance[key].workingTreeState) return null;
+    }
+    const combined = new Set();
+    for (const [id] of regressionCapabilities) {
+      const component = regression.components.find(entry => entry.source === (id === 'api-performance' ? 'k6' : 'playwright'));
+      const capability = component.capabilities.find(entry => entry.capabilityId === id);
+      const rows = assessment.capabilities.filter(entry => entry?.capabilityId === id);
+      const entry = rows[0];
+      if (rows.length !== 1 || entry.executionId !== component.executionId ||
+          !validReasons(entry.reasons) || entry.status !== readinessStatus(entry.reasons) ||
+          !Array.isArray(entry.verifiedIssueUrls) ||
+          !entry.verifiedIssueUrls.every(url => typeof url === 'string' && url.length > 0)) return null;
+      const outcomes = capability.outcomes;
+      const incomplete = component.executionStatus !== 'completed' || capability.completeness !== 'complete';
+      if (incomplete && !entry.reasons.includes('incomplete-evidence')) return null;
+      if (outcomes && capability.kind === 'functional') {
+        for (const [reason, present] of [
+          ['unexpected-failures', outcomes.failed > 0 || outcomes['timed-out'] > 0],
+          ['expected-failures', outcomes['expected-failure'] > 0],
+          ['flaky-tests', outcomes.flaky > 0],
+          ['unexpected-passes', outcomes['unexpected-pass'] > 0],
+        ]) {
+          if (entry.reasons.includes(reason) !== present) return null;
+        }
+      }
+      if (outcomes && capability.kind === 'performance' && outcomes.failed > 0 &&
+          !entry.reasons.includes('performance-threshold-failures')) return null;
+      for (const reason of entry.reasons) combined.add(reason);
+    }
+    if (regression.executionStatus !== 'completed' || regression.completeness !== 'complete') combined.add('incomplete-evidence');
+    if ([regression.provenance.framework, regression.provenance.application].some(revision => revision.workingTreeState !== 'clean')) combined.add('unverified-revision');
+    if (combined.size !== assessment.reasons.length || assessment.reasons.some(reason => !combined.has(reason))) return null;
+    return assessment;
+  }
+
+  function readinessPanel(assessment) {
+    const section = element('section', 'regression-readiness');
+    section.append(element('h4', '', 'Release readiness'));
+    if (!assessment) {
+      section.append(element('p', 'evidence-coverage', 'Release readiness assessment unavailable for this published snapshot.'));
+      return section;
+    }
+    const headline = element('div', 'readiness-headline');
+    headline.dataset.readiness = assessment.status;
+    headline.append(element('strong', '', readinessLabels[assessment.status]),
+      element('p', '', assessment.reasons.length ? assessment.reasons.map(reason => readinessReasons[reason]).join(' ') :
+        'All required regression criteria have been met. No concerns identified within the assessed evidence.'));
+    section.append(headline);
+    const now = Date.now();
+    section.append(element('p', 'evidence-coverage',
+      (now < Date.parse(assessment.assessedAt) ? 'Evidence timestamp is in the future. Not applicable to a current release.' :
+      now >= Date.parse(assessment.freshUntil) ? 'Recorded assessment · evidence is seven days old or older and is insufficient for a current release.' :
+        assessment.reasons.includes('unverified-revision') ? 'Recorded findings only; the release candidate is not verified.' :
+        'Applicable only to the recorded clean revision pair within seven days of completion.') +
+      ' This assessment informs release decisions and does not constitute release approval.'));
+    const details = element('details', 'evidence-provenance readiness-rationale');
+    details.append(element('summary', '', 'Assessment rationale and limitations'));
+    const list = element('ul', 'readiness-findings');
+    for (const [id, title] of regressionCapabilities) {
+      const entry = assessment.capabilities.find(row => row.capabilityId === id);
+      if (!entry.reasons.length) continue;
+      const item = element('li', '');
+      item.append(element('strong', '', title),
+        element('p', '', entry.reasons.map(reason => readinessReasons[reason]).join(' ')));
+      for (const url of entry.verifiedIssueUrls) {
+        item.append(issueReference(url) ?? element('span', '', 'Recorded issue reference unavailable.'));
+      }
+      list.append(item);
+    }
+    if (list.children.length) details.append(list);
+    details.append(element('p', '', 'The capability links below provide the original test outcomes and configured performance thresholds. Repository revisions and component identities remain in the execution details. BrowserStack coverage is recorded separately.'));
+    const policy = element('a', '', 'View assessment methodology');
+    policy.href = 'architecture/adr-015-evidence-backed-release-readiness.html';
+    details.append(policy);
+    section.append(details);
+    return section;
+  }
+
+  function regressionComponent(regression, component, readiness) {
     const performance = component.source === 'k6';
     const article = element('section', 'regression-component result-card');
     article.append(element('h4', '', performance ? 'API performance · k6' : 'Functional regression · Playwright'));
@@ -1881,6 +1994,12 @@
       const metrics = element('div', 'regression-capability-metrics');
       metrics.append(element('strong', '', regressionOutcomeText(capability.outcomes, capability.expected)),
         element('span', '', compactCoverage(capability)));
+      const assessment = readiness?.capabilities.find(entry => entry.capabilityId === id);
+      if (assessment) {
+        const label = assessment.status === 'ready' ? 'Ready' :
+          assessment.status === 'review' ? 'Review' : readinessLabels[assessment.status];
+        metrics.append(element('span', 'readiness-capability-label', label));
+      }
       item.append(heading, metrics);
       list.append(item);
     }
@@ -1909,9 +2028,11 @@
     const missing = regression.components.filter(component => component.executionStatus === null).length;
     card.append(element('p', 'regression-component-coverage',
       `${completed}/2 components complete · ${2 - completed - missing} incomplete · ${missing} missing`));
+    const readiness = validatedReadiness(regression);
+    if (regression.readiness !== undefined) card.append(readinessPanel(readiness));
     const grid = element('div', 'regression-components');
     for (const source of ['playwright', 'k6']) {
-      grid.append(regressionComponent(regression, regression.components.find(component => component.source === source)));
+      grid.append(regressionComponent(regression, regression.components.find(component => component.source === source), readiness));
     }
     card.append(grid, provenance(regression, true));
     return card;

@@ -2087,3 +2087,22 @@ button.evidence-revision-toggle:enabled:active {
   column-gap: 24px;
   row-gap: 12px;
 }
+
+/* The assessment alone receives semantic colour; capability status is neutral. */
+.regression-readiness { display: grid; gap: 10px; margin: 0 0 16px; }
+.regression-readiness h4 { margin: 0; font-family: var(--font-heading); font-size: 1.125rem; }
+.regression-readiness .readiness-headline { border-radius: 8px; padding: 16px; }
+.regression-readiness .readiness-headline strong { display: block; font-size: 1.25rem; }
+.regression-readiness .readiness-headline p { color: inherit; margin: 6px 0 0; }
+.readiness-headline[data-readiness="ready"] { color: #007a5e; background: #e6f5ef; }
+.readiness-headline[data-readiness="review"] { color: #785500; background: #fff5dc; }
+.readiness-headline[data-readiness="not-ready"] { color: #be2944; background: #ffeaee; }
+.readiness-headline[data-readiness="insufficient-evidence"] { color: #625b55; background: #efebe6; }
+.regression-capability-metrics .readiness-capability-label {
+  justify-self: end; background: #f3f2f0; color: #121a1c; border-radius: 6px;
+  padding: 3px 10px; font-weight: 500;
+}
+.readiness-findings { margin: 12px 0; padding-left: 1.25rem; }
+.readiness-findings li + li { margin-top: 12px; }
+.readiness-findings p { margin: 3px 0; }
+.readiness-findings a { display: block; margin-top: 4px; overflow-wrap: anywhere; }

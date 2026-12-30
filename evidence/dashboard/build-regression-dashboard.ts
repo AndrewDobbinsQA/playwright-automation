@@ -1,6 +1,7 @@
 import type {
   AggregatedExecutionEvidence, FunctionalCapabilitySummary, PerformanceCapabilitySummary,
 } from '../aggregation/types';
+import { assessReleaseReadiness, type ReleaseReadiness } from '../readiness/assess-release-readiness';
 import type { FullRegressionAssessment, FullRegressionSource } from '../regression/types';
 import type { ExecutionStatus, EvidenceCompleteness, ExecutionOrigin } from '../types/common';
 import type { ExecutionProvenance } from '../types/provenance';
@@ -30,6 +31,8 @@ export interface FullRegressionSummary {
   completeness: EvidenceCompleteness;
   provenance: ExecutionProvenance;
   components: RegressionComponentSummary[];
+  // Additive projection; previously published snapshots may omit it.
+  readiness?: ReleaseReadiness;
 }
 
 export interface FullRegressionDashboardGroup {
@@ -92,6 +95,7 @@ export function buildRegressionDashboard(
       completeness,
       provenance: structuredClone(plan.provenance),
       components,
+      readiness: assessReleaseReadiness(assessment),
     };
     const group = groups.get(plan.provenance.origin) ?? [];
     group.push(regression);
