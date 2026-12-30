@@ -23,6 +23,10 @@
     empty: byId('history-empty'), historyTable: byId('history-table'), statusHeading: byId('status-heading'),
   };
   const pendingStorageKey = 'self-service-pending-v1';
+  // This tab remembers only that a result was previously displayed, never
+  // its link, counts or authority. Every reload still verifies publication.
+  const publishedStorageKey = 'self-service-published-v1';
+  const publishedIds = new Set();
   const dateFormat = new Intl.DateTimeFormat('en-GB', {
     day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit',
   });
@@ -101,7 +105,7 @@
     setText(el.feedback, storageError ? 'Submission recovery storage is unavailable. Reload the page before starting another execution.' :
       submitting ? 'Sending the confirmed execution request.' :
       pending ? 'A submission is awaiting confirmation. Check the same submission before choosing another execution.' :
-        feedback || reason);
+        (available && reason ? reason : feedback || reason));
   }
 
   async function api(path, submission) {
@@ -138,6 +142,30 @@
       setText(el.scope, option.scope);
     } catch {
       storageError = true;
+    }
+  }
+
+  function restorePublishedIds() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(publishedStorageKey) || '[]');
+      if (Array.isArray(saved)) {
+        for (const id of saved.slice(-10)) {
+          if (typeof id === 'string' && /^[0-9a-f-]{36}$/.test(id)) publishedIds.add(id);
+        }
+      }
+    } catch {
+      // Presentation history is optional; it must not block submissions.
+    }
+  }
+
+  function rememberPublished(id) {
+    if (publishedIds.has(id)) return;
+    publishedIds.add(id);
+    if (publishedIds.size > 10) publishedIds.delete(publishedIds.values().next().value);
+    try {
+      sessionStorage.setItem(publishedStorageKey, JSON.stringify([...publishedIds]));
+    } catch {
+      // The current page can still remember the observed publication.
     }
   }
 
@@ -182,6 +210,7 @@
       description: 'Check the same submission to recover its recorded status.',
     } : model.status(row, mode);
     const observation = row && detail?.reservation?.id === row.id ? detail.publication : null;
+    if (row && model.evidenceLink(observation, mode)) rememberPublished(row.id);
     const activity = model.activity(row, submitting, statusFresh);
     const selection = submitting || (pending && !row) ? model.executionLabel(categories, pending.request) :
       row ? model.executionLabel(categories, row.request) : 'No execution selected';
@@ -199,7 +228,7 @@
     if (row) setText(el.statusTime, 'Requested ' + dateFormat.format(new Date(row.reservedAt)));
     const publication = submitting || (pending && !row) ? {
       label: 'Waiting for the execution request to be confirmed.', description: '', working: false,
-    } : model.publication(row, observation, mode, statusFresh);
+    } : model.publication(row, observation, mode, statusFresh, Date.now(), publishedIds.has(row?.id));
     setText(el.publication, publication.label);
     el.publicationActivity.hidden = !publication.working;
     el.publicationDescription.hidden = !publication.description;
@@ -414,9 +443,12 @@
       fill(el.category, categories, false);
       updateSelection(true);
       restorePending();
+      restorePublishedIds();
       await refresh();
       setInterval(() => { if (!document.hidden) void refresh(); }, 15_000);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) void refresh(); });
+      // A browser back/forward cache restoration may not reload the script.
+      globalThis.addEventListener('pageshow', event => { if (event.persisted) void refresh(); });
     } catch {
       categories = [];
       available = false;

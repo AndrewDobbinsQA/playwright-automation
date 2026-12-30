@@ -76,7 +76,7 @@
     }).format(next);
     return local === '00:00' ? 'midnight' : local;
   }
-  function publication(row, observation, mode, available = true, now = Date.now()) {
+  function publication(row, observation, mode, available = true, now = Date.now(), previouslyPublished = false) {
     const feedback = (label, description = '', working = false) => ({ label, description, working });
     if (!row) return feedback('Evidence will appear here when an execution has been recorded and published.');
     if (mode === 'preview') return feedback('Local demonstration only — no live execution evidence will be published.');
@@ -92,6 +92,8 @@
     if (!observation || observation.kind === 'not-completed') return feedback(
       'Checking recorded evidence…', 'Results will appear automatically when available.');
     if (observation.kind === 'pending') {
+      if (previouslyPublished) return feedback('Checking recorded evidence…',
+        'Results were previously published. We’re checking whether they are still available.');
       const observedAt = Date.parse(row.completedObservedAt);
       const delayed = Number.isFinite(observedAt) && now - observedAt >= 180_000;
       return feedback('Preparing results…', delayed ?
