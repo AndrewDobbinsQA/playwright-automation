@@ -1485,10 +1485,13 @@
         element('span', 'evidence-group-scope', scopeLabel(group.scope, shown.result) +
           (lane.id === 'cloud' ? ` · ${group.origin === 'local' ? 'Local' : 'CI'}` : '')));
       const outcome = element('span', 'evidence-group-outcome');
+      // A linked record may differ from the group's default (last complete or latest) result.
+      const selectedHistorical = shown !== (complete ?? latest);
       outcome.append(element('strong', '', shortOutcome(shown)),
-        element('span', '', complete ? 'Last complete execution' : 'No complete execution'),
+        element('span', '', selectedHistorical ? 'Selected historical execution' :
+          complete ? 'Last complete execution' : 'No complete execution'),
         time(shown.finishedAt));
-      if (shown !== latest) {
+      if (!selectedHistorical && shown !== latest) {
         outcome.append(element('span', '', 'Newer incomplete attempt'));
       }
       if (item.fresh) info.append(element('span', 'evidence-overview-new', 'New evidence'));
