@@ -26,6 +26,12 @@
     if (row.dispatchState === 'dispatching') return { label: 'Submitting', description: 'The execution request has been reserved. Waiting for GitHub to accept it.' };
     if (row.dispatchState === 'rejected') return { label: 'Dispatch rejected', description: 'GitHub did not accept this execution request.' };
     if (row.dispatchState === 'unavailable') return { label: 'Dispatch unavailable', description: 'The execution could not be submitted.' };
+    // A known, accepted dispatch can precede GitHub's first readable run
+    // observation. Do not pretend it is queued or running yet.
+    if (row.dispatchState === 'accepted' && !row.run && typeof row.runId === 'string' && /^[1-9]\d*$/.test(row.runId)) return {
+      label: 'Submitted',
+      description: 'GitHub accepted the workflow. Waiting for its first verified status.',
+    };
     if (row.observationUnavailable) return { label: 'Status unavailable', description: 'The run status could not be verified. The execution remains reserved until its status is confirmed.' };
     if (!row.run) return { label: 'Submitted', description: 'The workflow was accepted. Waiting for its first status observation.' };
     if (row.run.status === 'completed') return {
@@ -36,17 +42,15 @@
     if (row.run.status === 'in_progress') return { label: 'Running', description: mode === 'preview' ? 'The simulated workflow is running.' : 'GitHub Actions is executing the selected workflow.' };
     return { label: 'Queued', description: mode === 'preview' ? 'The simulated workflow is waiting to begin.' : 'The workflow is waiting to begin.' };
   }
-  function activity(row, observation, mode, submitting, available) {
-    const waitingForPublication = mode === 'live' && row?.run?.status === 'completed' &&
-      (!observation || observation.kind !== 'published');
-    const polling = !!row?.active || waitingForPublication;
+  function activity(row, submitting, available) {
+    const polling = !!row?.active;
     const working = submitting || (available && row?.active === true &&
-      !row.observationUnavailable && ['dispatching', 'accepted'].includes(row.dispatchState));
+      (!row.observationUnavailable || (row.dispatchState === 'accepted' && !row.run && /^[1-9]\d*$/.test(row.runId || ''))) &&
+      ['dispatching', 'accepted'].includes(row.dispatchState));
     return {
       working: !!working,
       updates: submitting || !polling ? '' : !available ?
-        'Retrying status automatically every 15 seconds.' : waitingForPublication && !row.active ?
-        'Evidence publication is checked automatically every 15 seconds.' :
+        'Retrying status automatically every 15 seconds.' :
         'Status updates automatically every 15 seconds.',
     };
   }
@@ -72,15 +76,58 @@
     }).format(next);
     return local === '00:00' ? 'midnight' : local;
   }
-  function publication(row, observation, mode) {
-    if (!row) return 'Evidence will appear here when an execution has been recorded and published.';
-    if (mode === 'preview') return 'Local demonstration only — no live execution evidence will be published.';
-    if (['rejected', 'unavailable'].includes(row.dispatchState)) return 'No workflow was confirmed for publication.';
-    if (row.run?.status !== 'completed') return 'Waiting for the workflow to complete.';
-    if (!observation || observation.kind === 'pending' || observation.kind === 'not-completed') return 'Workflow complete. Waiting for independently verified evidence to be published.';
-    if (observation.kind === 'unavailable') return 'Publication status is currently unavailable. Checking again automatically.';
-    if (observation.kind === 'published') return `Published · ${observation.completeness} evidence. View the recorded outcomes for this execution.`;
-    return 'Publication status unavailable.';
+  function publication(row, observation, mode, available = true, now = Date.now()) {
+    const feedback = (label, description = '', working = false) => ({ label, description, working });
+    if (!row) return feedback('Evidence will appear here when an execution has been recorded and published.');
+    if (mode === 'preview') return feedback('Local demonstration only — no live execution evidence will be published.');
+    if (['rejected', 'unavailable'].includes(row.dispatchState)) return feedback('No workflow was confirmed for publication.');
+    if (row.run?.status !== 'completed') return feedback('Waiting for the workflow to complete.');
+    if (observation?.kind === 'published') return feedback(`Published · ${observation.completeness} evidence. View the recorded outcomes for this execution.`);
+    // The independent publication policy admits successful and failed runs,
+    // not cancelled, skipped, timed out or other terminal conclusions.
+    if (!['success', 'failure'].includes(row.run.conclusion)) return feedback('No recorded evidence is expected for this workflow outcome.');
+    if (!available || observation?.kind === 'unavailable') return feedback(
+      'Results status unavailable',
+      'We could not check whether results have been published. We will continue checking automatically.');
+    if (!observation || observation.kind === 'not-completed') return feedback(
+      'Checking recorded evidence…', 'Results will appear automatically when available.');
+    if (observation.kind === 'pending') {
+      const observedAt = Date.parse(row.completedObservedAt);
+      const delayed = Number.isFinite(observedAt) && now - observedAt >= 180_000;
+      return feedback('Preparing results…', delayed ?
+        'Results are taking longer than expected to appear. We’ll continue checking automatically.' :
+        'Your results are being verified and published. This usually takes one to two minutes. Results will appear automatically.', true);
+    }
+    return feedback('Publication status unavailable.');
+  }
+  function headlines(observation, mode) {
+    if (mode !== 'live' || observation?.kind !== 'published' || !Array.isArray(observation.headlines) ||
+        !evidenceLink(observation, mode)) return [];
+    const seen = new Set();
+    const rows = [];
+    for (const row of observation.headlines) {
+      if (!row || !['functional', 'performance'].includes(row.kind) || seen.has(row.kind) ||
+          !['selected', 'passed', 'failed', 'expectedFailures', 'other', 'notRecorded'].every(key =>
+            Number.isSafeInteger(row[key]) && row[key] >= 0) ||
+          row.selected <= row.notRecorded ||
+          row.passed + row.failed + row.expectedFailures + row.other + row.notRecorded !== row.selected ||
+          (row.kind === 'performance' && row.expectedFailures !== 0)) return [];
+      seen.add(row.kind);
+      const metrics = [
+        { label: 'Passed / selected', value: row.passed + ' / ' + row.selected },
+        { label: 'Failed', value: String(row.failed) },
+      ];
+      if (row.kind === 'functional') metrics.push({ label: 'Expected failures', value: String(row.expectedFailures) });
+      if (row.other) metrics.push({ label: 'Other outcomes', value: String(row.other) });
+      if (row.notRecorded) metrics.push({ label: 'Not recorded', value: String(row.notRecorded) });
+      rows.push({
+        label: observation.evidenceUrl.includes('/full-regression.html?') ?
+          (row.kind === 'functional' ? 'Functional tests' : 'Performance workloads') :
+          (row.kind === 'performance' ? 'Performance workloads' : ''),
+        metrics,
+      });
+    }
+    return rows;
   }
   function blocked(limits, request, now = Date.now()) {
     if (!limits) return 'Execution availability could not be verified.';
@@ -112,7 +159,7 @@
     return value && typeof value.key === 'string' && uuid.test(value.key) &&
       categories.some(category => category.options.some(option => JSON.stringify(option.request) === JSON.stringify(value.request)));
   }
-  const model = { executionLabel, status, activity, completionFeedback, allowanceReset, publication, blocked, denied, workflowLink, evidenceLink, validPending };
+  const model = { executionLabel, status, activity, completionFeedback, allowanceReset, publication, headlines, blocked, denied, workflowLink, evidenceLink, validPending };
   if (typeof module === 'object' && module.exports) module.exports = model;
   else root.SelfServiceConsoleModel = model;
 })(globalThis);

@@ -133,7 +133,7 @@ body > main { flex: 1 0 auto; }
   font-size: clamp(1.9rem, 3vw, 2.5rem);
   letter-spacing: -0.04em;
 }
-/* Indeterminate activity reflects an active or submitting request, never a
+/* Indeterminate activity reflects workflow or publication activity, never a
    guessed completion percentage. Only a newly observed terminal transition
    plays the short completion animation. */
 .console-activity {
@@ -178,6 +178,18 @@ body > main { flex: 1 0 auto; }
   padding-top: 20px;
 }
 .console-publication p { font-size: 0.9rem; color: var(--colour-muted); }
+.console-publication #publication-description { margin-top: 12px; }
+#publication-headlines { margin-top: 16px; }
+.console-headline-group + .console-headline-group { margin-top: 16px; }
+.console-headline-group h4 { margin: 0 0 8px; font-size: 0.9rem; font-weight: 600; }
+.console-headline-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 100px), 1fr));
+  gap: 12px 16px;
+  margin: 0;
+}
+.console-headline-grid dt { font-size: 0.8rem; color: var(--colour-muted); }
+.console-headline-grid dd { margin: 3px 0 0; font-family: var(--font-heading); font-weight: 600; font-size: 1.4rem; line-height: 1.15; }
 .console-links { display: flex; gap: 8px 20px; flex-wrap: wrap; }
 .console-links a { font-size: 0.875rem; font-weight: 600; margin-top: 10px; }
 .console-limit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-block: 12px; }

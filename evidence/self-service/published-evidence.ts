@@ -1,5 +1,7 @@
 import { getFunctionalSelection, TARGETED_FUNCTIONAL_WORKFLOW_NAME, validateExecutionRequest } from './execution-contract';
 import type { SelfServiceRequest } from './execution-contract';
+import { FUNCTIONAL_OUTCOMES } from '../types/functional-result';
+import { PERFORMANCE_OUTCOMES } from '../types/performance-result';
 import type { WorkflowRun } from './github-app-client';
 import { readBoundedJson, record, type ServerFetch, UPSTREAM_TIMEOUT_MS } from './server-http';
 
@@ -7,11 +9,21 @@ export const PORTFOLIO_URL = 'https://andrewdobbinsqa.github.io/playwright-autom
 export const PUBLISHED_DASHBOARD_URL = `${PORTFOLIO_URL}execution-evidence/dashboard.json`;
 const MAX_PROJECTION_BYTES = 12 * 1024 * 1024;
 
+export interface EvidenceHeadline {
+  kind: 'functional' | 'performance';
+  selected: number;
+  passed: number;
+  failed: number;
+  expectedFailures: number;
+  other: number;
+  notRecorded: number;
+}
+
 export type PublicationObservation =
   | { kind: 'not-completed' }
   | { kind: 'pending' }
   | { kind: 'unavailable' }
-  | { kind: 'published'; evidenceUrl: string; completeness: 'complete' | 'partial' | 'missing' };
+  | { kind: 'published'; evidenceUrl: string; completeness: 'complete' | 'partial' | 'missing'; headlines?: EvidenceHeadline[] };
 
 const WORKFLOWS = {
   functional: TARGETED_FUNCTIONAL_WORKFLOW_NAME,
@@ -35,6 +47,62 @@ function recordedId(value: unknown): value is string {
 
 function completeness(value: unknown): value is 'complete' | 'partial' | 'missing' {
   return value === 'complete' || value === 'partial' || value === 'missing';
+}
+
+const FUNCTIONAL_CAPABILITIES = ['standalone-ui', 'standalone-api', 'standalone-database', 'combined-ui-api', 'combined-ui-api-database'];
+
+function count(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+}
+
+/** Display only actual, mutually exclusive recorded outcomes. Missing results
+ * are explicitly distinct from failures. Malformed or absent summaries must
+ * not invent counts or prevent a valid exact evidence link from being shown.
+ */
+function headline(value: unknown, expected: unknown): EvidenceHeadline | undefined {
+  const result = record(value);
+  const outcomes = record(result?.outcomes);
+  const kind = result?.kind;
+  if (!outcomes || (kind !== 'functional' && kind !== 'performance') ||
+      !count(expected) || !count(result?.recordedResults)) return;
+  const keys = kind === 'functional' ? FUNCTIONAL_OUTCOMES : PERFORMANCE_OUTCOMES;
+  const values = keys.map(key => outcomes[key]);
+  if (!values.every(count) || Object.keys(outcomes).length !== keys.length) return;
+  const recorded = values.reduce((sum, value) => sum + value, 0);
+  if (!Number.isSafeInteger(recorded) || recorded !== result.recordedResults || recorded > expected) return;
+  const passed = outcomes.passed as number;
+  const failed = outcomes.failed as number;
+  const expectedFailures = kind === 'functional' ? outcomes['expected-failure'] as number : 0;
+  return { kind, selected: expected, passed, failed, expectedFailures,
+    other: recorded - passed - failed - expectedFailures, notRecorded: expected - recorded };
+}
+
+function regressionHeadlines(components: unknown[]): EvidenceHeadline[] {
+  const summaries: EvidenceHeadline[] = [];
+  // Use the coordinated record itself, never another capability's latest run.
+  for (const source of ['playwright', 'k6']) {
+    const component = record(components.find(value => record(value)?.source === source));
+    const kind = source === 'playwright' ? 'functional' : 'performance';
+    const allowed = source === 'playwright' ? FUNCTIONAL_CAPABILITIES : ['api-performance'];
+    const expected = record(component?.coverage)?.expected;
+    if (!component || !Array.isArray(component.capabilities) || !count(expected) ||
+        !sameStrings(component.capabilities.map(value => record(value)?.capabilityId), allowed)) continue;
+    const total: EvidenceHeadline = { kind, selected: 0, passed: 0, failed: 0, expectedFailures: 0, other: 0, notRecorded: 0 };
+    let valid = true;
+    for (const value of component.capabilities) {
+      const capability = record(value);
+      const row = headline(capability, capability?.expected);
+      if (!row || row.kind !== kind) { valid = false; break; }
+      total.selected += row.selected;
+      total.passed += row.passed;
+      total.failed += row.failed;
+      total.expectedFailures += row.expectedFailures;
+      total.other += row.other;
+      total.notRecorded += row.notRecorded;
+    }
+    if (valid && total.selected === expected && total.selected > total.notRecorded) summaries.push(total);
+  }
+  return summaries;
 }
 
 function sameStrings(value: unknown, expected: readonly string[]): boolean {
@@ -107,7 +175,9 @@ export function matchPublishedEvidence(
             !regression.components.every(component => recordedId(record(component)?.executionId))) {
           return { kind: 'unavailable' };
         }
+        const headlines = regressionHeadlines(regression.components);
         matches.push({ kind: 'published', completeness: regression.completeness,
+          ...(headlines.length ? { headlines } : {}),
           evidenceUrl: `${PORTFOLIO_URL}full-regression.html?record=${regression.regressionId}#evidence-heading` });
       }
     }
@@ -129,7 +199,9 @@ export function matchPublishedEvidence(
               !matchesScope(group.scope, execution.result, request)) return { kind: 'unavailable' };
           const effectiveCoverage = coverage === 'missing' || capabilityCoverage === 'missing' ? 'missing' :
             coverage === 'partial' || capabilityCoverage === 'partial' ? 'partial' : 'complete';
+          const summary = headline(execution.result, record(record(execution.result)?.coverage)?.expected);
           matches.push({ kind: 'published', completeness: effectiveCoverage,
+            ...(summary && summary.selected > summary.notRecorded ? { headlines: [summary] } : {}),
             evidenceUrl: `${PORTFOLIO_URL}capabilities/${capabilityId}.html?record=${execution.executionId}#evidence-heading` });
         }
       }

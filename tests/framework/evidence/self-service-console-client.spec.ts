@@ -54,12 +54,15 @@ function browser(storage = new Map<string, string>(), initialRows: any[] = [], m
   const rows = [...initialRows];
   const publications = new Map<string, PublicationObservation>();
   let loseResponse = false, failRead = false;
+  let readHold: Promise<void> | undefined;
+  let releaseRead: (() => void) | undefined;
   let hold: Promise<void> | undefined;
   let release: (() => void) | undefined;
   let interval: (() => void) | undefined;
   let intervalMs: number | undefined;
   const fetcher = async (path: string, init: { body?: string; headers: Record<string, string> }) => {
     calls.push(path);
+    if (path === '/api/executions' && !init.body && readHold) await readHold;
     if (failRead && !init.body && path !== '/api/catalogue') throw Error('Simulated unavailable status');
     if (path === '/api/catalogue') return Response.json({ mode, categories: catalogue });
     if (path === '/api/executions' && !init.body) return Response.json({
@@ -88,6 +91,10 @@ function browser(storage = new Map<string, string>(), initialRows: any[] = [], m
     }
     throw Error('Unexpected fetch ' + path);
   };
+  let now: number | undefined;
+  class BrowserDate extends Date {
+    static now() { return now ?? Date.now(); }
+  }
   const context = {
     document: {
       getElementById: el, createElement: (tag: string) => new Element(tag),
@@ -99,7 +106,7 @@ function browser(storage = new Map<string, string>(), initialRows: any[] = [], m
       removeItem: (name: string) => storage.delete(name),
     },
     crypto: { randomUUID: () => key },
-    fetch: fetcher, AbortSignal, Intl, Date, setInterval: (callback: () => void, delay: number) => {
+    fetch: fetcher, AbortSignal, Intl, Date: BrowserDate, setInterval: (callback: () => void, delay: number) => {
       interval = callback;
       intervalMs = delay;
     },
@@ -112,9 +119,12 @@ function browser(storage = new Map<string, string>(), initialRows: any[] = [], m
     el, settle, submissions, calls, rows, storage, publications,
     loseResponse: (value: boolean) => { loseResponse = value; },
     failRead: (value: boolean) => { failRead = value; },
+    holdRead: () => { readHold = new Promise<void>(resolve => { releaseRead = resolve; }); },
+    releaseRead: () => { releaseRead?.(); readHold = undefined; },
     holdSubmission: () => { hold = new Promise<void>(resolve => { release = resolve; }); },
     releaseSubmission: () => { release?.(); hold = undefined; },
     tick: () => interval?.(),
+    setTime: (value: number) => { now = value; },
     intervalMs: () => intervalMs,
     setHidden: (hidden: boolean) => { context.document.hidden = hidden; },
   };
@@ -372,25 +382,178 @@ test('live history exposes only the selected execution’s verified portfolio ev
   const capabilityUrl = base + 'capabilities/standalone-ui.html?record=' + olderId + '#evidence-heading';
   const b = browser(new Map(), [latest, older], 'live');
   b.publications.set(id, { kind: 'pending' });
-  b.publications.set(olderId, { kind: 'published', completeness: 'partial', evidenceUrl: capabilityUrl });
+  b.publications.set(olderId, { kind: 'published', completeness: 'partial', evidenceUrl: capabilityUrl, headlines: [
+    { kind: 'functional', selected: 10, passed: 8, failed: 1, expectedFailures: 0, other: 0, notRecorded: 1 },
+  ] });
   await b.settle();
   expect(b.el('evidence-link').hidden).toBe(true);
   expect(b.el('workflow-link').attributes.href).toContain('/actions/runs/52572521072');
-  expect(b.el('publication-status').textContent).toContain('Waiting for independently verified evidence');
-  b.publications.set(id, { kind: 'published', completeness: 'complete', evidenceUrl: regressionUrl });
+  expect(b.el('publication-status').textContent).toBe('Preparing results…');
+  expect(b.el('publication-activity').hidden).toBe(false);
+  expect(b.el('publication-description').textContent).toContain('one to two minutes');
+  b.publications.set(id, { kind: 'published', completeness: 'complete', evidenceUrl: regressionUrl, headlines: [
+    { kind: 'functional', selected: 10, passed: 10, failed: 0, expectedFailures: 0, other: 0, notRecorded: 0 },
+    { kind: 'performance', selected: 2, passed: 2, failed: 0, expectedFailures: 0, other: 0, notRecorded: 0 },
+  ] });
   b.tick();
   await b.settle();
   expect(b.el('evidence-link').hidden).toBe(false);
   expect(b.el('evidence-link').attributes.href).toBe(regressionUrl);
+  expect(b.el('publication-activity').hidden).toBe(true);
+  expect(b.el('publication-description').hidden).toBe(true);
+  const summary = b.el('publication-headlines');
+  expect(summary.hidden).toBe(false);
+  expect(summary.children.map(group => group.children[0].textContent)).toEqual(['Functional tests', 'Performance workloads']);
+  expect(summary.children[0].children[1].children[0].children[1].textContent).toBe('10 / 10');
+  const originalSummary = summary.children[0];
+  b.tick();
+  await b.settle();
+  expect(summary.children[0]).toBe(originalSummary);
   const history = b.el('execution-history');
   history.listeners.click({ target: history.children[1].children[3].children[0] });
   // Do not retain the previous execution’s evidence link while loading.
   expect(b.el('evidence-link').hidden).toBe(true);
   expect(b.el('evidence-link').attributes.href).toBeUndefined();
+  expect(summary.hidden).toBe(true);
+  expect(b.el('publication-status').textContent).toBe('Checking recorded evidence…');
+  expect(b.el('publication-activity').hidden).toBe(true);
   await b.settle();
   expect(b.el('evidence-link').hidden).toBe(false);
   expect(b.el('evidence-link').attributes.href).toBe(capabilityUrl);
   expect(b.el('workflow-link').attributes.href).toContain('/actions/runs/52578426157');
   expect(b.el('publication-status').textContent).toContain('partial evidence');
+  expect(summary.hidden).toBe(false);
+  expect(summary.children[0].children[0].children[0].children[1].textContent).toBe('8 / 10');
+  expect(summary.children[0].children[0].children.map(metric => metric.children[0].textContent))
+    .toEqual(['Passed / selected', 'Failed', 'Expected failures', 'Not recorded']);
+  expect(b.submissions).toHaveLength(0);
+});
+
+test('automatic status reads leave eligible buttons charcoal and coalesce manual refresh without competing requests', async () => {
+  const b = browser();
+  await b.settle();
+  b.holdRead();
+  const before = b.calls.length;
+  b.tick();
+  expect(b.el('review-execution').disabled).toBe(false);
+  expect(b.el('refresh-status').disabled).toBe(false);
+  b.el('refresh-status').click();
+  b.tick();
+  expect(b.calls).toHaveLength(before + 1);
+  // Confirmation is actionable throughout a background read. The exact
+  // persisted submission waits for that read instead of competing with it.
+  b.el('review-execution').click();
+  expect(b.el('confirm-execution').disabled).toBe(false);
+  b.el('confirm-execution').click();
+  expect(b.el('status-value').textContent).toBe('Submitting');
+  expect(b.submissions).toHaveLength(0);
+  expect(b.storage.has(savedKey)).toBe(true);
+  b.releaseRead();
+  await b.settle();
+  expect(b.submissions).toHaveLength(1);
+  expect(b.el('review-execution').disabled).toBe(true);
+  expect(b.el('refresh-status').disabled).toBe(false);
+});
+
+test('known active execution retains the disabled run control during background polling and enables it after completion', async () => {
+  const row = {
+    id, request: { requestVersion: 1, kind: 'full-regression' }, reservedAt: '2026-12-29T12:00:00.000Z',
+    active: true, dispatchState: 'accepted', runId: '1', observationUnavailable: true,
+    run: null as any,
+  };
+  const b = browser(new Map(), [row], 'live');
+  await b.settle();
+  expect(b.el('status-value').textContent).toBe('Submitted');
+  expect(b.el('status-activity').hidden).toBe(false);
+  expect(b.el('review-execution').disabled).toBe(true);
+  b.holdRead();
+  b.tick();
+  expect(b.el('review-execution').disabled).toBe(true);
+  expect(b.el('refresh-status').disabled).toBe(false);
+  row.run = { status: 'in_progress', conclusion: null, attempt: 1, runId: '1' };
+  row.observationUnavailable = false;
+  b.releaseRead();
+  await b.settle();
+  expect(b.el('status-value').textContent).toBe('Running');
+  expect(b.el('review-execution').disabled).toBe(true);
+  row.run.status = 'completed';
+  row.run.conclusion = 'success';
+  row.active = false;
+  b.tick();
+  await b.settle();
+  expect(b.el('status-value').textContent).toBe('Completed successfully');
+  expect(b.el('review-execution').disabled).toBe(false);
+  expect(b.el('publication-headlines').hidden).toBe(true);
+  expect(b.submissions).toHaveLength(0);
+});
+
+test('live publication preparation survives status polling, warns after three minutes and recovers automatically', async () => {
+  const doneAt = Date.UTC(2026, 11, 30, 12);
+  const row = {
+    id, request: { requestVersion: 1, kind: 'functional', selection: 'standalone-ui-chromium' },
+    reservedAt: new Date(doneAt - 600_000).toISOString(), completedObservedAt: undefined as string | undefined,
+    active: true, dispatchState: 'accepted', runId: '1', observationUnavailable: false,
+    run: { status: 'in_progress', conclusion: null as string | null, attempt: 1, runId: '1' },
+  };
+  const b = browser(new Map(), [row], 'live');
+  b.setTime(doneAt);
+  await b.settle();
+  expect(b.el('review-execution').disabled).toBe(true);
+  expect(b.el('status-activity').hidden).toBe(false);
+  expect(b.el('publication-activity').hidden).toBe(true);
+  row.active = false;
+  row.run.status = 'completed';
+  row.run.conclusion = 'success';
+  row.completedObservedAt = new Date(doneAt).toISOString();
+  b.publications.set(id, { kind: 'pending' });
+  b.tick();
+  await b.settle();
+  expect(b.el('status-value').textContent).toBe('Completed successfully');
+  expect(b.el('status-activity').hidden).toBe(true);
+  expect(b.el('status-updates').hidden).toBe(true);
+  expect(b.el('publication-status').textContent).toBe('Preparing results…');
+  expect(b.el('publication-activity').hidden).toBe(false);
+  expect(b.el('publication-description').textContent).toContain('one to two minutes');
+  expect(b.el('publication-description').textContent).toContain('Results will appear automatically');
+  expect(b.el('workflow-link').hidden).toBe(false);
+  expect(b.el('publication-headlines').hidden).toBe(true);
+  expect(b.el('review-execution').disabled).toBe(false);
+  b.setTime(doneAt + 179_999);
+  b.holdRead();
+  b.tick();
+  expect(b.el('review-execution').disabled).toBe(false);
+  expect(b.el('refresh-status').disabled).toBe(false);
+  expect(b.el('publication-activity').hidden).toBe(false);
+  b.releaseRead();
+  await b.settle();
+  expect(b.el('publication-description').textContent).toContain('one to two minutes');
+  b.setTime(doneAt + 180_000);
+  b.tick();
+  await b.settle();
+  expect(b.el('publication-description').textContent).toContain('taking longer than expected');
+  expect(b.el('publication-activity').hidden).toBe(false);
+  expect(b.el('status-value').textContent).toBe('Completed successfully');
+  b.failRead(true);
+  b.tick();
+  await b.settle();
+  expect(b.el('publication-status').textContent).toBe('Results status unavailable');
+  expect(b.el('publication-activity').hidden).toBe(true);
+  b.failRead(false);
+  b.tick();
+  await b.settle();
+  expect(b.el('publication-description').textContent).toContain('taking longer than expected');
+  expect(b.el('publication-activity').hidden).toBe(false);
+  b.publications.set(id, { kind: 'published', completeness: 'complete',
+    evidenceUrl: 'https://andrewdobbinsqa.github.io/playwright-automation/capabilities/standalone-ui.html?record=' + id + '#evidence-heading',
+    headlines: [{ kind: 'functional', selected: 10, passed: 10, failed: 0, expectedFailures: 0, other: 0, notRecorded: 0 }],
+  });
+  b.tick();
+  await b.settle();
+  expect(b.el('publication-status').textContent).toContain('complete evidence');
+  expect(b.el('publication-activity').hidden).toBe(true);
+  expect(b.el('publication-description').hidden).toBe(true);
+  expect(b.el('publication-headlines').hidden).toBe(false);
+  expect(b.el('evidence-link').hidden).toBe(false);
+  expect(b.el('status-value').textContent).toBe('Completed successfully');
   expect(b.submissions).toHaveLength(0);
 });

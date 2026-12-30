@@ -260,13 +260,17 @@ test('console has explicitly labelled controls, confirmation, live status and se
 test('presentation keeps workflow success distinct from published test outcomes', () => {
   const row = { dispatchState: 'accepted', run: { status: 'completed', conclusion: 'success' } };
   expect(model.status(row)).toMatchObject({ label: 'Completed successfully', description: expect.stringContaining('actual test outcomes') });
-  expect(model.publication(row, { kind: 'pending' }, 'live')).toContain('Waiting for independently verified evidence');
-  expect(model.publication(row, { kind: 'published', completeness: 'partial' }, 'live')).toContain('partial evidence');
+  expect(model.publication(row, { kind: 'pending' }, 'live')).toMatchObject({ label: 'Preparing results…', working: true });
+  expect(model.publication(row, { kind: 'published', completeness: 'partial' }, 'live').label).toContain('partial evidence');
 });
 
 test('unconfirmed and unavailable executions retain clear operator feedback', () => {
   expect(model.status({ dispatchState: 'uncertain' }).description).toContain('remain blocked');
   expect(model.status({ dispatchState: 'accepted', observationUnavailable: true }).label).toBe('Status unavailable');
+  expect(model.status({ dispatchState: 'accepted', runId: '123', run: null, observationUnavailable: true }))
+    .toMatchObject({ label: 'Submitted', description: expect.stringContaining('first verified status') });
+  expect(model.status({ dispatchState: 'accepted', runId: '123', run: { status: 'in_progress' }, observationUnavailable: true }).label)
+    .toBe('Status unavailable');
   expect(model.status({ dispatchState: 'accepted', run: { status: 'completed', conclusion: 'failure' } }).label).toBe('Completed with failure');
 });
 
@@ -364,15 +368,52 @@ test('the actual UTC reset boundary is presented in the operator’s local time 
   expect(model.allowanceReset(Date.UTC(2026, 2, 29, 12), 'Europe/London')).toBe('01:00');
 });
 
-test('publication polling is independent of the workflow activity indicator and stops presenting progress after publication', () => {
+test('publication progress is independent of workflow activity and retains the original conclusion', () => {
   const terminal = { active: false, dispatchState: 'accepted', run: { status: 'completed', conclusion: 'success' } };
-  expect(model.activity(terminal, { kind: 'pending' }, 'live', false, true)).toMatchObject({
-    working: false, updates: expect.stringContaining('automatically'),
+  expect(model.activity(terminal, false, true)).toEqual({ working: false, updates: '' });
+  expect(model.publication(terminal, { kind: 'pending' }, 'live')).toMatchObject({
+    label: 'Preparing results…', working: true, description: expect.stringContaining('one to two minutes'),
   });
-  expect(model.activity(terminal, { kind: 'published' }, 'live', false, true)).toEqual({ working: false, updates: '' });
-  expect(model.activity(terminal, { kind: 'pending' }, 'preview', false, true)).toEqual({ working: false, updates: '' });
+  expect(model.publication(terminal, { kind: 'published', completeness: 'complete' }, 'live')).toMatchObject({
+    label: expect.stringContaining('complete evidence'), working: false, description: '',
+  });
+  expect(model.status(terminal).label).toBe('Completed successfully');
   const uncertain = { active: true, dispatchState: 'uncertain', observationUnavailable: true };
-  expect(model.activity(uncertain, null, 'live', false, true)).toMatchObject({ working: false, updates: expect.stringContaining('automatically') });
+  expect(model.activity(uncertain, false, true)).toMatchObject({ working: false, updates: expect.stringContaining('automatically') });
+});
+
+test('publication delay is measured from the recorded terminal observation, not the execution request', () => {
+  const completed = Date.UTC(2026, 11, 30, 12);
+  const row = { active: false, dispatchState: 'accepted', run: { status: 'completed', conclusion: 'failure' },
+    reservedAt: new Date(completed - 600_000).toISOString(), completedObservedAt: new Date(completed).toISOString() };
+  const waiting = { kind: 'pending' };
+  expect(model.publication(row, waiting, 'live', true, completed + 179_999).description).toContain('one to two minutes');
+  expect(model.publication(row, waiting, 'live', true, completed + 180_000)).toMatchObject({
+    label: 'Preparing results…', working: true, description: expect.stringContaining('taking longer than expected'),
+  });
+  expect(model.status(row).label).toBe('Completed with failure');
+  for (const value of [undefined, 'invalid', new Date(completed + 500_000).toISOString()]) {
+    expect(model.publication({ ...row, completedObservedAt: value }, waiting, 'live', true, completed + 180_000).description)
+      .toContain('one to two minutes');
+  }
+});
+
+test('only eligible live pending evidence shows preparation; failed status reads and preview do not imply publication', () => {
+  const terminal = { active: false, dispatchState: 'accepted', run: { status: 'completed', conclusion: 'success' } };
+  expect(model.publication(terminal, null, 'live')).toMatchObject({ label: 'Checking recorded evidence…', working: false });
+  expect(model.publication(terminal, { kind: 'not-completed' }, 'live')).toMatchObject({ label: 'Checking recorded evidence…', working: false });
+  expect(model.publication(terminal, { kind: 'unavailable' }, 'live')).toMatchObject({
+    label: 'Results status unavailable', working: false, description: expect.stringContaining('continue checking automatically'),
+  });
+  expect(model.publication(terminal, { kind: 'pending' }, 'live', false)).toMatchObject({ label: 'Results status unavailable', working: false });
+  expect(model.publication(terminal, { kind: 'pending' }, 'preview')).toMatchObject({ label: expect.stringContaining('Local demonstration only'), working: false });
+  for (const conclusion of ['cancelled', 'skipped', 'timed_out', 'neutral', 'startup_failure', 'stale', 'action_required']) {
+    expect(model.publication({ ...terminal, run: { status: 'completed', conclusion } }, { kind: 'pending' }, 'live'))
+      .toEqual({ label: 'No recorded evidence is expected for this workflow outcome.', description: '', working: false });
+  }
+  expect(model.publication({ ...terminal, run: { status: 'in_progress' } }, { kind: 'pending' }, 'live')).toMatchObject({
+    label: 'Waiting for the workflow to complete.', working: false,
+  });
 });
 
 test('completion feedback only animates an observed terminal transition for the same execution', () => {
@@ -456,4 +497,18 @@ test('inline confirmation and internal actions retain the portfolio interaction 
   expect(css).toMatch(/@media \(hover: hover\) and \(pointer: fine\)\s*\{[^]*?\.history-action:not\(:disabled\):hover\s*\{[^}]*text-decoration:\s*underline;/);
   expect(css).toMatch(/\.history-action:not\(:disabled\):active\s*\{[^}]*background-color:\s*var\(--colour-interaction-tint\);/);
   expect(css).not.toMatch(/\.history-current:(?:hover|active)/);
+});
+
+test('headline presentation requires a verified link, live mode and internally consistent counts', () => {
+  const observation = { kind: 'published', completeness: 'complete',
+    evidenceUrl: 'https://andrewdobbinsqa.github.io/playwright-automation/capabilities/standalone-ui.html?record=' + id + '#evidence-heading',
+    headlines: [{ kind: 'functional', selected: 10, passed: 10, failed: 0, expectedFailures: 0, other: 0, notRecorded: 0 }] };
+  expect(model.headlines(observation, 'live')).toEqual([{ label: '', metrics: [
+    { label: 'Passed / selected', value: '10 / 10' },
+    { label: 'Failed', value: '0' }, { label: 'Expected failures', value: '0' },
+  ] }]);
+  expect(model.headlines(observation, 'preview')).toEqual([]);
+  expect(model.headlines({ ...observation, evidenceUrl: 'https://example.test/' }, 'live')).toEqual([]);
+  expect(model.headlines({ ...observation, headlines: [{ ...observation.headlines[0], passed: 11 }] }, 'live')).toEqual([]);
+  expect(model.headlines({ ...observation, kind: 'pending' }, 'live')).toEqual([]);
 });
