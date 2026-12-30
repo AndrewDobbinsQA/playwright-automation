@@ -76,14 +76,14 @@ function browser(storage = new Map<string, string>(), initialRows: any[] = [], m
       submissions.push(submission);
       expect(init.headers['X-Self-Service-Request']).toBe('1');
       expect(JSON.parse(storage.get(savedKey)!)).toEqual(submission);
-      if (!rows.length) rows.push({
+      if (!rows.some(row => row.id === id)) rows.unshift({
         id, request: submission.request, reservedAt: '2026-12-29T12:00:00.000Z',
         active: true, dispatchState: 'accepted', runId: '1', observationUnavailable: false,
         run: { status: 'queued', conclusion: null, attempt: 1, runId: '1' },
       });
       if (hold) await hold;
       if (loseResponse) throw Error('Simulated disconnected browser');
-      return Response.json({ kind: submissions.length > 1 || initialRows.length ? 'existing' : 'reserved', reservation: rows[0] });
+      return Response.json({ kind: submissions.length > 1 ? 'existing' : 'reserved', reservation: rows.find(row => row.id === id) });
     }
     if (path.startsWith('/api/executions/')) {
       const row = rows.find(row => path === '/api/executions/' + row.id);
@@ -95,7 +95,9 @@ function browser(storage = new Map<string, string>(), initialRows: any[] = [], m
   class BrowserDate extends Date {
     static now() { return now ?? Date.now(); }
   }
+  const pageEvents = new Map<string, (event: { persisted: boolean }) => void>();
   const context = {
+    addEventListener: (name: string, callback: (event: { persisted: boolean }) => void) => { pageEvents.set(name, callback); },
     document: {
       getElementById: el, createElement: (tag: string) => new Element(tag),
       activeElement: null, hidden: false, addEventListener: () => {},
@@ -124,6 +126,7 @@ function browser(storage = new Map<string, string>(), initialRows: any[] = [], m
     holdSubmission: () => { hold = new Promise<void>(resolve => { release = resolve; }); },
     releaseSubmission: () => { release?.(); hold = undefined; },
     tick: () => interval?.(),
+    pageShow: (persisted: boolean) => pageEvents.get('pageshow')?.({ persisted }),
     setTime: (value: number) => { now = value; },
     intervalMs: () => intervalMs,
     setHidden: (hidden: boolean) => { context.document.hidden = hidden; },
@@ -555,5 +558,125 @@ test('live publication preparation survives status polling, warns after three mi
   expect(b.el('publication-headlines').hidden).toBe(false);
   expect(b.el('evidence-link').hidden).toBe(false);
   expect(b.el('status-value').textContent).toBe('Completed successfully');
+  expect(b.submissions).toHaveLength(0);
+});
+
+
+test('the fifth accepted execution shows its current daily limit automatically when it completes', async () => {
+  const earlier = Array.from({ length: 4 }, (_, index) => ({
+    id: '18cbecb4-dab5-474a-8e3c-1db72f792e9' + index,
+    request: { requestVersion: 1, kind: 'full-regression' },
+    reservedAt: '2026-12-29T11:00:00.000Z',
+    active: false, dispatchState: 'accepted', runId: String(index + 2), observationUnavailable: false,
+    run: { status: 'completed', conclusion: 'success', attempt: 1, runId: String(index + 2) },
+  }));
+  const b = browser(new Map(), earlier, 'live');
+  await b.settle();
+  expect(b.el('daily-limit').textContent).toBe('4 / 5');
+  b.el('execution-category').change('browserstack');
+  b.el('review-execution').click();
+  b.el('confirm-execution').click();
+  await b.settle();
+  expect(b.el('daily-limit').textContent).toBe('5 / 5');
+  expect(b.el('cloud-limit').textContent).toBe('1 / 2');
+  expect(b.el('review-execution').disabled).toBe(true);
+  expect(b.el('selection-feedback').textContent).toBe('An execution is already active.');
+  b.rows[0].active = false;
+  b.rows[0].run.status = 'completed';
+  b.rows[0].run.conclusion = 'success';
+  b.tick();
+  await b.settle();
+  expect(b.el('review-execution').disabled).toBe(true);
+  expect(b.el('selection-feedback').textContent).toBe('The daily execution allowance has been reached.');
+  expect(b.el('refresh-status').disabled).toBe(false);
+  expect(b.submissions).toHaveLength(1);
+});
+
+test('cloud allowance feedback replaces a submission acknowledgement without requiring a reload', async () => {
+  const earlier = {
+    id: '18cbecb4-dab5-474a-8e3c-1db72f792e96',
+    request: { requestVersion: 1, kind: 'browserstack', browser: 'chrome', scenario: 'homepage' },
+    reservedAt: '2026-12-29T11:00:00.000Z',
+    active: false, dispatchState: 'accepted', runId: '2', observationUnavailable: false,
+    run: { status: 'completed', conclusion: 'success', attempt: 1, runId: '2' },
+  };
+  const b = browser(new Map(), [earlier], 'live');
+  await b.settle();
+  b.el('execution-category').change('browserstack');
+  b.el('review-execution').click();
+  b.el('confirm-execution').click();
+  await b.settle();
+  b.rows[0].active = false;
+  b.rows[0].run.status = 'completed';
+  b.rows[0].run.conclusion = 'success';
+  b.tick();
+  await b.settle();
+  expect(b.el('cloud-limit').textContent).toBe('2 / 2');
+  expect(b.el('daily-limit').textContent).toBe('2 / 5');
+  expect(b.el('selection-feedback').textContent).toBe('The daily cloud browser allowance has been reached.');
+  expect(b.el('review-execution').disabled).toBe(true);
+  b.el('execution-category').change('full-regression');
+  expect(b.el('review-execution').disabled).toBe(false);
+  expect(b.el('selection-feedback').textContent).toBe('');
+});
+
+test('returning to a previously published run rechecks evidence rather than replaying publication preparation', async () => {
+  const row = {
+    id, request: { requestVersion: 1, kind: 'functional', selection: 'standalone-ui-chromium' },
+    reservedAt: '2026-12-29T12:00:00.000Z',
+    active: false, dispatchState: 'accepted', runId: '1', observationUnavailable: false,
+    run: { status: 'completed', conclusion: 'success', attempt: 1, runId: '1' },
+  };
+  const published: PublicationObservation = { kind: 'published', completeness: 'complete',
+    evidenceUrl: 'https://andrewdobbinsqa.github.io/playwright-automation/capabilities/standalone-ui.html?record=' + id + '#evidence-heading',
+    headlines: [{ kind: 'functional', selected: 10, passed: 10, failed: 0, expectedFailures: 0, other: 0, notRecorded: 0 }],
+  };
+  const storage = new Map<string, string>();
+  const b = browser(storage, [row], 'live');
+  b.publications.set(id, published);
+  await b.settle();
+  expect(b.el('publication-status').textContent).toContain('Published');
+  expect(JSON.parse(storage.get('self-service-published-v1')!)).toEqual([id]);
+  expect(b.el('evidence-link').hidden).toBe(false);
+
+  // Browser Back can reload the document. A stored marker alone cannot
+  // authorise an evidence link or headline counts.
+  const returning = browser(storage, [row], 'live');
+  returning.publications.set(id, { kind: 'pending' });
+  await returning.settle();
+  expect(returning.el('publication-status').textContent).toBe('Checking recorded evidence…');
+  expect(returning.el('publication-description').textContent).toContain('previously published');
+  expect(returning.el('publication-activity').hidden).toBe(true);
+  expect(returning.el('publication-headlines').hidden).toBe(true);
+  expect(returning.el('evidence-link').hidden).toBe(true);
+  returning.publications.set(id, published);
+  returning.tick();
+  await returning.settle();
+  expect(returning.el('publication-status').textContent).toContain('Published');
+  expect(returning.el('evidence-link').attributes.href).toBe(published.evidenceUrl);
+  expect(returning.el('publication-headlines').hidden).toBe(false);
+  expect(returning.submissions).toHaveLength(0);
+});
+
+test('a restored browser back-forward cache refreshes the verified record without replaying preparation', async () => {
+  const row = {
+    id, request: { requestVersion: 1, kind: 'functional', selection: 'standalone-ui-chromium' },
+    reservedAt: '2026-12-29T12:00:00.000Z',
+    active: false, dispatchState: 'accepted', runId: '1', observationUnavailable: false,
+    run: { status: 'completed', conclusion: 'success', attempt: 1, runId: '1' },
+  };
+  const b = browser(new Map(), [row], 'live');
+  b.publications.set(id, { kind: 'published', completeness: 'complete',
+    evidenceUrl: 'https://andrewdobbinsqa.github.io/playwright-automation/capabilities/standalone-ui.html?record=' + id + '#evidence-heading' });
+  await b.settle();
+  const before = b.calls.length;
+  b.pageShow(false);
+  expect(b.calls).toHaveLength(before);
+  b.publications.set(id, { kind: 'pending' });
+  b.pageShow(true);
+  await b.settle();
+  expect(b.calls.slice(before)).toContain('/api/executions/' + id);
+  expect(b.el('publication-status').textContent).toBe('Checking recorded evidence…');
+  expect(b.el('publication-activity').hidden).toBe(true);
   expect(b.submissions).toHaveLength(0);
 });

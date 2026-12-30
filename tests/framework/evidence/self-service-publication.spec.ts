@@ -183,6 +183,46 @@ test('refreshes pending publication after the bounded interval and handles faile
   ]) expect(await createPublishedEvidenceReader(fetcher, () => now)(functional, run)).toEqual({ kind: 'unavailable' });
 });
 
+test('overlapping console reads share a single canonical projection and correlate each exact run', async () => {
+  const { projection, group, execution } = executionFixture();
+  const older = { ...run, runId: '12345' };
+  group.executions.push({ ...execution, executionId: 'older-id',
+    provenance: { ...execution.provenance, runId: older.runId } });
+  let calls = 0;
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  const reader = createPublishedEvidenceReader(async () => {
+    calls++;
+    await held;
+    return Response.json(projection);
+  }, () => now);
+  const first = reader(functional, run);
+  const returning = reader(functional, run);
+  const historical = reader(functional, older);
+  expect(calls).toBe(1);
+  release();
+  expect(await first).toEqual(expected('standalone-ui'));
+  expect(await returning).toEqual(expected('standalone-ui'));
+  const olderExpected = { ...expected('standalone-ui'), evidenceUrl:
+    PORTFOLIO_URL + 'capabilities/standalone-ui.html?record=older-id#evidence-heading' };
+  expect(await historical).toEqual(olderExpected);
+  // Reading one history entry must not evict the other immediately.
+  expect(await reader(functional, run)).toEqual(expected('standalone-ui'));
+  expect(await reader(functional, older)).toEqual(olderExpected);
+  expect(calls).toBe(1);
+});
+
+test('previously published correlations expire and never keep linking retired or unavailable evidence indefinitely', async () => {
+  const { projection } = executionFixture();
+  let clock = now;
+  let response = projection;
+  const reader = createPublishedEvidenceReader(async () => Response.json(response), () => clock);
+  expect(await reader(functional, run)).toEqual(expected('standalone-ui'));
+  response = { ...projection, capabilities: [] };
+  clock += 30_000;
+  expect(await reader(functional, run)).toEqual({ kind: 'pending' });
+});
+
 const functionalOutcomes = (changes: Record<string, number> = {}) => ({
   passed: 10, failed: 0, flaky: 0, 'expected-failure': 0, 'unexpected-pass': 0,
   skipped: 0, 'timed-out': 0, interrupted: 0, ...changes,

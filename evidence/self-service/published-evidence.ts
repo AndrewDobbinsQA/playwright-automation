@@ -211,31 +211,41 @@ export function matchPublishedEvidence(
 }
 
 export function createPublishedEvidenceReader(fetcher: ServerFetch = fetch, clock: () => number = Date.now) {
-  // Cache only a small correlation result, never the potentially large dashboard.
-  let cache: { key: string; until: number; observation: PublicationObservation } | undefined;
-  let reading = false;
-  return async (request: SelfServiceRequest, run: WorkflowRun): Promise<PublicationObservation> => {
-    if (run.status !== 'completed') return { kind: 'not-completed' };
-    const key = JSON.stringify([request, run.runId, run.attempt, run.headSha]);
-    if (cache?.key === key && clock() < cache.until) return cache.observation;
-    // Avoid concurrent large projection reads from multiple console tabs.
-    if (reading) return { kind: 'pending' };
-    reading = true;
-    let observation: PublicationObservation;
+  // Keep a bounded cache of small, exact correlation results, not dashboards.
+  const cache = new Map<string, { until: number; observation: PublicationObservation }>();
+  let reading: Promise<unknown> | undefined;
+
+  async function readProjection(): Promise<unknown> {
     try {
       const response = await fetcher(PUBLISHED_DASHBOARD_URL, {
         method: 'GET', redirect: 'error', headers: { Accept: 'application/json', 'Cache-Control': 'no-cache' },
         signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
       });
-      observation = response.ok
-        ? matchPublishedEvidence(await readBoundedJson(response, MAX_PROJECTION_BYTES), request, run)
-        : { kind: 'unavailable' };
+      return response.ok ? await readBoundedJson(response, MAX_PROJECTION_BYTES) : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  return async (request: SelfServiceRequest, run: WorkflowRun): Promise<PublicationObservation> => {
+    if (run.status !== 'completed') return { kind: 'not-completed' };
+    const key = JSON.stringify([request, run.runId, run.attempt, run.headSha]);
+    const cached = cache.get(key);
+    if (cached && clock() < cached.until) return cached.observation;
+
+    // A return to the console (or another tab) may overlap a check already
+    // in progress. Share the bounded read, but correlate each run independently.
+    // Being busy is not evidence that publication is pending.
+    reading ??= readProjection().finally(() => { reading = undefined; });
+    let observation: PublicationObservation;
+    try {
+      observation = matchPublishedEvidence(await reading, request, run);
     } catch {
       observation = { kind: 'unavailable' };
-    } finally {
-      reading = false;
     }
-    cache = { key, until: clock() + 30_000, observation };
+    cache.delete(key);
+    cache.set(key, { until: clock() + 30_000, observation });
+    if (cache.size > 10) cache.delete(cache.keys().next().value!);
     return observation;
   };
 }
