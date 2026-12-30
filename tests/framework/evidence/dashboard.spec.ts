@@ -3058,3 +3058,71 @@ test.describe('Latest linked evidence navigation', () => {
     expect(view.content.findClass('evidence-latest-link')).toHaveLength(0);
   });
 });
+
+test('full regression renders the original readiness finding and neutral capability labels', async () => {
+  const data = regressionResult();
+  const issue = 'https://github.com/AndrewDobbinsQA/playwright-automation/issues/42';
+  data.readiness = {
+    policyVersion: 1, regressionId: data.regressionId, assessedAt: data.finishedAt,
+    candidate: { framework: data.provenance.framework, application: data.provenance.application },
+    freshUntil: new Date(Date.parse(data.finishedAt) + 7 * 86400000).toISOString(),
+    status: 'not-ready', reasons: ['unexpected-failures', 'unverified-revision', 'expected-failures'],
+    capabilities: data.components.flatMap(component => component.capabilities.map(capability => {
+      const reasons = capability.capabilityId === 'standalone-api' ? ['unexpected-failures'] as const :
+        capability.capabilityId === 'combined-ui-api-database' ? ['expected-failures'] as const : [];
+      return { capabilityId: capability.capabilityId, executionId: component.executionId,
+        status: capability.capabilityId === 'standalone-api' ? 'not-ready' :
+          capability.capabilityId === 'combined-ui-api-database' ? 'review' : 'ready',
+        reasons: [...reasons], verifiedIssueUrls: capability.capabilityId === 'combined-ui-api-database' ? [issue] : [] };
+    })),
+  };
+  const view = await renderRegressions(regressionGroup(data));
+  expect(view.content.findClass('readiness-headline')).toHaveLength(1);
+  expect(view.content.findClass('readiness-headline')[0].textContent).toContain('Not ready');
+  expect(view.content.findClass('readiness-headline')[0].textContent).toContain('clean release candidate');
+  expect(view.content.findClass('readiness-headline')[0].textContent).toContain('Verified expected failures require consideration before a release decision.');
+  expect(view.content.textContent).toContain('This assessment informs release decisions and does not constitute release approval.');
+  expect(view.content.findClass('readiness-capability-label').map(node => node.textContent)).toEqual(
+    ['Ready', 'Not ready', 'Ready', 'Ready', 'Review', 'Ready']);
+  expect(view.content.findClass('evidence-issue-link').some(node => node.href === issue)).toBe(true);
+  expect(view.content.findClass('regression-result-count').map(node => node.textContent)).toEqual(['3/5', '2/2']);
+  data.readiness.status = 'ready';
+  const invalid = await renderRegressions(regressionGroup(data));
+  expect(invalid.content.findClass('readiness-headline')).toHaveLength(0);
+  expect(invalid.content.findClass('readiness-capability-label')).toHaveLength(0);
+  expect(invalid.content.textContent).toContain('Release readiness assessment unavailable');
+  expect(invalid.content.findClass('regression-result-count').map(node => node.textContent)).toEqual(['3/5', '2/2']);
+});
+
+test('full regression distinguishes met criteria from release approval in the ready headline', async () => {
+  const data = regressionResult();
+  data.provenance.application.workingTreeState = 'clean';
+  for (const component of data.components) {
+    for (const capability of component.capabilities) {
+      if (capability.kind !== 'functional' || !capability.outcomes) continue;
+      capability.outcomes.passed = capability.recordedResults;
+      capability.outcomes.failed = 0;
+      capability.outcomes['expected-failure'] = 0;
+    }
+  }
+  data.readiness = {
+    policyVersion: 1, regressionId: data.regressionId, assessedAt: data.finishedAt,
+    candidate: { framework: data.provenance.framework, application: data.provenance.application },
+    freshUntil: new Date(Date.parse(data.finishedAt) + 7 * 86400000).toISOString(),
+    status: 'ready', reasons: [],
+    capabilities: data.components.flatMap(component => component.capabilities.map(capability => ({
+      capabilityId: capability.capabilityId, executionId: component.executionId,
+      status: 'ready' as const, reasons: [], verifiedIssueUrls: [],
+    }))),
+  };
+  const view = await renderRegressions(regressionGroup(data));
+  const headline = view.content.findClass('readiness-headline')[0];
+  expect(headline.dataset.readiness).toBe('ready');
+  const label = headline.children[0];
+  if (typeof label === 'string') throw new Error('Expected readiness headline element');
+  expect(label.textContent).toBe('Ready');
+  expect(headline.textContent).toContain(
+    'All required regression criteria have been met. No concerns identified within the assessed evidence.');
+  expect(view.content.textContent).toContain('This assessment informs release decisions and does not constitute release approval.');
+  expect(view.content.findClass('readiness-capability-label').map(node => node.textContent)).toEqual(Array(6).fill('Ready'));
+});

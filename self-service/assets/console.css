@@ -299,3 +299,15 @@ body > main { flex: 1 0 auto; }
   .console-history-table td:last-child { padding: 0; text-align: left; }
   .console-history-table .history-action { text-align: left; }
 }
+
+/* Semantic colour is reserved for the overall release readiness headline. */
+.console-readiness { margin-top: 16px; }
+.console-readiness h4 { margin: 0 0 8px; font-size: 0.9rem; font-weight: 600; }
+.console-readiness .readiness-headline { border-radius: 8px; padding: 12px; }
+.console-readiness .readiness-headline strong { display: block; font-size: 1.1rem; }
+.console-readiness .readiness-headline p { color: inherit; margin: 6px 0 0; }
+.console-readiness .console-muted { margin: 8px 0 0; }
+.readiness-headline[data-readiness="ready"] { color: #007a5e; background: #e6f5ef; }
+.readiness-headline[data-readiness="review"] { color: #785500; background: #fff5dc; }
+.readiness-headline[data-readiness="not-ready"] { color: #be2944; background: #ffeaee; }
+.readiness-headline[data-readiness="insufficient-evidence"] { color: #625b55; background: #efebe6; }

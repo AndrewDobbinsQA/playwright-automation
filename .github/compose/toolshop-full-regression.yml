@@ -1,0 +1,10 @@
+# Full regression must exercise the pinned Toolshop checkout without stamping
+# a new version.ts or updating its dependency lockfile during provisioning.
+# Preserve upstream peer dependency handling, but use the committed lockfile
+# and the installed project CLI rather than the container's global CLI.
+services:
+  angular-ui:
+    command:
+      - bash
+      - -c
+      - npm ci --force && exec ./node_modules/.bin/ng serve --host 0.0.0.0 --port 4200

@@ -301,3 +301,51 @@ test('full regression separates functional and performance results from the coor
     { kind: 'performance', selected: 2, passed: 1 },
   ] });
 });
+
+test('returns only the exact published regression readiness headline and rejects inconsistent metadata', () => {
+  const { projection, entry } = regressionFixture();
+  const assessedAt = '2026-12-29T12:00:00.000Z';
+  const freshUntil = '2027-01-05T12:00:00.000Z';
+  const readiness = { policyVersion: 1, regressionId: id, assessedAt, freshUntil,
+    status: 'insufficient-evidence', reasons: ['incomplete-evidence', 'unverified-revision'] };
+  const candidate = { framework: entry.provenance.framework, application: { commitSha: 'b'.repeat(40), workingTreeState: 'dirty' } };
+  Object.assign(entry, { finishedAt: assessedAt, executionStatus: 'interrupted', readiness: { ...readiness, candidate, capabilities: [{ private: 'do-not-forward' }] } });
+  Object.assign(entry.provenance, { application: { commitSha: 'b'.repeat(40), workingTreeState: 'dirty' } });
+  expect(matchPublishedEvidence(projection, regression, run)).toMatchObject({ kind: 'published', readiness });
+  const result = matchPublishedEvidence(projection, regression, run);
+  expect(JSON.stringify(result)).not.toContain('do-not-forward');
+  for (const invalid of [
+    { ...readiness, policyVersion: 2 }, { ...readiness, regressionId: 'different-record' },
+    { ...readiness, status: 'ready' }, { ...readiness, freshUntil: assessedAt },
+    { ...readiness, reasons: ['incomplete-evidence'] },
+  ]) {
+    Object.assign(entry, { readiness: { ...invalid, candidate } });
+    expect(matchPublishedEvidence(projection, regression, run)).not.toHaveProperty('readiness');
+    expect(matchPublishedEvidence(projection, regression, run)).toMatchObject({ kind: 'published' });
+  }
+  Object.assign(entry, { readiness: { ...readiness, candidate } });
+  const standalone = executionFixture();
+  Object.assign(standalone.execution, { readiness });
+  expect(matchPublishedEvidence(standalone.projection, functional, run)).not.toHaveProperty('readiness');
+});
+
+test('favourable headline requires the original complete outcome counts and clean revision pair', () => {
+  const { projection, entry } = regressionFixture();
+  const assessedAt = '2026-12-29T12:00:00.000Z';
+  const readiness = { policyVersion: 1, regressionId: id, assessedAt, freshUntil: '2027-01-05T12:00:00.000Z',
+    status: 'ready', reasons: [] };
+  const candidate = { framework: entry.provenance.framework, application: { commitSha: 'b'.repeat(40), workingTreeState: 'clean' } };
+  Object.assign(entry, { completeness: 'complete', executionStatus: 'completed', finishedAt: assessedAt, readiness: { ...readiness, candidate } });
+  Object.assign(entry.provenance, { application: { commitSha: 'b'.repeat(40), workingTreeState: 'clean' } });
+  const functionalRows = ['standalone-ui', 'standalone-api', 'standalone-database', 'combined-ui-api', 'combined-ui-api-database'].map(capabilityId => ({
+    capabilityId, kind: 'functional', completeness: 'complete', expected: 10, outcomes: functionalOutcomes(), recordedResults: 10,
+  }));
+  Object.assign(entry.components[0], { executionStatus: 'completed', coverage: { expected: 50, completeness: 'complete' }, capabilities: functionalRows });
+  Object.assign(entry.components[1], { executionStatus: 'completed', coverage: { expected: 2, completeness: 'complete' }, capabilities: [{
+    capabilityId: 'api-performance', kind: 'performance', completeness: 'complete', expected: 2,
+    outcomes: { passed: 2, failed: 0, 'not-assessed': 0 }, recordedResults: 2,
+  }] });
+  expect(matchPublishedEvidence(projection, regression, run)).toMatchObject({ readiness });
+  functionalRows[0].outcomes = { ...functionalOutcomes(), passed: 9, 'timed-out': 1 };
+  expect(matchPublishedEvidence(projection, regression, run)).not.toHaveProperty('readiness');
+});

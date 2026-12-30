@@ -394,7 +394,11 @@ test('live history exposes only the selected execution’s verified portfolio ev
   expect(b.el('publication-status').textContent).toBe('Preparing results…');
   expect(b.el('publication-activity').hidden).toBe(false);
   expect(b.el('publication-description').textContent).toContain('one to two minutes');
-  b.publications.set(id, { kind: 'published', completeness: 'complete', evidenceUrl: regressionUrl, headlines: [
+  expect(b.el('release-readiness').hidden).toBe(true);
+  b.publications.set(id, { kind: 'published', completeness: 'complete', evidenceUrl: regressionUrl,
+    readiness: { policyVersion: 1, regressionId: id, assessedAt: '2026-12-29T12:01:00.000Z',
+      freshUntil: '2027-01-05T12:01:00.000Z', status: 'review', reasons: ['expected-failures'] },
+    headlines: [
     { kind: 'functional', selected: 10, passed: 10, failed: 0, expectedFailures: 0, other: 0, notRecorded: 0 },
     { kind: 'performance', selected: 2, passed: 2, failed: 0, expectedFailures: 0, other: 0, notRecorded: 0 },
   ] });
@@ -404,6 +408,11 @@ test('live history exposes only the selected execution’s verified portfolio ev
   expect(b.el('evidence-link').attributes.href).toBe(regressionUrl);
   expect(b.el('publication-activity').hidden).toBe(true);
   expect(b.el('publication-description').hidden).toBe(true);
+  expect(b.el('release-readiness').hidden).toBe(false);
+  expect(b.el('readiness-label').textContent).toBe('Review required');
+  expect(b.el('readiness-headline').dataset.readiness).toBe('review');
+  expect(b.el('readiness-description').textContent).toBe('Verified expected failures require consideration before a release decision.');
+  expect(b.el('readiness-freshness').textContent).toContain('This assessment informs release decisions and does not constitute release approval.');
   const summary = b.el('publication-headlines');
   expect(summary.hidden).toBe(false);
   expect(summary.children.map(group => group.children[0].textContent)).toEqual(['Functional tests', 'Performance workloads']);
@@ -418,17 +427,48 @@ test('live history exposes only the selected execution’s verified portfolio ev
   expect(b.el('evidence-link').hidden).toBe(true);
   expect(b.el('evidence-link').attributes.href).toBeUndefined();
   expect(summary.hidden).toBe(true);
+  expect(b.el('release-readiness').hidden).toBe(true);
   expect(b.el('publication-status').textContent).toBe('Checking recorded evidence…');
   expect(b.el('publication-activity').hidden).toBe(true);
   await b.settle();
   expect(b.el('evidence-link').hidden).toBe(false);
   expect(b.el('evidence-link').attributes.href).toBe(capabilityUrl);
+  expect(b.el('release-readiness').hidden).toBe(true);
   expect(b.el('workflow-link').attributes.href).toContain('/actions/runs/52578426157');
   expect(b.el('publication-status').textContent).toContain('partial evidence');
   expect(summary.hidden).toBe(false);
   expect(summary.children[0].children[0].children[0].children[1].textContent).toBe('8 / 10');
   expect(summary.children[0].children[0].children.map(metric => metric.children[0].textContent))
     .toEqual(['Passed / selected', 'Failed', 'Expected failures', 'Not recorded']);
+  expect(b.submissions).toHaveLength(0);
+});
+
+test('a ready full regression distinguishes met criteria from release approval', async () => {
+  const row = {
+    id, request: { requestVersion: 1, kind: 'full-regression' }, reservedAt: '2026-12-29T12:00:00.000Z',
+    active: false, dispatchState: 'accepted', runId: '52572521072', observationUnavailable: false,
+    run: { status: 'completed', conclusion: 'success', attempt: 1, runId: '52572521072' },
+  };
+  const b = browser(new Map(), [row], 'live');
+  b.setTime(Date.parse('2026-12-30T12:00:00.000Z'));
+  b.publications.set(id, {
+    kind: 'published', completeness: 'complete',
+    evidenceUrl: 'https://andrewdobbinsqa.github.io/playwright-automation/full-regression.html?record=' + id + '#evidence-heading',
+    readiness: { policyVersion: 1, regressionId: id, assessedAt: '2026-12-29T12:01:00.000Z',
+      freshUntil: '2027-01-05T12:01:00.000Z', status: 'ready', reasons: [] },
+    headlines: [
+      { kind: 'functional', selected: 131, passed: 131, failed: 0, expectedFailures: 0, other: 0, notRecorded: 0 },
+      { kind: 'performance', selected: 2, passed: 2, failed: 0, expectedFailures: 0, other: 0, notRecorded: 0 },
+    ],
+  });
+  await b.settle();
+  expect(b.el('release-readiness').hidden).toBe(false);
+  expect(b.el('readiness-headline').dataset.readiness).toBe('ready');
+  expect(b.el('readiness-label').textContent).toBe('Ready');
+  expect(b.el('readiness-description').textContent).toBe(
+    'All required regression criteria have been met. No concerns identified within the assessed evidence.');
+  expect(b.el('readiness-freshness').textContent).toBe(
+    'Assessment applies to the recorded regression only. This assessment informs release decisions and does not constitute release approval.');
   expect(b.submissions).toHaveLength(0);
 });
 

@@ -104,7 +104,9 @@ jobs:
       - name: Start Toolshop frontend and web server
         working-directory: toolshop
         run: |
-          docker compose up -d --build phpmyadmin web angular-ui
+          docker compose -f docker-compose.yml -f docker-compose.override.yml \
+            -f "$GITHUB_WORKSPACE/.github/compose/toolshop-full-regression.yml" \
+            up -d --build phpmyadmin web angular-ui
 
       - name: Wait for Toolshop application
         run: |
@@ -205,7 +207,15 @@ jobs:
             echo "Workflow run: $GITHUB_RUN_ID"
             echo "Run attempt: $GITHUB_RUN_ATTEMPT"
             echo "Repository commit: $GITHUB_SHA"
-            echo "Toolshop commit: $(git -C toolshop rev-parse HEAD)"
+            toolshop_commit=$(git -C toolshop rev-parse HEAD) || exit 1
+            echo "Toolshop commit: $toolshop_commit"
+            toolshop_changes=$(git -C toolshop status --porcelain=v1 --untracked-files=all) || exit 1
+            if [[ -z "$toolshop_changes" ]]; then
+              echo "Toolshop working tree: clean"
+            else
+              echo "Toolshop working tree: dirty"
+              printf '%s\n' "$toolshop_changes"
+            fi
             echo "API base URL: $API_BASE_URL"
 
             echo
@@ -236,6 +246,24 @@ jobs:
           TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
           TEST_ADMIN_EMAIL: ${{ secrets.TEST_ADMIN_EMAIL }}
           TEST_ADMIN_PASSWORD: ${{ secrets.TEST_ADMIN_PASSWORD }}
+
+      - name: Record Toolshop state after regression
+        if: ${{ !cancelled() && (steps.full_regression.outcome == 'success' || steps.full_regression.outcome == 'failure') }}
+        shell: bash
+        run: |
+          {
+            echo
+            echo "=== Toolshop post-regression revision ==="
+            toolshop_commit=$(git -C toolshop rev-parse HEAD) || exit 1
+            echo "Toolshop commit: $toolshop_commit"
+            toolshop_changes=$(git -C toolshop status --porcelain=v1 --untracked-files=all) || exit 1
+            if [[ -z "$toolshop_changes" ]]; then
+              echo "Toolshop working tree: clean"
+            else
+              echo "Toolshop working tree: dirty"
+              printf '%s\n' "$toolshop_changes"
+            fi
+          } | tee -a performance-results/environment.txt
 
       - name: Upload Playwright report
         if: ${{ !cancelled() && (steps.full_regression.outcome == 'success' || steps.full_regression.outcome == 'failure') }}
