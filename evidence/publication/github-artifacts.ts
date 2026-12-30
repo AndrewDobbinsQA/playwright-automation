@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 
+import { correlationTitle, isReservationId } from '../self-service/correlation';
 import type { PublicationRecord } from './publication-history';
 import type { RegressionPublicationRecord } from './regression-publication-history';
 import { CI_PUBLICATION_WORKFLOWS, FULL_REGRESSION_CI_PUBLICATION_WORKFLOW, TARGETED_FUNCTIONAL_CI_PUBLICATION_WORKFLOW, type CiPublicationAuthority } from './publication-policy';
@@ -122,8 +123,16 @@ export function observeGitHubRun(
       apiId(object(value.head_repository)?.id) !== candidate.artifact.headRepositoryId ||
       value.event !== expected.event) return { status: 'ignored' };
   const workflowId = apiId(value.workflow_id);
+  // GitHub can return the custom run-name in the attempt's name field.
+  // Accept only the console's exact opaque title on dispatch workflows.
+  // The workflow definition is still independently verified by ID, name and
+  // path in matchesGitHubWorkflow before the artifact can be admitted.
+  const reservationId = typeof value.name === 'string' ? value.name.slice('Self-service '.length) : undefined;
+  const knownRunName = value.name === expected.name ||
+    (expected.event === 'workflow_dispatch' && isReservationId(reservationId) &&
+      value.name === correlationTitle(reservationId));
   if (!workflowId || apiId(value.id) !== candidate.runId || value.run_attempt !== candidate.attempt ||
-      value.head_sha !== candidate.artifact.headSha || value.name !== expected.name ||
+      value.head_sha !== candidate.artifact.headSha || !knownRunName ||
       (value.path !== expected.path && value.path !== `${expected.path}@refs/heads/main`)) {
     return { status: 'rejected', reason: 'Run attempt or workflow identity mismatch' };
   }

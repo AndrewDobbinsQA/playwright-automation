@@ -295,6 +295,28 @@ test('rate-limits polling and ignores a stale late observation', async () => {
   expect(await slow).toEqual(completed);
 });
 
+test('completion observation time is durable and never advances during later evidence checks', async () => {
+  const f = fixture();
+  const row = view(await f.service.start(owner, key(), functional));
+  expect(row.completedObservedAt).toBeUndefined();
+  f.advance(600_000);
+  f.behavior.getRun = async (_, runId) => ({
+    kind: 'available', run: { ...terminal(runId), status: 'in_progress', conclusion: null },
+  });
+  expect((await f.service.refresh(owner, row.id))?.completedObservedAt).toBeUndefined();
+  f.advance(STATUS_POLL_INTERVAL_MS);
+  f.behavior.getRun = async (_, runId) => ({ kind: 'available', run: terminal(runId) });
+  const completed = await f.service.refresh(owner, row.id);
+  const observed = new Date(NOW + 600_000 + STATUS_POLL_INTERVAL_MS).toISOString();
+  expect(completed?.completedObservedAt).toBe(observed);
+  expect(completed?.reservedAt).toBe(row.reservedAt);
+  f.advance(180_000);
+  const restarted = f.restart();
+  expect(restarted.list(owner).reservations[0].completedObservedAt).toBe(observed);
+  expect((await restarted.refresh(owner, row.id))?.completedObservedAt).toBe(observed);
+  expect(f.reads).toHaveLength(2);
+});
+
 test('retains capacity and last verified status when a run status lookup is unavailable', async () => {
   const f = fixture();
   const row = view(await f.service.start(owner, key(), functional));

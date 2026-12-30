@@ -85,10 +85,15 @@
               </div>
               <div class="console-publication">
                 <h3>Recorded evidence</h3>
-                <p id="publication-status" aria-live="polite">Evidence will appear here when an execution has been recorded and published.</p>
+                <div aria-live="polite" aria-atomic="true">
+                  <p id="publication-status">Evidence will appear here when an execution has been recorded and published.</p>
+                  <div class="console-activity" id="publication-activity" aria-hidden="true" hidden><span></span></div>
+                  <p id="publication-description" hidden></p>
+                </div>
+                <div id="publication-headlines" aria-live="polite" hidden></div>
                 <div class="console-links">
+                  <a id="evidence-link" hidden>View execution results</a>
                   <a id="workflow-link" hidden>View workflow run</a>
-                  <a id="evidence-link" hidden>View recorded evidence</a>
                 </div>
               </div>
               <div class="console-capacity">

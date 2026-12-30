@@ -16,7 +16,8 @@
     statusValue: byId('status-value'), statusDescription: byId('status-description'),
     statusActivity: byId('status-activity'), statusUpdates: byId('status-updates'),
     statusTime: byId('status-time'), publication: byId('publication-status'),
-    workflow: byId('workflow-link'), evidence: byId('evidence-link'),
+    publicationActivity: byId('publication-activity'), publicationDescription: byId('publication-description'),
+    workflow: byId('workflow-link'), evidence: byId('evidence-link'), headlines: byId('publication-headlines'),
     daily: byId('daily-limit'), cloud: byId('cloud-limit'),
     capacity: byId('capacity-description'), history: byId('execution-history'),
     empty: byId('history-empty'), historyTable: byId('history-table'), statusHeading: byId('status-heading'),
@@ -33,6 +34,8 @@
   let historyActions = [];
   let previousStatus = null;
   let refreshAfterSelection = false;
+  let refreshSettled = null;
+  let headlineSignature = '';
 
   const setText = (node, text) => { if (node.textContent !== text) node.textContent = text; };
   function setLink(node, url) {
@@ -88,13 +91,13 @@
     el.confirmation.hidden = !confirming;
     el.selectionActions.hidden = confirming;
     el.review.hidden = !!pending;
-    el.review.disabled = frozen || refreshing || !!reason || !option;
-    el.confirm.disabled = submitting || refreshing || !!reason || !option;
+    el.review.disabled = frozen || !!reason || !option;
+    el.confirm.disabled = submitting || !!reason || !option;
     el.cancel.disabled = submitting;
     el.recover.hidden = !pending;
-    el.recover.disabled = submitting || refreshing || !categories.length || storageError;
+    el.recover.disabled = submitting || !categories.length || storageError;
     setText(el.recover, submitting ? 'Submitting…' : 'Check submission');
-    el.refresh.disabled = submitting || refreshing || !categories.length;
+    el.refresh.disabled = submitting || !categories.length;
     setText(el.feedback, storageError ? 'Submission recovery storage is unavailable. Reload the page before starting another execution.' :
       submitting ? 'Sending the confirmed execution request.' :
       pending ? 'A submission is awaiting confirmation. Check the same submission before choosing another execution.' :
@@ -138,6 +141,36 @@
     }
   }
 
+  function renderHeadlines(observation) {
+    const groups = model.headlines(observation, mode);
+    el.headlines.hidden = !groups.length;
+    const signature = JSON.stringify(groups);
+    if (headlineSignature === signature) return;
+    headlineSignature = signature;
+    el.headlines.replaceChildren(...groups.map(group => {
+      const section = document.createElement('div');
+      section.className = 'console-headline-group';
+      if (group.label) {
+        const heading = document.createElement('h4');
+        heading.textContent = group.label;
+        section.append(heading);
+      }
+      const grid = document.createElement('dl');
+      grid.className = 'console-headline-grid';
+      for (const metric of group.metrics) {
+        const item = document.createElement('div');
+        const label = document.createElement('dt');
+        label.textContent = metric.label;
+        const value = document.createElement('dd');
+        value.textContent = metric.value;
+        item.append(label, value);
+        grid.append(item);
+      }
+      section.append(grid);
+      return section;
+    }));
+  }
+
   function renderStatus() {
     const row = submitting ? null : detail?.reservation?.id === selectedId ? detail.reservation :
       reservations.find(item => item.id === selectedId);
@@ -149,7 +182,7 @@
       description: 'Check the same submission to recover its recorded status.',
     } : model.status(row, mode);
     const observation = row && detail?.reservation?.id === row.id ? detail.publication : null;
-    const activity = model.activity(row, observation, mode, submitting, statusFresh);
+    const activity = model.activity(row, submitting, statusFresh);
     const selection = submitting || (pending && !row) ? model.executionLabel(categories, pending.request) :
       row ? model.executionLabel(categories, row.request) : 'No execution selected';
 
@@ -164,10 +197,16 @@
     if (el.statusValue.dataset.completionFeedback !== completion) el.statusValue.dataset.completionFeedback = completion;
     el.statusTime.hidden = !row;
     if (row) setText(el.statusTime, 'Requested ' + dateFormat.format(new Date(row.reservedAt)));
-    setText(el.publication, submitting || (pending && !row) ?
-      'Waiting for the execution request to be confirmed.' : model.publication(row, observation, mode));
+    const publication = submitting || (pending && !row) ? {
+      label: 'Waiting for the execution request to be confirmed.', description: '', working: false,
+    } : model.publication(row, observation, mode, statusFresh);
+    setText(el.publication, publication.label);
+    el.publicationActivity.hidden = !publication.working;
+    el.publicationDescription.hidden = !publication.description;
+    setText(el.publicationDescription, publication.description);
     setLink(el.workflow, model.workflowLink(row, mode));
     setLink(el.evidence, model.evidenceLink(observation, mode));
+    renderHeadlines(observation);
     setText(el.daily, limits ? `${limits.usedToday} / ${limits.daily}` : '—');
     setText(el.cloud, limits ? `${limits.browserStackUsedToday} / ${limits.browserStackDaily}` : '—');
     setText(el.capacity, 'One self-service execution at a time. Daily allowances reset at ' + model.allowanceReset() + '.' +
@@ -238,8 +277,10 @@
   async function refresh() {
     if (refreshing || submitting || !categories.length) return;
     refreshing = true;
-    el.refresh.disabled = true;
-    renderControls();
+    // Read-only polling must not change the appearance of the controls.
+    // A manual refresh coalesces with a pending read; mutations wait for it.
+    let resolveRefresh;
+    refreshSettled = new Promise(resolve => { resolveRefresh = resolve; });
     try {
       let listing = await api('/api/executions');
       const active = listing.reservations.find(row => row.active);
@@ -262,7 +303,8 @@
       showNotice('Execution status could not be refreshed. The last verified status may be out of date. Try again or reload the console if your session has expired.');
     } finally {
       refreshing = false;
-      el.refresh.disabled = false;
+      refreshSettled = null;
+      resolveRefresh();
       render();
       if (refreshAfterSelection) {
         refreshAfterSelection = false;
@@ -272,12 +314,14 @@
   }
 
   async function submit() {
-    if (submitting || refreshing || !pending || storageError) return;
+    if (submitting || !pending || storageError) return;
+    const pendingRead = refreshSettled;
     submitting = true;
     confirming = false;
     feedback = '';
     render();
     try {
+      if (pendingRead) await pendingRead;
       const result = await api('/api/executions', pending);
       if (result.kind === 'reserved' || result.kind === 'existing') {
         selectedId = result.reservation.id;

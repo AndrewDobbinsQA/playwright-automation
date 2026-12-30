@@ -5,7 +5,7 @@ import {
   classifyGitHubArtifact, matchesGitHubWorkflow, observeGitHubRun, verifyDownloadedArtifact,
   type CiArtifactCandidate,
 } from '../../../evidence/publication/github-artifacts';
-import { CI_PUBLICATION_WORKFLOWS } from '../../../evidence/publication/publication-policy';
+import { CI_PUBLICATION_WORKFLOWS, FULL_REGRESSION_CI_PUBLICATION_WORKFLOW, TARGETED_FUNCTIONAL_CI_PUBLICATION_WORKFLOW } from '../../../evidence/publication/publication-policy';
 
 const repositoryId = '1466991328';
 const sha = 'a'.repeat(40);
@@ -112,5 +112,43 @@ test.describe('Independent GitHub publication metadata', () => {
   test('rejects different or empty downloaded bytes', () => {
     expect(verifyDownloadedArtifact(candidate(), Buffer.from('different ZIP bytes'))).toBeNull();
     expect(verifyDownloadedArtifact(candidate(), Buffer.alloc(0))).toBeNull();
+  });
+});
+
+test.describe('Self-service custom run names', () => {
+  const title = 'Self-service 3f740854-b708-481d-8367-e6c4a3647656';
+  for (const [source, workflow] of [
+    ['targeted-functional', TARGETED_FUNCTIONAL_CI_PUBLICATION_WORKFLOW],
+    ['browserstack', CI_PUBLICATION_WORKFLOWS.browserstack],
+    ['k6', CI_PUBLICATION_WORKFLOWS.k6],
+    ['full-regression', FULL_REGRESSION_CI_PUBLICATION_WORKFLOW],
+  ] as const) {
+    test(`accepts the exact self-service title only with the correct ${source} workflow identity`, () => {
+      const result = classifyGitHubArtifact({ ...artifact(), name: `${source}-execution-evidence-12345-2` }, repositoryId);
+      expect(result.status).toBe('candidate');
+      if (result.status !== 'candidate') throw Error('Expected candidate');
+      const selected = result.candidate;
+      const attempt = { ...run(), name: title, path: workflow.path, event: workflow.event };
+      expect(observeGitHubRun(selected, attempt)).toMatchObject({
+        status: 'ready', workflowId: '123', run: { workflowName: workflow.name, workflowPath: workflow.path },
+      });
+      const definition = { id: 123, name: workflow.name, path: workflow.path };
+      expect(matchesGitHubWorkflow(selected, '123', definition)).toBe(true);
+      expect(matchesGitHubWorkflow(selected, '123', { ...definition, name: title })).toBe(false);
+      expect(matchesGitHubWorkflow(selected, '123', { ...definition, id: 124 })).toBe(false);
+      for (const invalid of [
+        { name: 'Self-service arbitrary' },
+        { name: title + '\n' },
+        { name: title.replace('-481d-', '-181d-') },
+        { name: 'Another workflow' },
+        { path: '.github/workflows/other.yml' },
+        { run_attempt: 3 },
+        { head_sha: 'b'.repeat(40) },
+      ]) expect(observeGitHubRun(selected, { ...attempt, ...invalid })).toMatchObject({ status: 'rejected' });
+    });
+  }
+  test('does not accept a custom self-service title on a push-only workflow', () => {
+    expect(observeGitHubRun(candidate('playwright'), { ...run('playwright'), name: title }))
+      .toMatchObject({ status: 'rejected' });
   });
 });

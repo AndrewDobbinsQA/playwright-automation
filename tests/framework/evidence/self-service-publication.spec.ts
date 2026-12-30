@@ -182,3 +182,82 @@ test('refreshes pending publication after the bounded interval and handles faile
     async () => new Response(null, { headers: { 'Content-Length': String(13 * 1024 * 1024) } }),
   ]) expect(await createPublishedEvidenceReader(fetcher, () => now)(functional, run)).toEqual({ kind: 'unavailable' });
 });
+
+const functionalOutcomes = (changes: Record<string, number> = {}) => ({
+  passed: 10, failed: 0, flaky: 0, 'expected-failure': 0, 'unexpected-pass': 0,
+  skipped: 0, 'timed-out': 0, interrupted: 0, ...changes,
+});
+
+test('returns simple headline counts from the exact published execution, not from workflow success or latest evidence', () => {
+  const { projection, group, execution } = executionFixture();
+  Object.assign(execution.result, { coverage: { expected: 10, completeness: 'complete' },
+    outcomes: functionalOutcomes(), recordedResults: 10 });
+  group.executions.unshift({ ...execution, executionId: 'newer-id', provenance: { ...execution.provenance, runId: 'other-id' },
+    result: Object.assign({}, execution.result, { outcomes: functionalOutcomes({ passed: 0, failed: 10 }) }) });
+  expect(matchPublishedEvidence(projection, functional, run)).toEqual({
+    ...expected('standalone-ui'), headlines: [
+      { kind: 'functional', selected: 10, passed: 10, failed: 0, expectedFailures: 0, other: 0, notRecorded: 0 },
+    ],
+  });
+});
+
+test('preserves actual failures, expected failures, other outcomes and missing results independently', () => {
+  const { projection, execution } = executionFixture();
+  execution.executionCoverage.completeness = 'partial';
+  Object.assign(execution.result, { coverage: { expected: 10, completeness: 'partial' },
+    outcomes: functionalOutcomes({ passed: 5, failed: 1, 'expected-failure': 1, skipped: 1 }), recordedResults: 8 });
+  expect(matchPublishedEvidence(projection, functional, run)).toEqual({
+    ...expected('standalone-ui', 'partial'), headlines: [
+      { kind: 'functional', selected: 10, passed: 5, failed: 1, expectedFailures: 1, other: 1, notRecorded: 2 },
+    ],
+  });
+});
+
+test('never invents headline counts for missing or malformed summary data', () => {
+  for (const result of [
+    { outcomes: undefined, recordedResults: 10 },
+    { outcomes: functionalOutcomes({ failed: -1 }), recordedResults: 9 },
+    { outcomes: functionalOutcomes({ passed: 11 }), recordedResults: 11 },
+    { outcomes: functionalOutcomes(), recordedResults: 9 },
+    { outcomes: functionalOutcomes({ passed: 0 }), recordedResults: 0 },
+    { outcomes: functionalOutcomes({ passed: 1.5 }), recordedResults: 1.5 },
+  ]) {
+    const { projection, execution } = executionFixture();
+    Object.assign(execution.result, { coverage: { expected: 10, completeness: 'complete' }, ...result });
+    expect(matchPublishedEvidence(projection, functional, run)).toEqual(expected('standalone-ui'));
+  }
+});
+
+test('summarises performance workloads without counting thresholds or implying unavailable results passed', () => {
+  const { projection, execution } = executionFixture('api-performance',
+    { source: 'k6', mode: 'full' }, 'API Performance Tests',
+    { kind: 'performance', capabilityId: 'api-performance',
+      scenarios: [{ scenario: 'catalogue-browsing' }, { scenario: 'product-details' }] });
+  Object.assign(execution.result, { coverage: { expected: 2, completeness: 'complete' },
+    outcomes: { passed: 1, failed: 1, 'not-assessed': 0 }, recordedResults: 2 });
+  expect(matchPublishedEvidence(projection, performance, run)).toEqual({
+    ...expected('api-performance'), headlines: [
+      { kind: 'performance', selected: 2, passed: 1, failed: 1, expectedFailures: 0, other: 0, notRecorded: 0 },
+    ],
+  });
+});
+
+test('full regression separates functional and performance results from the coordinated components', () => {
+  const { projection, entry } = regressionFixture();
+  Object.assign(entry.components[0], { coverage: { expected: 50 }, capabilities:
+    ['standalone-ui', 'standalone-api', 'standalone-database', 'combined-ui-api', 'combined-ui-api-database'].map(capabilityId => ({
+      capabilityId, kind: 'functional', expected: 10, outcomes: functionalOutcomes(), recordedResults: 10,
+    })) });
+  Object.assign(entry.components[1], { coverage: { expected: 2 }, capabilities: [{
+    capabilityId: 'api-performance', kind: 'performance', expected: 2,
+    outcomes: { passed: 1, failed: 0, 'not-assessed': 0 }, recordedResults: 1,
+  }] });
+  expect(matchPublishedEvidence(projection, regression, run)).toMatchObject({ kind: 'published', headlines: [
+    { kind: 'functional', selected: 50, passed: 50, failed: 0, expectedFailures: 0, other: 0, notRecorded: 0 },
+    { kind: 'performance', selected: 2, passed: 1, failed: 0, expectedFailures: 0, other: 0, notRecorded: 1 },
+  ] });
+  Object.assign(entry.components[0], { coverage: { expected: 999 } });
+  expect(matchPublishedEvidence(projection, regression, run)).toMatchObject({ kind: 'published', headlines: [
+    { kind: 'performance', selected: 2, passed: 1 },
+  ] });
+});

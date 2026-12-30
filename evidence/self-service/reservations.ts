@@ -49,6 +49,8 @@ export interface ReservationView {
   id: string;
   request: SelfServiceRequest;
   reservedAt: string;
+  /** Start of the poll that first recorded terminal status, not GitHub's exact completion time. */
+  completedObservedAt?: string;
   dispatchState: DispatchState;
   active: boolean;
   runId: string | null;
@@ -61,6 +63,10 @@ export function reservationView(row: Reservation): ReservationView {
     id: row.id, request: row.request, reservedAt: new Date(row.reservedAt).toISOString(),
     dispatchState: row.dispatchState, active: isActive(row), runId: row.runId,
     run: row.run, observationUnavailable: row.observationUnavailable,
+    // Terminal rows are never polled again. The existing durable timestamp
+    // also survives a console reload or a coordinator restart.
+    ...(row.run?.status === 'completed' && row.lastPollStartedAt !== null ?
+      { completedObservedAt: new Date(row.lastPollStartedAt).toISOString() } : {}),
   };
 }
 

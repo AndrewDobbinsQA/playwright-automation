@@ -16,7 +16,8 @@ import {
   checkPublicationEligibility, TARGETED_FUNCTIONAL_CI_PUBLICATION_WORKFLOW, type CiPublicationAuthority,
 } from '../../../evidence/publication/publication-policy';
 import { reconcileCiPublication, type PublicationAdapters } from '../../../evidence/publication/reconcile-ci';
-import { readPublicationHistory } from '../../../evidence/publication/publication-history';
+import { matchPublishedEvidence } from '../../../evidence/self-service/published-evidence';
+import { projectPublicationHistory, readPublicationHistory } from '../../../evidence/publication/publication-history';
 import { listFunctionalSelections, TARGETED_FUNCTIONAL_WORKFLOW_NAME } from '../../../evidence/self-service/execution-contract';
 import { isAllowedFunctionalScope } from '../../../evidence/self-service/functional-scope';
 import {
@@ -245,34 +246,45 @@ test('ignores targeted artifacts from feature branches and forks before download
   }
 });
 
-test('reconciles, retains and rereads a targeted capture through the unchanged history format', async () => {
-  const directory = mkdtempSync(join(tmpdir(), 'targeted-publication-'));
-  try {
-    const pair = join(directory, 'pair'), records = join(directory, 'records');
-    mkdirSync(records);
-    const evidence = targetedEvidence(), reference = createSemanticInventory();
-    expect(writeExecutionEvidence(evidence, reference, pair).written).toBe(true);
-    expect(ingestExecutionEvidence(pair, [evidence.executionId], {
-      mode: 'reference-checked', references: new Map([[evidence.executionId, reference]]),
-    }).valid).toBe(true);
-    let downloads = 0;
-    const adapters: PublicationAdapters = {
-      async listArtifacts() { return [artifact()]; },
-      async getRun() { return runObservation(); },
-      async getWorkflow() { return { id: 123, name: workflow.name, path: workflow.path }; },
-      isVerifiedMainAncestor() { return true; },
-      async download() { downloads++; return bytes; },
-      unpack() { return { directory: pair, executionId: evidence.executionId, dispose() {} }; },
-      discoverReference() { return reference; },
-    };
-    expect(await reconcileCiPublication(records, REPO, adapters, DATE)).toMatchObject({ added: 1 });
-    expect(await reconcileCiPublication(records, REPO, adapters, DATE)).toMatchObject({ added: 0, retained: 1 });
-    expect(downloads).toBe(1);
-    expect(readPublicationHistory(records, REPO)).toMatchObject({ valid: true, records: [{ evidence }] });
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
-});
+for (const name of [workflow.name, 'Self-service 3f740854-b708-481d-8367-e6c4a3647656']) {
+  test(`reconciles, retains and projects targeted evidence for run name: ${name}`, async () => {
+    const directory = mkdtempSync(join(tmpdir(), 'targeted-publication-'));
+    try {
+      const pair = join(directory, 'pair'), records = join(directory, 'records');
+      mkdirSync(records);
+      const evidence = targetedEvidence(), reference = createSemanticInventory();
+      expect(writeExecutionEvidence(evidence, reference, pair).written).toBe(true);
+      expect(ingestExecutionEvidence(pair, [evidence.executionId], {
+        mode: 'reference-checked', references: new Map([[evidence.executionId, reference]]),
+      }).valid).toBe(true);
+      let downloads = 0;
+      const adapters: PublicationAdapters = {
+        async listArtifacts() { return [artifact()]; },
+        async getRun() { return { ...runObservation(), name }; },
+        async getWorkflow() { return { id: 123, name: workflow.name, path: workflow.path }; },
+        isVerifiedMainAncestor() { return true; },
+        async download() { downloads++; return bytes; },
+        unpack() { return { directory: pair, executionId: evidence.executionId, dispose() {} }; },
+        discoverReference() { return reference; },
+      };
+      expect(await reconcileCiPublication(records, REPO, adapters, DATE)).toMatchObject({ added: 1 });
+      expect(await reconcileCiPublication(records, REPO, adapters, DATE)).toMatchObject({ added: 0, retained: 1 });
+      expect(downloads).toBe(1);
+      expect(readPublicationHistory(records, REPO)).toMatchObject({ valid: true, records: [{ evidence }] });
+      const projected = projectPublicationHistory(records, REPO, DATE);
+      if (!projected.valid) throw Error('Targeted evidence was not projected');
+      expect(matchPublishedEvidence(projected.dashboard,
+        { requestVersion: 1, kind: 'functional', selection: 'standalone-ui-chromium' },
+        { runId: '12345', attempt: 2, headSha: SHA, status: 'completed', conclusion: 'success',
+          workflowUrl: 'https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/12345' },
+      )).toMatchObject({ kind: 'published', completeness: 'complete', headlines: [
+        { kind: 'functional', selected: 1, passed: 1, failed: 0, expectedFailures: 0, other: 0, notRecorded: 0 },
+      ] });
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+}
 
 test('keeps the workflow choices, main guard and artifact trigger aligned with the contract', () => {
   const yaml = readFileSync('.github/workflows/targeted-functional.yml', 'utf8');
