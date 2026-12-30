@@ -22,6 +22,36 @@ function mainNav(page: string): string {
   return nav![1];
 }
 
+test.describe('Self-service portfolio entry point', () => {
+  test('places the protected execution console first without changing the evidence destinations', () => {
+    const html = readPage('index.html');
+    const feature = html.match(/<article class="self-service-feature">[\s\S]*?<\/article>/);
+    expect(feature).not.toBeNull();
+    expect(feature![0]).toContain('<h2>Self-service execution</h2>');
+    expect(feature![0]).toContain('Restricted to authorised users.');
+    expect(html.indexOf(feature![0])).toBeLessThan(html.indexOf('class="regression-feature'));
+    expect(html.indexOf('class="regression-feature')).toBeLessThan(html.indexOf('class="trends-feature'));
+    expect(html.indexOf('class="trends-feature')).toBeLessThan(html.indexOf('class="capability-grid"'));
+    expect(html.match(/class="capability-card accent-/g)).toHaveLength(6);
+  });
+
+  test('uses only a native same-tab link to the separate protected origin and shared responsive styling', () => {
+    const html = readPage('index.html');
+    const feature = html.match(/<article class="self-service-feature">[\s\S]*?<\/article>/)![0];
+    const origin = 'https://playwright-automation-execution.andrewdobbinsqa.workers.dev/';
+    expect(feature.match(/<a\b[^>]*>[\s\S]*?<\/a>/g)).toEqual([
+      `<a class="button-primary" href="${origin}">Open execution console</a>`,
+    ]);
+    expect(feature).not.toMatch(/<(?:form|script|iframe|input|button)\b|\bon\w+\s*=/i);
+    expect(html.match(/playwright-automation-execution\.andrewdobbinsqa\.workers\.dev/g)).toHaveLength(1);
+    expect(mainNav('index.html')).not.toContain(origin);
+    const css = readFileSync(resolve(docs, 'assets/css/portfolio.css'), 'utf8');
+    expect(css).toMatch(/\.self-service-feature,\s*\.regression-feature,\s*\.trends-feature\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\) auto/);
+    expect(css).toMatch(/@media \(max-width: 768px\)\s*\{\s*\.self-service-feature,\s*\.regression-feature,\s*\.trends-feature\s*\{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
+    expect(css).toMatch(/\.self-service-feature::before,\s*\.regression-feature::before,\s*\.trends-feature::before\s*\{[^}]*background: var\(--card-accent\)/);
+  });
+});
+
 test.describe('Shared navigation markup', () => {
   test('exposes six native navigation links in a consistent order on every shared page', () => {
     expect(pages.filter(page => page.startsWith('capabilities/'))).toHaveLength(6);

@@ -144,6 +144,27 @@ test('authorised static requests use only fixed paths and forward no identity he
   expect(f.assets).toHaveLength(1);
 });
 
+test('serves only the shared navigation script behind the existing private asset guard', async () => {
+  const path = '/assets/js/site-navigation.js';
+  expect(CONSOLE_ASSET_TYPES[path]).toBe('text/javascript; charset=utf-8');
+  const denied = fixture(false);
+  expect((await denied.handle(request(path))).status).toBe(401);
+  expect(denied.assets).toHaveLength(0);
+  const f = fixture();
+  const response = await f.handle(request(path, undefined, { Cookie: 'private', 'Cf-Access-Jwt-Assertion': 'private' }));
+  expect(response.status).toBe(200);
+  expect(response.headers.get('Content-Type')).toBe('text/javascript; charset=utf-8');
+  expect(response.headers.get('Cache-Control')).toBe('no-store');
+  expect(response.headers.get('Content-Security-Policy')).toContain("script-src 'self'");
+  expect(f.assets[0].url).toBe(origin + path);
+  expect([...f.assets[0].headers]).toEqual([]);
+  for (const rejected of [path + '?v=1', '/assets/js/portfolio.js', '/assets/brand/access-login-logo.svg']) {
+    expect((await f.handle(request(rejected))).status).toBe(404);
+  }
+  expect(f.assets).toHaveLength(1);
+  expect(f.calls).toHaveLength(0);
+});
+
 test('assets and API responses enforce no-store, restrictive CSP and reject upstream cookies or CORS headers', async () => {
   const f = fixture();
   for (const path of ['/', '/api/catalogue', '/api/executions']) {
@@ -255,6 +276,30 @@ test('console has explicitly labelled controls, confirmation, live status and se
   expect(html).toContain('id="evidence-link" hidden');
   expect(html).not.toMatch(/<script[^>]*>\s*[^<\s]/);
   expect(html).toContain('/assets/css/portfolio.css');
+});
+
+test('console header and footer mirror the portfolio with native links to the public origin', () => {
+  const html = source('self-service/assets/index.html');
+  const publicHtml = source('docs/index.html');
+  const portfolio = 'https://andrewdobbinsqa.github.io/playwright-automation/';
+  const navigation = (markup: string) =>
+    markup.match(/<nav class="site-nav" id="site-navigation" aria-label="Main navigation">([\s\S]*?)<\/nav>/)![1];
+  const links = (markup: string) =>
+    [...markup.matchAll(/<a href="([^"]+)"(?: aria-current="page")?\s*>([\s\S]*?)<\/a\s*>/g)]
+      .map(match => ({ href: match[1], label: match[2].trim() }));
+  expect(links(navigation(html)).map(link => link.label)).toEqual([
+    'Overview', 'Full regression results', 'Technical report', 'Documentation', 'GitHub', 'LinkedIn',
+  ]);
+  expect(links(navigation(html))).toEqual(links(navigation(publicHtml)).map(link => ({
+    ...link, href: new URL(link.href, portfolio).href,
+  })));
+  expect(navigation(html)).not.toContain('aria-current');
+  expect(html).toContain('<button class="site-nav-toggle" type="button" aria-controls="site-navigation" aria-expanded="false" hidden>');
+  expect(html).toContain('<script src="/assets/js/site-navigation.js" defer></script>');
+  expect(html).toContain(`<a class="site-brand" href="${portfolio}">`);
+  const footer = (markup: string) => markup.match(/<footer class="site-footer">[\s\S]*?<\/footer>/)![0];
+  expect(footer(html)).toBe(footer(publicHtml));
+  expect(html.match(/id="site-navigation"/g)).toHaveLength(1);
 });
 
 test('presentation keeps workflow success distinct from published test outcomes', () => {
