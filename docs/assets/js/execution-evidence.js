@@ -12,6 +12,8 @@
   const content = section.querySelector('.evidence-content');
   const capabilityId = section.dataset.evidenceCapability;
   const SEARCH_THRESHOLD = 10;
+  const HISTORY_PAGE_SIZE = 5;
+  const TEST_PAGE_SIZE = 10;
   const GROUP_PAGE_SIZE = 10;
   const COPY_CONFIRMATION_MS = 2500;
   let revisionDisclosureId = 0;
@@ -73,6 +75,23 @@
     const node = element('time', '', date.format(new Date(timestamp)));
     node.dateTime = timestamp;
     node.title = date.format(new Date(timestamp)) + ' UTC';
+    return node;
+  }
+
+  // The displayed date describes when the recorded attempt finished, not
+  // when it was requested or when its evidence was published.
+  function finishedTime(timestamp, label = 'Finished at') {
+    const node = time(timestamp);
+    node.textContent = label + ' ' + node.textContent;
+    return node;
+  }
+
+  function historyFinishedTime(timestamp) {
+    const node = time(timestamp);
+    // Preserve compact history rows; expose the time's meaning and zone
+    // through the native time element's accessible label and tooltip.
+    node.title = 'Finished at ' + node.title;
+    node.setAttribute('aria-label', node.title);
     return node;
   }
 
@@ -196,6 +215,56 @@
     return container;
   }
 
+  function pageControls(noun, size, onPage) {
+    const controls = element('div', 'evidence-pagination');
+    const range = element('span');
+    range.setAttribute('role', 'status');
+    const actions = element('div', 'evidence-pagination-actions');
+    const previous = element('button', 'evidence-page-button', 'Previous');
+    const next = element('button', 'evidence-page-button', 'Next');
+    previous.type = next.type = 'button';
+    previous.setAttribute('aria-label', `Previous ${noun}`);
+    next.setAttribute('aria-label', `Next ${noun}`);
+    actions.append(previous, next);
+    controls.append(range, actions);
+    let page = 0;
+    function show(current, total) {
+      page = current;
+      const start = page * size;
+      const end = Math.min(start + size, total);
+      range.textContent = total ? `Showing ${count(start + 1)}–${count(end)} of ${count(total)} ${noun}` : `No matching ${noun}`;
+      previous.disabled = page === 0;
+      next.disabled = end >= total;
+      controls.hidden = total <= size;
+    }
+    function move(delta, button, other) {
+      if (button.disabled) return;
+      onPage(page + delta);
+      if (button.disabled) other.focus();
+    }
+    previous.addEventListener('click', () => move(-1, previous, next));
+    next.addEventListener('click', () => move(1, next, previous));
+    return { controls, show };
+  }
+
+  function pagedHistory(list, records, renderItem, noun) {
+    // Construct only visited rows. Keep their disclosure state when users
+    // return to a page without rebuilding the original evidence card.
+    const rows = new Map();
+    const paging = pageControls(noun, HISTORY_PAGE_SIZE, renderPage);
+    function renderPage(page) {
+      const start = page * HISTORY_PAGE_SIZE;
+      list.replaceChildren(...records.slice(start, start + HISTORY_PAGE_SIZE).map((record, offset) => {
+        const index = start + offset;
+        if (!rows.has(index)) rows.set(index, renderItem(record));
+        return rows.get(index);
+      }));
+      paging.show(page, records.length);
+    }
+    renderPage(0);
+    return records.length > HISTORY_PAGE_SIZE ? paging.controls : null;
+  }
+
   function searchableTests(tests, listClass, renderItem, individualOutcomes = false) {
     const container = element('div', 'evidence-test-collection');
     const list = element('ul', listClass);
@@ -214,18 +283,21 @@
       matches.setAttribute('role', 'status');
       let query = '';
       let outcome = 'all';
+      const paging = pageControls('tests', TEST_PAGE_SIZE, filter);
 
-      function filter() {
-        let visible = 0;
-        for (const { item, test, terms } of entries) {
-          const matchesOutcome = outcome === 'all' || test.executions?.some(execution =>
-            (execution.outcome ?? 'not-recorded') === outcome);
-          item.hidden = !terms.includes(query) || !matchesOutcome;
-          if (!item.hidden) visible++;
-        }
-        matches.textContent = visible || individualOutcomes
-          ? `Showing ${count(visible)} of ${count(tests.length)} tests${visible ? '' : ' · No matching tests'}`
-          : 'No matching tests';
+      function filter(page = 0) {
+        const matching = entries.filter(({ test, terms }) =>
+          terms.includes(query) && (outcome === 'all' || test.executions?.some(execution =>
+            (execution.outcome ?? 'not-recorded') === outcome)));
+        const visible = new Set(matching.slice(page * TEST_PAGE_SIZE, (page + 1) * TEST_PAGE_SIZE));
+        for (const entry of entries) entry.item.hidden = !visible.has(entry);
+        const total = matching.length;
+        matches.textContent = total > TEST_PAGE_SIZE
+          ? `Matching ${count(total)} of ${count(tests.length)} tests`
+          : total || individualOutcomes
+            ? `Showing ${count(total)} of ${count(tests.length)} tests${total ? '' : ' · No matching tests'}`
+            : 'No matching tests';
+        paging.show(page, total);
       }
 
       if (hasSearch) {
@@ -251,11 +323,12 @@
         controls.append(control);
       }
       if (hasSearch && individualOutcomes) controls.className += ' evidence-test-filters-combined';
-      container.append(controls, matches);
+      container.append(controls, matches, list);
+      if (tests.length > TEST_PAGE_SIZE) container.append(paging.controls);
       filter();
+    } else {
+      container.append(list);
     }
-
-    container.append(list);
     return container;
   }
 
@@ -1165,7 +1238,9 @@
     card.append(list);
     if (result.kind === 'performance') performanceScenarios(entry, card);
     const meta = element('div', 'result-evidence');
-    meta.append(time(entry.finishedAt), element('span', '', `Execution: ${labels[entry.executionStatus]} · overall ${entry.executionCoverage.completeness}`));
+    meta.append(finishedTime(entry.finishedAt,
+      entry.executionStatus === 'completed' && entry.executionCoverage.completeness === 'complete' &&
+        entry.result.coverage.completeness === 'complete' ? 'Execution completed at' : 'Execution finished at'), element('span', '', `Execution: ${labels[entry.executionStatus]} · overall ${entry.executionCoverage.completeness}`));
     card.append(meta, provenance(entry));
   }
 
@@ -1284,11 +1359,11 @@
     details.append(countedDisclosure('Execution history', group.executions.length, 'execution'));
     const list = element('ul', 'evidence-history-list');
     list.setAttribute('role', 'list');
-    for (const entry of group.executions) {
+    const paging = pagedHistory(list, group.executions, entry => {
       const item = element('li');
       const disclosure = element('details', 'evidence-history-entry');
       const summary = element('summary', 'evidence-history-summary');
-      summary.append(time(entry.finishedAt),
+      summary.append(historyFinishedTime(entry.finishedAt),
         element('strong', 'evidence-history-outcome', shortOutcome(entry)));
       const { exceptions, other } = historyExceptions(entry);
       if (exceptions.length) {
@@ -1309,9 +1384,10 @@
       body.append(provenance(entry));
       disclosure.append(summary, body);
       item.append(disclosure);
-      list.append(item);
-    }
+      return item;
+    }, 'executions');
     details.append(list);
+    if (paging) details.append(paging);
     return details;
   }
 
@@ -1368,7 +1444,7 @@
     if (!linked && shown !== latest) {
       const notice = element('aside', 'evidence-notice');
       notice.append(element('strong', '', 'Newer attempt did not complete the selected scope'),
-        time(latest.finishedAt),
+        finishedTime(latest.finishedAt),
         element('span', '', `${labels[latest.executionStatus]} · ${shortOutcome(latest)}`),
         element('span', '', coverageLabel(latest.result.coverage)));
       card.append(notice);
@@ -1421,7 +1497,7 @@
       latest ? 'Evidence available' : 'Awaiting evidence'));
     const metadata = element('span', 'evidence-source-metadata');
     metadata.append(element('span', 'evidence-source-date-label', 'Latest recorded execution'),
-      latest ? time(latest.finishedAt) : element('span', 'evidence-source-date', 'Not recorded'));
+      latest ? finishedTime(latest.finishedAt) : element('span', 'evidence-source-date', 'Not recorded'));
     button.append(metadata);
     const freshFull = lane.groups.some(item => item.fresh && item.group.scope.mode === 'full');
     const freshTargeted = lane.groups.some(item => item.fresh && item.group.scope.mode === 'targeted');
@@ -1490,7 +1566,7 @@
       outcome.append(element('strong', '', shortOutcome(shown)),
         element('span', '', selectedHistorical ? 'Selected historical execution' :
           complete ? 'Last complete execution' : 'No complete execution'),
-        time(shown.finishedAt));
+        finishedTime(shown.finishedAt));
       if (!selectedHistorical && shown !== latest) {
         outcome.append(element('span', '', 'Newer incomplete attempt'));
       }
@@ -1931,7 +2007,7 @@
     }
     if (list.children.length) details.append(list);
     details.append(element('p', '', 'The capability links below provide the original test outcomes and configured performance thresholds. Repository revisions and component identities remain in the execution details. BrowserStack coverage is recorded separately.'));
-    const policy = element('a', '', 'View assessment methodology');
+    const policy = element('a', 'evidence-execution-link readiness-methodology-link', 'View assessment methodology');
     policy.href = 'architecture/adr-015-evidence-backed-release-readiness.html';
     details.append(policy);
     section.append(details);
@@ -2021,7 +2097,9 @@
     const card = element('article', 'result-card evidence-card regression-card');
     card.append(element('h3', '', title));
     const meta = element('div', 'regression-card-meta');
-    meta.append(time(regression.finishedAt), element('strong', '', regressionState(regression)));
+    meta.append(finishedTime(regression.finishedAt,
+      regression.executionStatus === 'completed' && regression.completeness === 'complete' ?
+        'Regression completed at' : 'Regression finished at'), element('strong', '', regressionState(regression)));
     card.append(meta);
     const completed = regression.components.filter(component => component.executionStatus === 'completed' &&
       component.coverage.completeness === 'complete').length;
@@ -2051,10 +2129,11 @@
     const history = element('details', 'evidence-history regression-history');
     history.append(countedDisclosure('Regression history', records.length, 'earlier execution'));
     const list = element('ul', 'evidence-history-list');
-    for (const regression of records) {
+    list.setAttribute('role', 'list');
+    const paging = pagedHistory(list, records, regression => {
       const entry = element('details', 'evidence-history-entry');
       const summary = element('summary', 'evidence-history-summary');
-      summary.append(time(regression.finishedAt), element('strong', 'evidence-history-outcome', regressionState(regression)));
+      summary.append(historyFinishedTime(regression.finishedAt), element('strong', 'evidence-history-outcome', regressionState(regression)));
       entry.append(summary);
       // Historical detail is created only when the visitor opens this record.
       let rendered = false;
@@ -2067,9 +2146,10 @@
       });
       const item = element('li');
       item.append(entry);
-      list.append(item);
-    }
+      return item;
+    }, 'regressions');
     history.append(list);
+    if (paging) history.append(paging);
     return history;
   }
 
@@ -2092,7 +2172,7 @@
         element('span', 'evidence-source-availability', lane.group ? 'Evidence available' : 'Awaiting evidence'));
       const meta = element('span', 'evidence-source-metadata');
       meta.append(element('span', 'evidence-source-date-label', 'Latest recorded regression'),
-        lane.group ? time(lane.group.regressions[0].finishedAt) : element('span', '', 'Not recorded'));
+        lane.group ? finishedTime(lane.group.regressions[0].finishedAt) : element('span', '', 'Not recorded'));
       const action = element('span', 'evidence-source-action', 'View results');
       button.append(meta, action);
       overview.append(button);
@@ -2127,7 +2207,7 @@
       if (complete && complete !== latest) {
         const notice = element('aside', 'evidence-notice regression-latest-notice');
         notice.append(element('strong', '', 'Newer attempt did not complete the full regression'),
-          time(latest.finishedAt), element('span', '', regressionState(latest)));
+          finishedTime(latest.finishedAt), element('span', '', regressionState(latest)));
         const latestDetails = element('details', 'regression-latest-details');
         const attemptCard = regressionCard(latest, 'Latest attempt');
         latestDetails.append(element('summary', '', 'View latest attempt'), attemptCard);

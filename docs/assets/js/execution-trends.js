@@ -51,6 +51,7 @@
   ];
   const performanceOutcomes = [outcomes[0], outcomes[2], ['not-assessed', 'Not assessed']];
   const observationPageSize = 5;
+  const chartPageSize = 10;
   const motionDuration = 2500;
   let stopMotion = () => {};
   const labels = { complete: 'Complete', partial: 'Partial', missing: 'Missing', completed: 'Completed',
@@ -345,11 +346,11 @@
     return figure;
   }
 
-  function countChart(title, group, definitions, expected, read, motionTargets) {
+  function countChart(title, group, entries, definitions, expected, read, motionTargets) {
     const series = definitions.filter(([id]) => group.observations.some(entry => (read(entry)?.[id] ?? 0) > 0))
       .map(([id, label]) => ({ id, label, read: entry => read(entry)?.[id] ?? null }));
     // Integer axis intervals, even for small selected inventories.
-    return chart(title, group.observations, series, expected < 4 ? expected : Math.ceil(expected / 4) * 4, true, motionTargets);
+    return chart(title, entries, series, expected < 4 ? expected : Math.ceil(expected / 4) * 4, true, motionTargets);
   }
 
   function outcomeParts(values, definitions) {
@@ -583,6 +584,82 @@
     return wrapper;
   }
 
+  function chartsFor(group, entries, motionTargets) {
+    if (group.kind === 'functional') {
+      return countChart('Functional outcomes by execution', group, entries, outcomes, group.selectedExecutions, entry => entry.trendOutcomes, motionTargets);
+    }
+    if (group.kind === 'regression') {
+      const grid = node('div', 'trend-chart-grid');
+      grid.append(countChart('Functional outcomes', group, entries, outcomes, group.selectedFunctionalExecutions, entry => entry.functional.trendOutcomes, motionTargets),
+        countChart('Performance workload outcomes', group, entries, performanceOutcomes, group.selectedPerformanceWorkloads, entry => entry.performance.trendOutcomes, motionTargets));
+      return grid;
+    }
+    // Use the entire comparable series for axis ranges, including when
+    // browsing older windows, so changes in scale cannot disguise trends.
+    const series = [
+      ['Average', charcoal, 'averageMs', 'none'],
+      // Fit three complete dashes in the 24px legend swatch without
+      // changing the established dash pattern in the plotted series.
+      ['p95', muted, 'p95Ms', '7 4', '6 3'],
+      ['p99', charcoal, 'p99Ms', '2 4'],
+    ].map(([label, colour, key, dash, legendDash]) => ({ label, colour, dash, legendDash, read: entry => selectedWorkload(entry).trendMetrics?.responseTime[key] ?? null }));
+    const throughput = [{ label: 'Requests per second', colour: charcoal,
+      read: entry => selectedWorkload(entry).trendMetrics?.requests.ratePerSecond ?? null }];
+    const max = values => Math.max(4, Math.ceil(Math.max(0, ...values) / 4) * 4);
+    const grid = node('div', 'trend-chart-grid');
+    grid.append(chart('Response latency (ms)', entries, series, max(group.observations.flatMap(entry => series.map(item => item.read(entry) ?? 0))), false, motionTargets),
+      chart('Throughput (req/s)', entries, throughput, max(group.observations.map(entry => throughput[0].read(entry) ?? 0)), false, motionTargets));
+    return grid;
+  }
+
+  function chartWindow(group, motionTargets) {
+    const wrapper = node('div', 'trend-chart-window');
+    const total = group.observations.length;
+    const controls = node('div', 'trend-pagination trend-chart-pagination');
+    const range = node('span');
+    range.setAttribute('role', 'status');
+    const actions = node('div', 'trend-pagination-actions');
+    const older = node('button', 'trend-page-button', 'Older');
+    const newer = node('button', 'trend-page-button', 'Newer');
+    older.type = newer.type = 'button';
+    older.setAttribute('aria-label', 'Older chart observations');
+    newer.setAttribute('aria-label', 'Newer chart observations');
+    actions.append(older, newer);
+    controls.append(range, actions);
+    const charts = node('div', 'trend-chart-window-content');
+    let page = 0;
+    function renderWindow(targets) {
+      const end = total - page * chartPageSize;
+      const start = Math.max(0, end - chartPageSize);
+      const entries = group.observations.slice(start, end);
+      charts.replaceChildren();
+      const complete = entries.filter(entry => entry.eligibleForTrend).length;
+      if (complete < 2) charts.append(node('p', 'trend-note', complete === 1
+        ? 'Only one complete observation in this chart window.'
+        : 'No complete observations in this chart window.'));
+      charts.append(chartsFor(group, entries, targets));
+      range.textContent = `Chart observations ${start + 1}–${end} of ${total}`;
+      older.disabled = start === 0;
+      newer.disabled = page === 0;
+    }
+    function move(delta, button, other) {
+      if (button.disabled) return;
+      page += delta;
+      stopMotion();
+      stopMotion = () => {};
+      // Navigation changes only the plots; the records table and global
+      // summary remain intact. Subsequent windows display their final values.
+      renderWindow(new Map());
+      if (button.disabled) other.focus();
+    }
+    older.addEventListener('click', () => move(1, older, newer));
+    newer.addEventListener('click', () => move(-1, newer, older));
+    if (total > chartPageSize) wrapper.append(controls);
+    wrapper.append(charts);
+    renderWindow(motionTargets);
+    return wrapper;
+  }
+
   function render() {
     stopMotion();
     stopMotion = () => {};
@@ -615,35 +692,13 @@
     if (hasTrend && group.observations.some(entry => !entry.eligibleForTrend)) {
       panel.append(node('p', 'trend-note', 'Dashed vertical markers indicate incomplete or missing observations. No values are interpolated across gaps.'));
     }
-    if (group.kind === 'functional') {
-      if (hasTrend) panel.append(countChart('Functional outcomes by execution', group, outcomes, group.selectedExecutions, entry => entry.trendOutcomes, motionTargets));
-    } else if (group.kind === 'regression') {
-      if (hasTrend) {
-        const grid = node('div', 'trend-chart-grid');
-        grid.append(countChart('Functional outcomes', group, outcomes, group.selectedFunctionalExecutions, entry => entry.functional.trendOutcomes, motionTargets),
-          countChart('Performance workload outcomes', group, performanceOutcomes, group.selectedPerformanceWorkloads, entry => entry.performance.trendOutcomes, motionTargets));
-        panel.append(grid);
-      }
-    } else {
+    if (group.kind === 'performance') {
       const selection = group.performanceSelection.find(item => item.scenario === workload.value);
       panel.append(node('h4', '', scenarios[selection.scenario]),
         node('p', 'trend-note', `${selection.workload.virtualUsers} VUs · ${selection.workload.durationMs / 1000}s workload · ${selection.workload.thinkTimeMs / 1000}s think time`));
-      if (hasTrend) {
-        const series = [
-          ['Average', charcoal, 'averageMs', 'none'],
-          // Fit three complete dashes in the 24px legend swatch without
-          // changing the established dash pattern in the plotted series.
-          ['p95', muted, 'p95Ms', '7 4', '6 3'],
-          ['p99', charcoal, 'p99Ms', '2 4'],
-        ].map(([label, colour, key, dash, legendDash]) => ({ label, colour, dash, legendDash, read: entry => selectedWorkload(entry).trendMetrics?.responseTime[key] ?? null }));
-        const throughput = [{ label: 'Requests per second', colour: charcoal,
-          read: entry => selectedWorkload(entry).trendMetrics?.requests.ratePerSecond ?? null }];
-        const max = values => Math.max(4, Math.ceil(Math.max(0, ...values) / 4) * 4);
-        const grid = node('div', 'trend-chart-grid');
-        grid.append(chart('Response latency (ms)', group.observations, series, max(group.observations.flatMap(entry => series.map(item => item.read(entry) ?? 0))), false, motionTargets),
-          chart('Throughput (req/s)', group.observations, throughput, max(group.observations.map(entry => throughput[0].read(entry) ?? 0)), false, motionTargets));
-        panel.append(grid);
-      }
+    }
+    if (hasTrend) panel.append(chartWindow(group, motionTargets));
+    if (group.kind === 'performance') {
       if (latestComplete) {
         const item = selectedWorkload(latestComplete);
         const reliability = node('div', 'trend-metrics');

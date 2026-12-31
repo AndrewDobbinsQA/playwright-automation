@@ -349,3 +349,31 @@ test('favourable headline requires the original complete outcome counts and clea
   functionalRows[0].outcomes = { ...functionalOutcomes(), passed: 9, 'timed-out': 1 };
   expect(matchPublishedEvidence(projection, regression, run)).not.toHaveProperty('readiness');
 });
+
+test('returns only the matched evidence finish time, without inventing a timestamp for older projections', () => {
+  const { projection, group, execution } = executionFixture();
+  const at = '2026-12-29T12:07:00.000Z';
+  group.executions.unshift({ ...execution, executionId: 'newer-id',
+    provenance: { ...execution.provenance, runId: '123' } });
+  Object.assign(group.executions[0], { finishedAt: '2026-12-29T14:00:00.000Z' });
+  Object.assign(execution, { finishedAt: at });
+  expect(matchPublishedEvidence(projection, functional, run)).toMatchObject({ finish: { at, completed: true } });
+  execution.executionCoverage.completeness = 'partial';
+  expect(matchPublishedEvidence(projection, functional, run)).toMatchObject({ finish: { at, completed: false } });
+  for (const invalid of [undefined, null, 'not-a-date', '2026-12-29T12:00:00']) {
+    Object.assign(execution, { finishedAt: invalid });
+    expect(matchPublishedEvidence(projection, functional, run)).not.toHaveProperty('finish');
+    expect(matchPublishedEvidence(projection, functional, run)).toMatchObject({ kind: 'published' });
+  }
+});
+
+test('regression finish metadata distinguishes a complete regression from an incomplete attempt', () => {
+  const { projection, entry } = regressionFixture();
+  const at = '2026-12-29T12:10:00.000Z';
+  Object.assign(entry, { finishedAt: at, executionStatus: 'interrupted' });
+  expect(matchPublishedEvidence(projection, regression, run)).toMatchObject({ finish: { at, completed: false } });
+  Object.assign(entry, { completeness: 'complete', executionStatus: 'completed' });
+  expect(matchPublishedEvidence(projection, regression, run)).toMatchObject({ finish: { at, completed: true } });
+  Object.assign(entry, { finishedAt: 'invalid' });
+  expect(matchPublishedEvidence(projection, regression, run)).not.toHaveProperty('finish');
+});

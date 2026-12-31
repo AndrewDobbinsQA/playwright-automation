@@ -28,7 +28,7 @@ export type PublicationObservation =
   | { kind: 'not-completed' }
   | { kind: 'pending' }
   | { kind: 'unavailable' }
-  | { kind: 'published'; evidenceUrl: string; completeness: 'complete' | 'partial' | 'missing'; headlines?: EvidenceHeadline[]; readiness?: ReadinessHeadline };
+  | { kind: 'published'; evidenceUrl: string; completeness: 'complete' | 'partial' | 'missing'; headlines?: EvidenceHeadline[]; readiness?: ReadinessHeadline; finish?: { at: string; completed: boolean } };
 
 const WORKFLOWS = {
   functional: TARGETED_FUNCTIONAL_WORKFLOW_NAME,
@@ -44,6 +44,12 @@ function matchesProvenance(value: unknown, request: SelfServiceRequest, run: Wor
     provenance.runAttempt === run.attempt && provenance.workflow === WORKFLOWS[request.kind] &&
     provenance.ref === 'refs/heads/main' && provenance.eventName === 'workflow_dispatch' &&
     revision?.commitSha === run.headSha && revision.workingTreeState === 'clean';
+}
+
+// Optional for historical projections that do not include a finish time.
+function recordedFinish(value: unknown, completed: boolean): { finish?: { at: string; completed: boolean } } {
+  return typeof value === 'string' && value.endsWith('Z') && Number.isFinite(Date.parse(value)) ?
+    { finish: { at: value, completed } } : {};
 }
 
 function recordedId(value: unknown): value is string {
@@ -241,6 +247,7 @@ export function matchPublishedEvidence(
         const headlines = regressionHeadlines(regression.components);
         const readiness = readReadiness(regression);
         matches.push({ kind: 'published', completeness: regression.completeness,
+          ...recordedFinish(regression.finishedAt, regression.executionStatus === 'completed' && regression.completeness === 'complete'),
           ...(headlines.length ? { headlines } : {}),
           ...(readiness ? { readiness } : {}),
           evidenceUrl: `${PORTFOLIO_URL}full-regression.html?record=${regression.regressionId}#evidence-heading` });
@@ -266,6 +273,7 @@ export function matchPublishedEvidence(
             coverage === 'partial' || capabilityCoverage === 'partial' ? 'partial' : 'complete';
           const summary = headline(execution.result, record(record(execution.result)?.coverage)?.expected);
           matches.push({ kind: 'published', completeness: effectiveCoverage,
+            ...recordedFinish(execution.finishedAt, execution.executionStatus === 'completed' && effectiveCoverage === 'complete'),
             ...(summary && summary.selected > summary.notRecorded ? { headlines: [summary] } : {}),
             evidenceUrl: `${PORTFOLIO_URL}capabilities/${capabilityId}.html?record=${execution.executionId}#evidence-heading` });
         }

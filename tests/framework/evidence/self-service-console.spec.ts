@@ -296,7 +296,12 @@ test('console header and footer mirror the portfolio with native links to the pu
   expect(navigation(html)).not.toContain('aria-current');
   expect(html).toContain('<button class="site-nav-toggle" type="button" aria-controls="site-navigation" aria-expanded="false" hidden>');
   expect(html).toContain('<script src="/assets/js/site-navigation.js" defer></script>');
-  expect(html).toContain(`<a class="site-brand" href="${portfolio}">`);
+  expect(html).toContain('<div class="site-brand">');
+  expect(html).not.toContain('<a class="site-brand"');
+  expect(html).toContain('<nav class="breadcrumb" aria-label="Breadcrumb">');
+  expect(html).toContain(`<a href="${portfolio}">Overview</a>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">Execution console</span>`);
   const footer = (markup: string) => markup.match(/<footer class="site-footer">[\s\S]*?<\/footer>/)![0];
   expect(footer(html)).toBe(footer(publicHtml));
   expect(html.match(/id="site-navigation"/g)).toHaveLength(1);

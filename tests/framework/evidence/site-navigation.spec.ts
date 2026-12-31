@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test';
 
 const docs = resolve('docs');
 const pages = [
-  'index.html', 'full-regression.html', 'documentation.html', 'historical-execution-evidence.html',
+  'index.html', 'full-regression.html', 'documentation.html', 'historical-execution-evidence.html', 'execution-trends.html',
   ...['capabilities', 'architecture', 'standards'].flatMap(directory =>
     readdirSync(resolve(docs, directory))
       .filter(filename => filename.endsWith('.html'))
@@ -53,6 +53,24 @@ test.describe('Self-service portfolio entry point', () => {
 });
 
 test.describe('Shared navigation markup', () => {
+  test('the portfolio brand is static while Overview remains a native navigation link', () => {
+    for (const page of pages) {
+      const brand = readPage(page).match(/<div class="site-brand">([\s\S]*?)<\/div>/);
+      expect(brand, page).not.toBeNull();
+      expect(brand![1], page).toContain('<span>Andrew Dobbins</span>');
+      expect(brand![1], page).not.toMatch(/<a\b|tabindex|role="button"/);
+    }
+  });
+
+  test('favicon uses the four brand colours clockwise in equal quadrants', () => {
+    const favicon = readFileSync(resolve(docs, 'assets/brand/favicon.svg'), 'utf8');
+    expect(favicon).toContain('<rect width="64" height="64" rx="12"/>');
+    expect([...favicon.matchAll(/<path fill="([^"]+)" d="([^"]+)"/g)].map(match => match.slice(1))).toEqual([
+      ['#0864f5', 'M0 0h32v32H0z'], ['#ffc524', 'M32 0h32v32H32z'],
+      ['#ff435e', 'M32 32h32v32H32z'], ['#009b78', 'M0 32h32v32H0z'],
+    ]);
+  });
+
   test('exposes six native navigation links in a consistent order on every shared page', () => {
     expect(pages.filter(page => page.startsWith('capabilities/'))).toHaveLength(6);
     for (const page of pages) {

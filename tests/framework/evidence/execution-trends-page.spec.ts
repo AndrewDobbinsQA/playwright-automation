@@ -812,3 +812,113 @@ test('stops active animations when switching to sparse full regression and prese
   motion.tick(2600);
   expect(counter(restored).textContent).toBe('2/3');
 });
+
+
+function windowObservation(index: number, gap = false) {
+  const timestamp = new Date(Date.UTC(2026, 11, index, 10)).toISOString();
+  return { ...observation(1, 'github-actions', gap), executionId: uuid(index),
+    startedAt: timestamp, finishedAt: timestamp };
+}
+
+test('windows the latest ten chart observations independently of the five-row table', async () => {
+  const data = snapshot();
+  const group = data.trends.functional[0];
+  group.observations = Array.from({ length: 23 }, (_, i) => windowObservation(i + 1, i === 3 || i === 14));
+  group.completeObservations = 21;
+  const view = await render(data);
+  const buttons = () => view.content.all(element => element.tag === 'button');
+  const chartButtons = () => buttons().filter(button => button.attributes.get('aria-label')?.includes('chart observations'));
+  const axis = () => view.content.all(element => element.className === 'trend-x-axis')[0].textContent;
+  const bars = () => view.content.all(element => element.className === 'trend-bar-segment');
+  const gaps = () => view.content.all(element => element.attributes.get('class') === 'trend-gap');
+  const links = () => view.content.all(element => element.tag === 'a').map(element => element.href);
+  const [older, newer] = chartButtons();
+  expect(view.content.textContent).toContain('Chart observations 14–23 of 23');
+  expect(axis()).toMatch(/14 Dec.*23 Dec/);
+  expect(bars()).toHaveLength(18);
+  expect(gaps()).toHaveLength(1);
+  expect(newer.disabled).toBe(true);
+  expect(view.content.textContent).toContain('21/23');
+  const firstLinks = links();
+  older.click();
+  expect(view.content.textContent).toContain('Chart observations 4–13 of 23');
+  expect(axis()).toMatch(/4 Dec.*13 Dec/);
+  expect(bars()).toHaveLength(18);
+  expect(gaps()).toHaveLength(1);
+  older.click();
+  expect(axis()).toMatch(/1 Dec.*3 Dec/);
+  expect(bars()).toHaveLength(6);
+  expect(older.disabled).toBe(true);
+  expect(newer.focused).toBe(true);
+  expect(links()).toEqual(firstLinks);
+  buttons().find(button => button.attributes.get('aria-label') === 'Next observations')!.click();
+  expect(links()).not.toEqual(firstLinks);
+  expect(view.content.textContent).toContain('Chart observations 1–3 of 23');
+  newer.click();
+  newer.click();
+  expect(view.content.textContent).toContain('Chart observations 14–23 of 23');
+  expect(newer.disabled).toBe(true);
+  expect(older.focused).toBe(true);
+  view.environment.change('local');
+  view.environment.change('ci');
+  expect(view.content.textContent).toContain('Chart observations 14–23 of 23');
+});
+
+test('shows actual gaps even when the latest chart window contains no complete observations', async () => {
+  const data = snapshot();
+  const group = data.trends.functional[0];
+  group.observations = Array.from({ length: 12 }, (_, i) => windowObservation(i + 1, i >= 2));
+  group.completeObservations = 2;
+  const view = await render(data);
+  expect(view.content.textContent).toContain('No complete observations in this chart window.');
+  expect(view.content.all(element => element.attributes.get('class') === 'trend-gap')).toHaveLength(10);
+  expect(view.content.all(element => element.className === 'trend-bar-segment')).toHaveLength(0);
+  view.content.all(element => element.attributes.get('aria-label') === 'Older chart observations')[0].click();
+  expect(view.content.all(element => element.className === 'trend-bar-segment')).toHaveLength(4);
+  expect(view.content.textContent).not.toContain('No complete observations in this chart window.');
+});
+
+test('keeps regression component charts in the same observation window', async () => {
+  const data = snapshot();
+  const group = data.trends.fullRegressions[0];
+  const first = group.observations[0];
+  group.observations = Array.from({ length: 11 }, (_, i) => {
+    const timestamp = windowObservation(i + 1).finishedAt;
+    return { ...first, regressionId: uuid(100 + i), startedAt: timestamp, finishedAt: timestamp };
+  });
+  group.completeObservations = 11;
+  const view = await render(data, '?capability=full-regression');
+  const axes = () => view.content.all(element => element.className === 'trend-x-axis').map(axis => axis.textContent);
+  expect(axes()).toHaveLength(2);
+  expect(axes()[0]).toMatch(/2 Dec.*11 Dec/);
+  expect(axes()[1]).toBe(axes()[0]);
+  view.content.all(element => element.attributes.get('aria-label') === 'Older chart observations')[0].click();
+  expect(axes()[0]).toContain('1 Dec');
+  expect(axes()[1]).toBe(axes()[0]);
+  expect(view.content.textContent).toContain('Only one complete observation in this chart window.');
+});
+
+test('keeps performance chart scales and summary stable across windows and resets on workload change', async () => {
+  const data = snapshot();
+  const group = data.trends.performance[0];
+  const first = group.observations[0];
+  group.observations = Array.from({ length: 12 }, (_, i) => {
+    const observation = windowObservation(i + 1);
+    return { ...observation, workloads: first.workloads.map(item => ({
+      ...item, trendMetrics: { ...item.trendMetrics!, responseTime: {
+        ...item.trendMetrics!.responseTime, p99Ms: i === 0 ? 100 : 23,
+      } },
+    })) };
+  });
+  group.completeObservations = 12;
+  const view = await render(data, '?capability=api-performance');
+  const axes = () => view.content.all(element => element.className === 'trend-y-axis').map(axis => axis.textContent);
+  const original = axes();
+  expect(original[0]).toContain('100');
+  expect(view.content.textContent).toContain('Chart observations 3–12 of 12');
+  view.content.all(element => element.attributes.get('aria-label') === 'Older chart observations')[0].click();
+  expect(view.content.textContent).toContain('Chart observations 1–2 of 12');
+  expect(axes()).toEqual(original);
+  view.workload.change('product-details');
+  expect(view.content.textContent).toContain('Chart observations 3–12 of 12');
+});

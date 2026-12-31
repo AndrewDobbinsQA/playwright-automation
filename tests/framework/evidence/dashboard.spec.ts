@@ -228,6 +228,7 @@ class ViewNode {
   dataset: Record<string, string> = {};
   open = false;
   hidden = false;
+  disabled = false;
   value = '';
   id = '';
   href = '';
@@ -705,6 +706,9 @@ test.describe('Capability dashboard presentation behaviour', () => {
     const local = view.content.findClass('evidence-source-card')[0];
     expect(local.textContent).toContain('Evidence available');
     expect(local.textContent).toContain('Latest recorded execution');
+    expect(local.textContent).toContain('Finished at');
+    expect(view.content.findClass('evidence-card')[0].textContent).toContain('Execution completed at');
+    expect(view.content.textContent).not.toContain(' UTC');
     expect(local.textContent).not.toContain('1/1');
     expect(local.textContent).not.toContain('targeted scope');
     expect(local.findClass('result-bar')).toHaveLength(0);
@@ -2749,6 +2753,11 @@ test.describe('Coordinated full regression presentation', () => {
 
   test('uses concise timestamp labels while preserving recorded UTC date and time values', async () => {
     const view = await renderRegressions(regressionGroup(regressionResult()));
+    expect(view.content.findClass('regression-card-meta')[0].textContent).toContain('Regression completed at 27 Dec 2026, 10:01:59');
+    expect(view.content.textContent).not.toContain(' UTC');
+    const completedAt = view.content.findClass('regression-card-meta')[0].children[0] as ViewNode & { dateTime: string; title: string };
+    expect(completedAt.dateTime).toBe('2026-12-27T10:01:59.000Z');
+    expect(completedAt.title).toBe('27 Dec 2026, 10:01:59 UTC');
     const disclosures = view.content.findClass('evidence-provenance');
     expect(disclosures).toHaveLength(3);
     for (const details of disclosures) {
@@ -3078,6 +3087,10 @@ test('full regression renders the original readiness finding and neutral capabil
   };
   const view = await renderRegressions(regressionGroup(data));
   expect(view.content.findClass('readiness-headline')).toHaveLength(1);
+  expect(view.content.findClass('regression-card-meta')[0].textContent).toContain('Regression completed at');
+  const methodology = view.content.findClass('readiness-methodology-link')[0];
+  expect(methodology.textContent).toBe('View assessment methodology');
+  expect(methodology.href).toBe('architecture/adr-015-evidence-backed-release-readiness.html');
   expect(view.content.findClass('readiness-headline')[0].textContent).toContain('Not ready');
   expect(view.content.findClass('readiness-headline')[0].textContent).toContain('clean release candidate');
   expect(view.content.findClass('readiness-headline')[0].textContent).toContain('Verified expected failures require consideration before a release decision.');
@@ -3125,4 +3138,116 @@ test('full regression distinguishes met criteria from release approval in the re
     'All required regression criteria have been met. No concerns identified within the assessed evidence.');
   expect(view.content.textContent).toContain('This assessment informs release decisions and does not constitute release approval.');
   expect(view.content.findClass('readiness-capability-label').map(node => node.textContent)).toEqual(Array(6).fill('Ready'));
+});
+
+
+test('paginates capability history five at a time without losing original disclosures or records', async () => {
+  const runs = Array.from({ length: 13 }, (_, i) => {
+    const run = playwright(`history-${13 - i}`);
+    run.finishedAt = `2026-12-27T10:${String(13 - i).padStart(2, '0')}:00.000Z`;
+    return run;
+  });
+  const view = await renderView(dashboard(...runs));
+  const history = view.content.findClass('evidence-history')[0];
+  const rows = () => history.findClass('evidence-history-entry');
+  const dates = () => rows().map(row =>
+    (row.findClass('evidence-history-summary')[0].children[0] as ViewNode & { dateTime: string }).dateTime);
+  const [previous, next] = history.findClass('evidence-page-button');
+  const controls = history.findClass('evidence-pagination')[0];
+  expect(controls.hidden).toBe(false);
+  expect(previous.disabled).toBe(true);
+  expect(dates()).toEqual(runs.slice(0, 5).map(run => run.finishedAt));
+  expect(controls.textContent).toContain('Showing 1–5 of 13 executions');
+  const opened = rows()[0];
+  opened.open = true;
+  await next.dispatch('click');
+  expect(dates()).toEqual(runs.slice(5, 10).map(run => run.finishedAt));
+  await next.dispatch('click');
+  expect(dates()).toEqual(runs.slice(10).map(run => run.finishedAt));
+  expect(next.disabled).toBe(true);
+  expect(previous.focused).toBe(true);
+  await next.dispatch('click');
+  expect(rows()).toHaveLength(3);
+  await previous.dispatch('click');
+  await previous.dispatch('click');
+  expect(rows()[0]).toBe(opened);
+  expect(rows()[0].open).toBe(true);
+  expect(next.focused).toBe(true);
+});
+
+test('paginates regression history without duplicating the displayed regression and retains lazy details', async () => {
+  const records = Array.from({ length: 12 }, (_, i) => regressionResult(12 - i));
+  const view = await renderRegressions(regressionGroup(...records));
+  const history = view.content.findClass('regression-history')[0];
+  const rows = () => history.findClass('evidence-history-entry');
+  const dates = () => rows().map(row =>
+    (row.findClass('evidence-history-summary')[0].children[0] as ViewNode & { dateTime: string }).dateTime);
+  const [previous, next] = history.findClass('evidence-page-button');
+  expect(dates()).toEqual(records.slice(1, 6).map(record => record.finishedAt));
+  await next.dispatch('click');
+  expect(dates()).toEqual(records.slice(6, 11).map(record => record.finishedAt));
+  await next.dispatch('click');
+  expect(dates()).toEqual([records[11].finishedAt]);
+  expect(rows()[0].findClass('regression-card')).toHaveLength(0);
+  const original = rows()[0];
+  original.open = true;
+  await original.dispatch('toggle');
+  expect(original.findClass('regression-capability-link')[0].href).toContain(records[11].components[0].executionId);
+  await previous.dispatch('click');
+  await next.dispatch('click');
+  expect(rows()[0]).toBe(original);
+  expect(rows()[0].findClass('regression-card')).toHaveLength(1);
+});
+
+test('paginates ten tests and applies title search and outcome filters across every page', async () => {
+  const results = Array.from({ length: 23 }, (_, i) =>
+    [projectResult('chromium', i >= 11 ? 'failed' : 'passed')]);
+  const view = await renderView(dashboard(projectedSelection(results)));
+  const identities = view.content.findClass('evidence-test-identities')[0];
+  const visible = () => identities.findClass('evidence-identity-item').filter(item => !item.hidden);
+  const control = identities.findClass('evidence-pagination')[0];
+  const [previous, next] = control.findClass('evidence-page-button');
+  const search = identities.findClass('evidence-test-search')[0];
+  const filter = identities.findClass('evidence-outcome-filter')[0];
+  expect(visible()).toHaveLength(10);
+  expect(control.textContent).toContain('Showing 1–10 of 23 tests');
+  expect(previous.disabled).toBe(true);
+  await next.dispatch('click');
+  expect(visible()).toHaveLength(10);
+  await next.dispatch('click');
+  expect(visible()).toHaveLength(3);
+  expect(next.disabled).toBe(true);
+  // The new filter must reset to its first page, even when currently on the last.
+  filter.value = 'failed';
+  await filter.dispatch('change');
+  expect(visible()).toHaveLength(10);
+  expect(control.textContent).toContain('Showing 1–10 of 12 tests');
+  await next.dispatch('click');
+  expect(visible()).toHaveLength(2);
+  search.value = 'Scenario 22';
+  await search.dispatch('input');
+  expect(visible()).toHaveLength(1);
+  expect(visible()[0].textContent).toContain('Scenario 22');
+  expect(control.hidden).toBe(true);
+  search.value = 'no-match';
+  await search.dispatch('input');
+  expect(visible()).toHaveLength(0);
+  expect(control.hidden).toBe(true);
+  await identities.findClass('evidence-search-clear')[0].dispatch('click');
+  expect(filter.value).toBe('failed');
+  expect(control.hidden).toBe(false);
+  expect(control.textContent).toContain('Showing 1–10 of 12 tests');
+  expect(visible()).toHaveLength(10);
+});
+
+test('paginates selected-test inventories independently from test details', async () => {
+  const view = await renderView(dashboard(inventorySelection(21)));
+  const selection = view.content.findClass('evidence-selection')[0];
+  const details = view.content.findClass('evidence-test-identities')[0];
+  const navigation = selection.findClass('evidence-pagination')[0];
+  const other = details.findClass('evidence-pagination')[0];
+  expect(navigation.textContent).toContain('Showing 1–10 of 21 tests');
+  await navigation.findClass('evidence-page-button')[1].dispatch('click');
+  expect(navigation.textContent).toContain('Showing 11–20 of 21 tests');
+  expect(other.textContent).toContain('Showing 1–10 of 21 tests');
 });

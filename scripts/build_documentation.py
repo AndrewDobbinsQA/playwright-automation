@@ -276,10 +276,10 @@ def page(title, description, prefix, body, current="page", with_diagrams=False):
     <a class="doc-skip-link" href="#main-content">Skip to content</a>
     <header class="site-header" id="top">
       <div class="container header-inner">
-        <a class="site-brand" href="{prefix}">
+        <div class="site-brand">
           <img src="{prefix}assets/brand/colour-strip.svg" alt="" />
           <span>Andrew Dobbins</span>
-        </a>
+        </div>
         <button class="site-nav-toggle" type="button" aria-controls="site-navigation" aria-expanded="false" hidden>
           Menu
         </button>
