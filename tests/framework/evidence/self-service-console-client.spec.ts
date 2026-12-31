@@ -396,7 +396,8 @@ test('live history exposes only the selected execution’s verified portfolio ev
   expect(b.el('publication-activity').hidden).toBe(false);
   expect(b.el('publication-description').textContent).toContain('one to two minutes');
   expect(b.el('release-readiness').hidden).toBe(true);
-  expect(b.el('status-time').textContent).toBe('Requested at 29 Dec 2026, 12:00:00 UTC');
+  expect(b.el('status-time').textContent).toBe('Requested at 29 Dec 2026, 12:00:00');
+  expect(b.el('status-time').attributes.title).toBe('Requested at 29 Dec 2026, 12:00:00 UTC');
   expect(b.el('completion-time').hidden).toBe(true);
   b.publications.set(id, { kind: 'published', completeness: 'complete', evidenceUrl: regressionUrl,
     finish: { at: '2026-12-29T12:01:00.000Z', completed: true },
@@ -411,7 +412,8 @@ test('live history exposes only the selected execution’s verified portfolio ev
   expect(b.el('evidence-link').hidden).toBe(false);
   expect(b.el('evidence-link').attributes.href).toBe(regressionUrl);
   expect(b.el('completion-time').hidden).toBe(false);
-  expect(b.el('completion-time').textContent).toBe('Regression completed at 29 Dec 2026, 12:01:00 UTC');
+  expect(b.el('completion-time').textContent).toBe('Regression completed at 29 Dec 2026, 12:01:00');
+  expect(b.el('completion-time').attributes.title).toBe('Regression completed at 29 Dec 2026, 12:01:00 UTC');
   expect(b.el('publication-activity').hidden).toBe(true);
   expect(b.el('publication-description').hidden).toBe(true);
   expect(b.el('release-readiness').hidden).toBe(false);
@@ -428,9 +430,12 @@ test('live history exposes only the selected execution’s verified portfolio ev
   await b.settle();
   expect(summary.children[0]).toBe(originalSummary);
   const history = b.el('execution-history');
+  expect(history.children[0].children[1].textContent).toBe('29 Dec 2026, 12:00:00');
+  expect(history.children[0].children[1].attributes.title).toBe('Requested at 29 Dec 2026, 12:00:00 UTC');
   history.listeners.click({ target: history.children[1].children[3].children[0] });
   // Do not retain the previous execution’s evidence link or finish time while loading.
   expect(b.el('completion-time').hidden).toBe(true);
+  expect(b.el('completion-time').attributes.title).toBeUndefined();
   expect(b.el('evidence-link').hidden).toBe(true);
   expect(b.el('evidence-link').attributes.href).toBeUndefined();
   expect(summary.hidden).toBe(true);
@@ -441,7 +446,8 @@ test('live history exposes only the selected execution’s verified portfolio ev
   expect(b.el('evidence-link').hidden).toBe(false);
   expect(b.el('evidence-link').attributes.href).toBe(capabilityUrl);
   expect(b.el('completion-time').hidden).toBe(false);
-  expect(b.el('completion-time').textContent).toBe('Execution finished at 29 Dec 2026, 11:05:00 UTC');
+  expect(b.el('completion-time').textContent).toBe('Execution finished at 29 Dec 2026, 11:05:00');
+  expect(b.el('completion-time').attributes.title).toBe('Execution finished at 29 Dec 2026, 11:05:00 UTC');
   expect(b.el('release-readiness').hidden).toBe(true);
   expect(b.el('workflow-link').attributes.href).toContain('/actions/runs/52578426157');
   expect(b.el('publication-status').textContent).toContain('partial evidence');

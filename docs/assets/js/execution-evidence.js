@@ -12,6 +12,8 @@
   const content = section.querySelector('.evidence-content');
   const capabilityId = section.dataset.evidenceCapability;
   const SEARCH_THRESHOLD = 10;
+  const HISTORY_PAGE_SIZE = 5;
+  const TEST_PAGE_SIZE = 10;
   const GROUP_PAGE_SIZE = 10;
   const COPY_CONFIRMATION_MS = 2500;
   let revisionDisclosureId = 0;
@@ -80,7 +82,7 @@
   // when it was requested or when its evidence was published.
   function finishedTime(timestamp, label = 'Finished at') {
     const node = time(timestamp);
-    node.textContent = label + ' ' + node.textContent + ' UTC';
+    node.textContent = label + ' ' + node.textContent;
     return node;
   }
 
@@ -213,6 +215,56 @@
     return container;
   }
 
+  function pageControls(noun, size, onPage) {
+    const controls = element('div', 'evidence-pagination');
+    const range = element('span');
+    range.setAttribute('role', 'status');
+    const actions = element('div', 'evidence-pagination-actions');
+    const previous = element('button', 'evidence-page-button', 'Previous');
+    const next = element('button', 'evidence-page-button', 'Next');
+    previous.type = next.type = 'button';
+    previous.setAttribute('aria-label', `Previous ${noun}`);
+    next.setAttribute('aria-label', `Next ${noun}`);
+    actions.append(previous, next);
+    controls.append(range, actions);
+    let page = 0;
+    function show(current, total) {
+      page = current;
+      const start = page * size;
+      const end = Math.min(start + size, total);
+      range.textContent = total ? `Showing ${count(start + 1)}–${count(end)} of ${count(total)} ${noun}` : `No matching ${noun}`;
+      previous.disabled = page === 0;
+      next.disabled = end >= total;
+      controls.hidden = total <= size;
+    }
+    function move(delta, button, other) {
+      if (button.disabled) return;
+      onPage(page + delta);
+      if (button.disabled) other.focus();
+    }
+    previous.addEventListener('click', () => move(-1, previous, next));
+    next.addEventListener('click', () => move(1, next, previous));
+    return { controls, show };
+  }
+
+  function pagedHistory(list, records, renderItem, noun) {
+    // Construct only visited rows. Keep their disclosure state when users
+    // return to a page without rebuilding the original evidence card.
+    const rows = new Map();
+    const paging = pageControls(noun, HISTORY_PAGE_SIZE, renderPage);
+    function renderPage(page) {
+      const start = page * HISTORY_PAGE_SIZE;
+      list.replaceChildren(...records.slice(start, start + HISTORY_PAGE_SIZE).map((record, offset) => {
+        const index = start + offset;
+        if (!rows.has(index)) rows.set(index, renderItem(record));
+        return rows.get(index);
+      }));
+      paging.show(page, records.length);
+    }
+    renderPage(0);
+    return records.length > HISTORY_PAGE_SIZE ? paging.controls : null;
+  }
+
   function searchableTests(tests, listClass, renderItem, individualOutcomes = false) {
     const container = element('div', 'evidence-test-collection');
     const list = element('ul', listClass);
@@ -231,18 +283,21 @@
       matches.setAttribute('role', 'status');
       let query = '';
       let outcome = 'all';
+      const paging = pageControls('tests', TEST_PAGE_SIZE, filter);
 
-      function filter() {
-        let visible = 0;
-        for (const { item, test, terms } of entries) {
-          const matchesOutcome = outcome === 'all' || test.executions?.some(execution =>
-            (execution.outcome ?? 'not-recorded') === outcome);
-          item.hidden = !terms.includes(query) || !matchesOutcome;
-          if (!item.hidden) visible++;
-        }
-        matches.textContent = visible || individualOutcomes
-          ? `Showing ${count(visible)} of ${count(tests.length)} tests${visible ? '' : ' · No matching tests'}`
-          : 'No matching tests';
+      function filter(page = 0) {
+        const matching = entries.filter(({ test, terms }) =>
+          terms.includes(query) && (outcome === 'all' || test.executions?.some(execution =>
+            (execution.outcome ?? 'not-recorded') === outcome)));
+        const visible = new Set(matching.slice(page * TEST_PAGE_SIZE, (page + 1) * TEST_PAGE_SIZE));
+        for (const entry of entries) entry.item.hidden = !visible.has(entry);
+        const total = matching.length;
+        matches.textContent = total > TEST_PAGE_SIZE
+          ? `Matching ${count(total)} of ${count(tests.length)} tests`
+          : total || individualOutcomes
+            ? `Showing ${count(total)} of ${count(tests.length)} tests${total ? '' : ' · No matching tests'}`
+            : 'No matching tests';
+        paging.show(page, total);
       }
 
       if (hasSearch) {
@@ -268,11 +323,12 @@
         controls.append(control);
       }
       if (hasSearch && individualOutcomes) controls.className += ' evidence-test-filters-combined';
-      container.append(controls, matches);
+      container.append(controls, matches, list);
+      if (tests.length > TEST_PAGE_SIZE) container.append(paging.controls);
       filter();
+    } else {
+      container.append(list);
     }
-
-    container.append(list);
     return container;
   }
 
@@ -1303,7 +1359,7 @@
     details.append(countedDisclosure('Execution history', group.executions.length, 'execution'));
     const list = element('ul', 'evidence-history-list');
     list.setAttribute('role', 'list');
-    for (const entry of group.executions) {
+    const paging = pagedHistory(list, group.executions, entry => {
       const item = element('li');
       const disclosure = element('details', 'evidence-history-entry');
       const summary = element('summary', 'evidence-history-summary');
@@ -1328,9 +1384,10 @@
       body.append(provenance(entry));
       disclosure.append(summary, body);
       item.append(disclosure);
-      list.append(item);
-    }
+      return item;
+    }, 'executions');
     details.append(list);
+    if (paging) details.append(paging);
     return details;
   }
 
@@ -2072,7 +2129,8 @@
     const history = element('details', 'evidence-history regression-history');
     history.append(countedDisclosure('Regression history', records.length, 'earlier execution'));
     const list = element('ul', 'evidence-history-list');
-    for (const regression of records) {
+    list.setAttribute('role', 'list');
+    const paging = pagedHistory(list, records, regression => {
       const entry = element('details', 'evidence-history-entry');
       const summary = element('summary', 'evidence-history-summary');
       summary.append(historyFinishedTime(regression.finishedAt), element('strong', 'evidence-history-outcome', regressionState(regression)));
@@ -2088,9 +2146,10 @@
       });
       const item = element('li');
       item.append(entry);
-      list.append(item);
-    }
+      return item;
+    }, 'regressions');
     history.append(list);
+    if (paging) history.append(paging);
     return history;
   }
 

@@ -38,7 +38,14 @@
   const recordedDateFormat = new Intl.DateTimeFormat('en-GB', {
     dateStyle: 'medium', timeStyle: 'medium', timeZone: 'UTC',
   });
-  const recordedDate = timestamp => recordedDateFormat.format(new Date(timestamp)) + ' UTC';
+  const recordedDate = timestamp => recordedDateFormat.format(new Date(timestamp));
+  // Keep the timezone available for precise comparisons without adding it
+  // to otherwise compact, visible timestamps.
+  function setRecordedTime(node, label, timestamp) {
+    const text = label + ' ' + recordedDate(timestamp);
+    setText(node, text);
+    node.setAttribute('title', text + ' UTC');
+  }
   let categories = [], mode = '', reservations = [], limits = null;
   let selectedId = null, detail = null, pending = null;
   let submitting = false, refreshing = false, confirming = false, available = false, statusFresh = false;
@@ -234,10 +241,18 @@
     const completion = String(!!previousStatus?.animate);
     if (el.statusValue.dataset.completionFeedback !== completion) el.statusValue.dataset.completionFeedback = completion;
     el.statusTime.hidden = !row;
-    if (row) setText(el.statusTime, 'Requested at ' + recordedDate(row.reservedAt));
+    if (row) setRecordedTime(el.statusTime, 'Requested at', row.reservedAt);
+    else {
+      setText(el.statusTime, '');
+      el.statusTime.removeAttribute('title');
+    }
     const finish = model.recordedFinish(row, observation, mode);
     el.completionTime.hidden = !finish;
-    setText(el.completionTime, finish ? finish.label + ' ' + recordedDate(finish.at) : '');
+    if (finish) setRecordedTime(el.completionTime, finish.label, finish.at);
+    else {
+      setText(el.completionTime, '');
+      el.completionTime.removeAttribute('title');
+    }
     const publication = submitting || (pending && !row) ? {
       label: 'Waiting for the execution request to be confirmed.', description: '', working: false,
     } : model.publication(row, observation, mode, statusFresh, Date.now(), publishedIds.has(row?.id));
@@ -311,6 +326,7 @@
         date.setAttribute('role', 'cell');
         date.className = 'history-date';
         date.textContent = recordedDate(row.reservedAt);
+        date.setAttribute('title', 'Requested at ' + date.textContent + ' UTC');
         const state = document.createElement('td');
         state.setAttribute('role', 'cell');
         state.className = 'history-state';

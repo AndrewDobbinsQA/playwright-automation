@@ -82,8 +82,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .trend-filters select:enabled:hover,
-  .trend-page-button:enabled:hover {
+  .trend-filters select:enabled:hover {
     border-color: var(--colour-charcoal);
   }
 }
@@ -354,49 +353,8 @@
   border-bottom: 0;
 }
 
-.trend-pagination {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 16px;
-  color: var(--colour-muted);
-  font-size: 0.875rem;
-}
-
-.trend-pagination-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.trend-page-button {
-  min-height: 44px;
-  padding: 8px 14px;
-  border: 1px solid var(--colour-divider);
-  border-radius: var(--radius-small);
-  background: var(--colour-white);
-  color: var(--colour-charcoal);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.trend-page-button:enabled:active {
-  border-color: var(--colour-charcoal);
-  background: var(--colour-interaction-tint);
-}
-
-.trend-page-button:focus-visible {
-  outline: 2px solid var(--colour-charcoal);
-  outline-offset: 3px;
-}
-
-.trend-page-button:disabled {
-  color: var(--colour-muted);
-  opacity: 0.55;
-  cursor: default;
+.trend-chart-pagination {
+  margin-bottom: 20px;
 }
 
 .trend-observation-date {
