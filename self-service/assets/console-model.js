@@ -199,11 +199,21 @@
     const rule = /^(?:full-regression\.html|capabilities\/(?:standalone-ui|standalone-api|standalone-database|combined-ui-api|combined-ui-api-database|api-performance)\.html)\?record=[A-Za-z0-9][A-Za-z0-9_-]{0,127}#evidence-heading$/;
     return observation.evidenceUrl.startsWith(portfolio) && rule.test(observation.evidenceUrl.slice(portfolio.length)) ? observation.evidenceUrl : '';
   }
+  function recordedFinish(row, observation, mode) {
+    if (row?.run?.status !== 'completed' || !evidenceLink(observation, mode)) return null;
+    const finish = observation.finish;
+    if (typeof finish?.at !== 'string' || !finish.at.endsWith('Z') ||
+        !Number.isFinite(Date.parse(finish.at)) || typeof finish.completed !== 'boolean') return null;
+    const full = row.request?.kind === 'full-regression';
+    if (full !== observation.evidenceUrl.startsWith(portfolio + 'full-regression.html?record=')) return null;
+    const completed = finish.completed && observation.completeness === 'complete';
+    return { at: finish.at, label: (full ? 'Regression' : 'Execution') + (completed ? ' completed at' : ' finished at') };
+  }
   function validPending(value, categories) {
     return value && typeof value.key === 'string' && uuid.test(value.key) &&
       categories.some(category => category.options.some(option => JSON.stringify(option.request) === JSON.stringify(value.request)));
   }
-  const model = { executionLabel, status, activity, completionFeedback, allowanceReset, publication, headlines, readiness, blocked, denied, workflowLink, evidenceLink, validPending };
+  const model = { executionLabel, status, activity, completionFeedback, allowanceReset, publication, headlines, readiness, blocked, denied, workflowLink, evidenceLink, recordedFinish, validPending };
   if (typeof module === 'object' && module.exports) module.exports = model;
   else root.SelfServiceConsoleModel = model;
 })(globalThis);

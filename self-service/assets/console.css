@@ -23,6 +23,8 @@ body > main { flex: 1 0 auto; }
   );
 }
 
+.console-hero .breadcrumb { margin-bottom: 12px; }
+
 .console-context {
   font-size: 0.875rem !important;
   font-weight: 600;
@@ -164,6 +166,7 @@ body > main { flex: 1 0 auto; }
 }
 .console-current #status-time,
 .console-current #status-updates { margin-top: 12px; }
+.console-current #completion-time { margin-top: 4px; }
 @media (prefers-reduced-motion: reduce) {
   .console-activity > span {
     animation: none;
@@ -219,6 +222,27 @@ body > main { flex: 1 0 auto; }
 }
 .console-history-table tbody tr:last-child > * { border-bottom: 0; }
 .console-history-table .history-name { font-weight: 600; }
+/* As in recorded observations, clip decorative separators when a phrase
+   wraps onto a new line; keep the text within the available cell width. */
+.console-history-label {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  overflow: hidden;
+}
+.console-history-label-part {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.console-history-label-separator {
+  position: absolute;
+  inset-inline-end: 100%;
+  margin-inline-end: 4px;
+  white-space: nowrap;
+  user-select: none;
+}
 .console-history-table .history-date { color: var(--colour-muted); }
 .console-history-table .history-state { font-weight: 500; }
 .console-history-table .history-details { padding-block: 6px; }

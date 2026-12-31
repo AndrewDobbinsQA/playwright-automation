@@ -1975,6 +1975,11 @@
   margin-top: 12px;
 }
 
+.regression-history {
+  border-top: 0;
+  padding-top: 0;
+}
+
 .regression-history .regression-card {
   padding: 20px;
 }
@@ -2106,3 +2111,5 @@ button.evidence-revision-toggle:enabled:active {
 .readiness-findings li + li { margin-top: 12px; }
 .readiness-findings p { margin: 3px 0; }
 .readiness-findings a { display: block; margin-top: 4px; overflow-wrap: anywhere; }
+
+.readiness-methodology-link { font-weight: 600; }

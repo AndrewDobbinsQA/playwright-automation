@@ -385,7 +385,8 @@ test('live history exposes only the selected execution’s verified portfolio ev
   const capabilityUrl = base + 'capabilities/standalone-ui.html?record=' + olderId + '#evidence-heading';
   const b = browser(new Map(), [latest, older], 'live');
   b.publications.set(id, { kind: 'pending' });
-  b.publications.set(olderId, { kind: 'published', completeness: 'partial', evidenceUrl: capabilityUrl, headlines: [
+  b.publications.set(olderId, { kind: 'published', completeness: 'partial', evidenceUrl: capabilityUrl,
+    finish: { at: '2026-12-29T11:05:00.000Z', completed: false }, headlines: [
     { kind: 'functional', selected: 10, passed: 8, failed: 1, expectedFailures: 0, other: 0, notRecorded: 1 },
   ] });
   await b.settle();
@@ -395,7 +396,10 @@ test('live history exposes only the selected execution’s verified portfolio ev
   expect(b.el('publication-activity').hidden).toBe(false);
   expect(b.el('publication-description').textContent).toContain('one to two minutes');
   expect(b.el('release-readiness').hidden).toBe(true);
+  expect(b.el('status-time').textContent).toBe('Requested at 29 Dec 2026, 12:00:00 UTC');
+  expect(b.el('completion-time').hidden).toBe(true);
   b.publications.set(id, { kind: 'published', completeness: 'complete', evidenceUrl: regressionUrl,
+    finish: { at: '2026-12-29T12:01:00.000Z', completed: true },
     readiness: { policyVersion: 1, regressionId: id, assessedAt: '2026-12-29T12:01:00.000Z',
       freshUntil: '2027-01-05T12:01:00.000Z', status: 'review', reasons: ['expected-failures'] },
     headlines: [
@@ -406,6 +410,8 @@ test('live history exposes only the selected execution’s verified portfolio ev
   await b.settle();
   expect(b.el('evidence-link').hidden).toBe(false);
   expect(b.el('evidence-link').attributes.href).toBe(regressionUrl);
+  expect(b.el('completion-time').hidden).toBe(false);
+  expect(b.el('completion-time').textContent).toBe('Regression completed at 29 Dec 2026, 12:01:00 UTC');
   expect(b.el('publication-activity').hidden).toBe(true);
   expect(b.el('publication-description').hidden).toBe(true);
   expect(b.el('release-readiness').hidden).toBe(false);
@@ -423,7 +429,8 @@ test('live history exposes only the selected execution’s verified portfolio ev
   expect(summary.children[0]).toBe(originalSummary);
   const history = b.el('execution-history');
   history.listeners.click({ target: history.children[1].children[3].children[0] });
-  // Do not retain the previous execution’s evidence link while loading.
+  // Do not retain the previous execution’s evidence link or finish time while loading.
+  expect(b.el('completion-time').hidden).toBe(true);
   expect(b.el('evidence-link').hidden).toBe(true);
   expect(b.el('evidence-link').attributes.href).toBeUndefined();
   expect(summary.hidden).toBe(true);
@@ -433,6 +440,8 @@ test('live history exposes only the selected execution’s verified portfolio ev
   await b.settle();
   expect(b.el('evidence-link').hidden).toBe(false);
   expect(b.el('evidence-link').attributes.href).toBe(capabilityUrl);
+  expect(b.el('completion-time').hidden).toBe(false);
+  expect(b.el('completion-time').textContent).toBe('Execution finished at 29 Dec 2026, 11:05:00 UTC');
   expect(b.el('release-readiness').hidden).toBe(true);
   expect(b.el('workflow-link').attributes.href).toContain('/actions/runs/52578426157');
   expect(b.el('publication-status').textContent).toContain('partial evidence');
@@ -719,4 +728,24 @@ test('a restored browser back-forward cache refreshes the verified record withou
   expect(b.el('publication-status').textContent).toBe('Checking recorded evidence…');
   expect(b.el('publication-activity').hidden).toBe(true);
   expect(b.submissions).toHaveLength(0);
+});
+
+test('cloud browser history separates its phrases and keeps the accessible row label intact', async () => {
+  const option = catalogue.find(category => category.id === 'browserstack')!.options[0];
+  const row = {
+    id, request: option.request, reservedAt: '2026-12-29T12:00:00.000Z',
+    active: false, dispatchState: 'accepted', runId: '1', observationUnavailable: false,
+    run: { status: 'completed', conclusion: 'success', attempt: 1, runId: '1' },
+  };
+  const b = browser(new Map(), [row]);
+  await b.settle();
+  const history = b.el('execution-history').children[0];
+  const name = history.children[0];
+  expect(name.attributes['aria-label']).toBe('Cloud browser execution · ' + option.label);
+  const phrases = name.children[0].children;
+  expect(phrases.map(phrase => phrase.children.at(-1)?.textContent)).toEqual(
+    ('Cloud browser execution · ' + option.label).split(' · '));
+  expect(phrases.slice(1).map(phrase => phrase.children[0].attributes['aria-hidden'])).toEqual(
+    Array(phrases.length - 1).fill('true'));
+  expect(history.children[3].children[0].attributes['aria-label']).toContain(name.attributes['aria-label']);
 });

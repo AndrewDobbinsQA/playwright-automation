@@ -15,7 +15,7 @@
     refresh: byId('refresh-status'), statusSelection: byId('status-selection'),
     statusValue: byId('status-value'), statusDescription: byId('status-description'),
     statusActivity: byId('status-activity'), statusUpdates: byId('status-updates'),
-    statusTime: byId('status-time'), publication: byId('publication-status'),
+    statusTime: byId('status-time'), completionTime: byId('completion-time'), publication: byId('publication-status'),
     publicationActivity: byId('publication-activity'), publicationDescription: byId('publication-description'),
     workflow: byId('workflow-link'), evidence: byId('evidence-link'), headlines: byId('publication-headlines'),
     readiness: byId('release-readiness'), readinessHeadline: byId('readiness-headline'),
@@ -33,6 +33,12 @@
   const dateFormat = new Intl.DateTimeFormat('en-GB', {
     day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit',
   });
+  // Evidence pages use UTC; render recorded request and finish times in
+  // the same zone so they can be compared even during daylight saving.
+  const recordedDateFormat = new Intl.DateTimeFormat('en-GB', {
+    dateStyle: 'medium', timeStyle: 'medium', timeZone: 'UTC',
+  });
+  const recordedDate = timestamp => recordedDateFormat.format(new Date(timestamp)) + ' UTC';
   let categories = [], mode = '', reservations = [], limits = null;
   let selectedId = null, detail = null, pending = null;
   let submitting = false, refreshing = false, confirming = false, available = false, statusFresh = false;
@@ -228,7 +234,10 @@
     const completion = String(!!previousStatus?.animate);
     if (el.statusValue.dataset.completionFeedback !== completion) el.statusValue.dataset.completionFeedback = completion;
     el.statusTime.hidden = !row;
-    if (row) setText(el.statusTime, 'Requested ' + dateFormat.format(new Date(row.reservedAt)));
+    if (row) setText(el.statusTime, 'Requested at ' + recordedDate(row.reservedAt));
+    const finish = model.recordedFinish(row, observation, mode);
+    el.completionTime.hidden = !finish;
+    setText(el.completionTime, finish ? finish.label + ' ' + recordedDate(finish.at) : '');
     const publication = submitting || (pending && !row) ? {
       label: 'Waiting for the execution request to be confirmed.', description: '', working: false,
     } : model.publication(row, observation, mode, statusFresh, Date.now(), publishedIds.has(row?.id));
@@ -275,11 +284,33 @@
         name.setAttribute('scope', 'row');
         name.setAttribute('role', 'rowheader');
         name.className = 'history-name';
-        name.textContent = model.executionLabel(categories, row.request);
+        const label = model.executionLabel(categories, row.request);
+        name.setAttribute('aria-label', label);
+        if (!label.includes(' · ')) name.textContent = label;
+        else {
+          const line = document.createElement('span');
+          line.className = 'console-history-label';
+          label.split(' · ').forEach((part, index) => {
+            const phrase = document.createElement('span');
+            phrase.className = 'console-history-label-part';
+            if (index) {
+              const separator = document.createElement('span');
+              separator.className = 'console-history-label-separator';
+              separator.setAttribute('aria-hidden', 'true');
+              separator.textContent = '·';
+              phrase.append(separator);
+            }
+            const text = document.createElement('span');
+            text.textContent = part;
+            phrase.append(text);
+            line.append(phrase);
+          });
+          name.append(line);
+        }
         const date = document.createElement('td');
         date.setAttribute('role', 'cell');
         date.className = 'history-date';
-        date.textContent = dateFormat.format(new Date(row.reservedAt));
+        date.textContent = recordedDate(row.reservedAt);
         const state = document.createElement('td');
         state.setAttribute('role', 'cell');
         state.className = 'history-state';
@@ -292,7 +323,7 @@
         button.className = 'history-action';
         button.dataset.id = row.id;
         button.textContent = 'View status';
-        button.setAttribute('aria-label', 'View status for ' + name.textContent + ', requested ' + date.textContent);
+        button.setAttribute('aria-label', 'View status for ' + label + ', requested ' + date.textContent);
         const marker = document.createElement('span');
         marker.className = 'history-current';
         marker.textContent = 'Viewing status';

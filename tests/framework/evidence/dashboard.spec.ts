@@ -705,6 +705,8 @@ test.describe('Capability dashboard presentation behaviour', () => {
     const local = view.content.findClass('evidence-source-card')[0];
     expect(local.textContent).toContain('Evidence available');
     expect(local.textContent).toContain('Latest recorded execution');
+    expect(local.textContent).toContain('Finished at');
+    expect(view.content.findClass('evidence-card')[0].textContent).toContain('Execution completed at');
     expect(local.textContent).not.toContain('1/1');
     expect(local.textContent).not.toContain('targeted scope');
     expect(local.findClass('result-bar')).toHaveLength(0);
@@ -3078,6 +3080,10 @@ test('full regression renders the original readiness finding and neutral capabil
   };
   const view = await renderRegressions(regressionGroup(data));
   expect(view.content.findClass('readiness-headline')).toHaveLength(1);
+  expect(view.content.findClass('regression-card-meta')[0].textContent).toContain('Regression completed at');
+  const methodology = view.content.findClass('readiness-methodology-link')[0];
+  expect(methodology.textContent).toBe('View assessment methodology');
+  expect(methodology.href).toBe('architecture/adr-015-evidence-backed-release-readiness.html');
   expect(view.content.findClass('readiness-headline')[0].textContent).toContain('Not ready');
   expect(view.content.findClass('readiness-headline')[0].textContent).toContain('clean release candidate');
   expect(view.content.findClass('readiness-headline')[0].textContent).toContain('Verified expected failures require consideration before a release decision.');
