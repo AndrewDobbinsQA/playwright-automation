@@ -60,11 +60,9 @@ An independent API performance testing layer using Grafana k6 and TypeScript com
 
 ### Technical Engineering Report
 
-The [Technical Engineering Report (PDF)](docs/technical-report.pdf) provides a visual overview of the framework architecture, engineering decisions, BrowserStack cloud integration, standalone database validation, combined UI/API/database testing and continuous integration strategy.
+The [Technical Engineering Report (PDF)](docs/technical-report.pdf) provides a visual account of the framework architecture, engineering decisions, technical investigations and validated delivery outcomes across functional automation and independent Grafana k6 API performance testing.
 
-The report also documents the expected-failure safeguard architecture, independent framework regression coverage and controlled negative-path validation through standard Playwright and BrowserStack execution. It complements this README by explaining the engineering rationale, challenges encountered, solutions implemented and evidence of successful delivery.
-
-The refreshed report also documents the independent Grafana k6 API performance layer, including workload design, reusable components, warm-up isolation, baseline investigation, threshold rationale, controlled CI threshold failure and recovery, and successful post-merge manual execution.
+The report also explains standardised execution evidence, coordinated full regression, controlled self-service execution, historical trend analysis and evidence-backed release readiness. It complements this README by explaining the engineering rationale, safeguards and limitations behind these capabilities, preserving dated validation examples and distinguishing recorded outcomes from release decisions.
 
 The [browser-based technical engineering report](https://andrewdobbinsqa.github.io/playwright-automation/technical-report.html) is hosted through GitHub Pages. The [PDF version](docs/technical-report.pdf) remains available for download, with the self-contained [HTML source](docs/technical-report.html) version-controlled alongside it to support future maintenance and reproducible report generation.
 
@@ -165,7 +163,7 @@ The following resources provide a guided introduction to the framework's archite
 | [Portfolio website](https://andrewdobbinsqa.github.io/playwright-automation/) | Motion-graphics demonstration, capability pages and recorded evidence |
 | [Full regression results](https://andrewdobbinsqa.github.io/playwright-automation/full-regression.html) | Correlated functional and performance outcomes, readiness, provenance and historical assessments |
 | [Execution trends](https://andrewdobbinsqa.github.io/playwright-automation/execution-trends.html) | Comparable execution histories, functional outcomes and performance variation |
-| [Technical Engineering Report (PDF)](docs/technical-report.pdf) | Visual architecture, engineering decisions, technical investigations, performance testing and validated delivery outcomes |
+| [Technical Engineering Report (PDF)](docs/technical-report.pdf) | Visual architecture, technical investigations, execution evidence, trends and release readiness |
 | [Engineering documentation](https://andrewdobbinsqa.github.io/playwright-automation/documentation.html) | Versioned engineering guidance for contributors and reviewers |
 | [Combined customer profile tests](tests/combined/customer/profile.spec.ts) | API-driven prerequisites, UI interactions and independent API and database verification |
 | [Combined product details tests](tests/combined/products/details.spec.ts) | Relational SQL queries, computed API attributes and browser consistency |
