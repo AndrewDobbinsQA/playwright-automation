@@ -133,6 +133,23 @@ function browser(storage = new Map<string, string>(), initialRows: any[] = [], m
   };
 }
 
+test('console mode label stays hidden on initial load and in live mode, while preview identifies simulated execution', async () => {
+  expect(html).toMatch(/<p class="console-context" id="console-mode" hidden><\/p>/);
+
+  const live = browser(new Map(), [], 'live');
+  await live.settle();
+  expect(live.el('console-mode').hidden).toBe(true);
+  expect(live.el('console-mode').textContent).toBe('');
+
+  const preview = browser();
+  await preview.settle();
+  expect(preview.el('console-mode').hidden).toBe(false);
+  expect(preview.el('console-mode').textContent).toBe('Local demonstration · simulated execution');
+  expect(preview.el('console-notice').textContent).toContain('no workflows are dispatched or evidence published');
+  expect(live.submissions).toHaveLength(0);
+  expect(preview.submissions).toHaveLength(0);
+});
+
 test('changing cloud browser and scenario derives the exact catalogue request; cancelling never dispatches', async () => {
   const b = browser();
   await b.settle();
