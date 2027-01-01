@@ -37,8 +37,9 @@
     <link rel="stylesheet" href="assets/css/portfolio.css" />
     <link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg" />
     <script src="assets/js/site-navigation.js" defer></script>
+    <script src="assets/js/portfolio-demonstration.js" defer></script>
   </head>
-  <body>
+  <body class="overview-page">
     <header class="site-header" id="top">
       <div class="container header-inner">
         <div class="site-brand">
@@ -75,6 +76,53 @@
           </div>
 
           <img class="hero-sculpture" src="assets/brand/sculpture.svg" alt="" />
+        </div>
+      </section>
+
+      <section class="portfolio-demonstration" aria-labelledby="demonstration-heading">
+        <div class="container">
+          <h2 id="demonstration-heading">Portfolio demonstration</h2>
+          <div class="demonstration-player">
+            <video
+              id="portfolio-demonstration-video"
+              aria-label="Portfolio demonstration"
+              aria-details="demonstration-transcript"
+              poster="assets/video/portfolio-demonstration-poster.webp"
+              preload="none"
+              playsinline
+              width="1920"
+              height="1080"
+              tabindex="-1"
+            ></video>
+            <a
+              class="demonstration-play"
+              id="portfolio-demonstration-play"
+              href="assets/video/portfolio-demonstration.mp4"
+              aria-label="Play portfolio demonstration (2 minutes 25 seconds)"
+            >
+              <span class="demonstration-play-icon" aria-hidden="true"></span>
+            </a>
+          </div>
+          <div class="demonstration-transcript" id="demonstration-transcript">
+            <h3>Video transcript</h3>
+            <p>This motion-graphics demonstration uses recorded portfolio evidence. It contains instrumental music and on-screen text, with no spoken narration.</p>
+            <ol>
+              <li><strong>0:00 — From evidence to insight.</strong> Andrew Dobbins · Test automation &amp; quality engineering.</li>
+              <li><strong>0:08 — Playwright &amp; TypeScript.</strong> An independent test automation framework. Blue represents framework foundations (architecture, configuration and test environments); yellow represents UI testing; coral represents REST API validation and k6 performance testing; green represents database integrity and persistence.</li>
+              <li><strong>0:20 — Automation made accessible.</strong> Authorised users can run automation directly from the portfolio. Overview links provide access to self-service execution, full regression results, execution trends and six testing capabilities.</li>
+              <li><strong>0:27 — Run approved automation.</strong> Select and confirm a full regression covering 131 functional tests and two performance workloads.</li>
+              <li><strong>0:36 — Execute through CI.</strong> An authorised request is submitted to GitHub Actions, progresses through execution and completion, and evidence is verified before publication.</li>
+              <li><strong>0:48 — Inspect recorded evidence.</strong> The illustrated recorded regression from 31 December 2026 contains 123 of 131 functional tests passed, eight verified expected failures, zero unexpected failures and two of two performance workloads passed.</li>
+              <li><strong>0:59 — Inform release decisions.</strong> Release readiness is “Review required” because standalone API has five and combined UI/API/database has three verified expected failures; the assessment informs decisions and does not constitute release approval.</li>
+              <li><strong>1:10 — Track functional consistency.</strong> The ten most recent comparable standalone UI CI observations each show 30 of 30 tests passed. There are 23 of 23 complete observations and no evidence gaps.</li>
+              <li><strong>1:19 — Identify performance variation.</strong> Compare average, p95 and p99 response latency across equivalent product-details API workloads, (10 virtual users, 60 seconds, one second think time). Across five observations, average latency ranges from 9.81 to 14.67 ms, p95 from 13.78 to 18.58 ms and p99 from 18.44 to 27.73 ms. The latest request failure rate is 0%, and all five latest thresholds passed.</li>
+              <li><strong>1:31 — Establish engineering standards.</strong> Coding standards, peer review, contributor onboarding and responsible AI guidance promote consistency and shared ownership.</li>
+              <li><strong>1:39 — Make reviews proportionate.</strong> Scope follows risk, not diff size. The pull request lifecycle covers preparation, review and validation, resolution of findings, merge and verification. Validate the affected behaviour, dependent scenarios and success and failure paths.</li>
+              <li><strong>1:51 — Document the decisions.</strong> ADR-015 records context, decision and consequences for evidence-backed release readiness.</li>
+              <li><strong>2:01 — Communicate the architecture.</strong> Playwright and TypeScript independently validate browser UI, REST API and database layers. Grafana k6 separately tests API performance. The Docker-hosted Toolshop consists of Angular UI, Laravel API and MariaDB.</li>
+              <li><strong>2:16 — From insight to confidence.</strong> Andrew Dobbins · Test automation &amp; quality engineering.</li>
+            </ol>
+          </div>
         </div>
       </section>
 
