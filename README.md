@@ -2910,6 +2910,9 @@ This project is licensed under the [MIT Licence](LICENSE).
 The Toolshop application and third-party dependencies remain subject to
 their respective licences.
 
+The portfolio demonstration soundtrack is licensed separately; see the
+[soundtrack licensing record](licenses/portfolio-demonstration-soundtrack.md).
+
 ## Author
 
 **Andrew Dobbins**
