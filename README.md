@@ -25,6 +25,10 @@
 - [Application Under Test](#application-under-test)
 - [Technology Stack](#technology-stack)
 - [Framework Architecture](#framework-architecture)
+  - [Execution Evidence Architecture](#execution-evidence-architecture)
+  - [Operating the Protected Execution Console](#operating-the-protected-execution-console)
+  - [Evidence-Backed Release Readiness](#evidence-backed-release-readiness)
+  - [Repository Structure](#repository-structure)
 - [Getting Started](#getting-started)
 - [Environment Configuration](#environment-configuration)
 - [Test Environment](#test-environment)
@@ -68,9 +72,13 @@ The [browser-based technical engineering report](https://andrewdobbinsqa.github.
 
 The [portfolio website](https://andrewdobbinsqa.github.io/playwright-automation/) brings together the framework capabilities, recorded local, CI and BrowserStack execution evidence, and API performance results alongside the technical engineering report.
 
-The portfolio's first feature is [Self-service execution](https://playwright-automation-execution.andrewdobbinsqa.workers.dev/), a separate, owner-only execution console protected by Cloudflare Access and GitHub authentication. It allows the authorised operator to initiate approved automation, follow workflow status and navigate to independently verified results. Portfolio visitors can explore the read-only evidence without signing in or receiving execution privileges. See [Operating the protected execution console](#operating-the-protected-execution-console) for the operator guide and deployment checks.
+The overview page features an optimised 4K, 60 fps motion-graphics demonstration above self-service execution. It introduces the framework, controlled execution, verified evidence, release readiness, trends and engineering documentation. Playback is user-initiated, with a lightweight poster, native video controls and an accessible text alternative; the video is not requested until activation.
 
-The dedicated [Full regression results page](https://andrewdobbinsqa.github.io/playwright-automation/full-regression.html) consolidates explicitly correlated functional and API performance execution evidence, with separate local and CI histories and direct links to the original capability assessments.
+[Self-service execution](https://playwright-automation-execution.andrewdobbinsqa.workers.dev/), a separate, owner-only execution console protected by Cloudflare Access and GitHub authentication. It allows the authorised operator to initiate approved automation, follow workflow status and navigate to independently verified results. Portfolio visitors can explore the read-only evidence without signing in or receiving execution privileges. See [Operating the protected execution console](#operating-the-protected-execution-console) for the operator guide and deployment checks.
+
+The dedicated [Full regression results page](https://andrewdobbinsqa.github.io/playwright-automation/full-regression.html) consolidates explicitly correlated functional and API performance execution evidence, with separate local and CI histories and direct links to the original capability assessments. Its evidence-backed release readiness assessment explains the recorded result, verified defect references, limitations and freshness without implying release approval.
+
+The [Execution trends page](https://andrewdobbinsqa.github.io/playwright-automation/execution-trends.html) compares functional, coordinated regression and performance observations within comparable execution groups, keeps local and CI measurements separate, and retains navigation to original records. Charts initially show the latest ten observations with older windows available; no historical records are discarded.
 
 The [Engineering documentation hub](https://andrewdobbinsqa.github.io/playwright-automation/documentation.html) provides versioned, practical guidance for contributors and reviewers.
 
@@ -81,7 +89,7 @@ The [Engineering documentation hub](https://andrewdobbinsqa.github.io/playwright
 
 The [Architecture decision library](https://andrewdobbinsqa.github.io/playwright-automation/architecture/) records significant technical decisions, their rationale, alternatives and consequences. See the [ADR guidance and template](docs/architecture/README.md) for creating and maintaining records.
 
-Engineering standards are maintained in Markdown under `docs/standards/`. The Markdown is the authoritative source; the corresponding HTML pages and documentation hub are generated using a shared template. Document references, versions and summaries are taken from the source metadata. Reusable SVG diagrams reside in `docs/assets/diagrams/`; annotated sections are progressively enhanced on the website while the Markdown and static diagrams remain useful independently. Architecture decision records are maintained in Markdown under `docs/architecture/`; the library index and individual HTML pages are generated from these sources.
+Engineering standards are maintained in Markdown under `docs/standards/`. The Markdown is the authoritative source; the corresponding HTML pages and documentation hub are generated using a shared template. Document references, versions and summaries are taken from the source metadata. Reusable SVG diagrams reside in `docs/assets/diagrams/`; annotated sections are progressively enhanced on the website while the Markdown and static diagrams remain useful independently. Architecture decision records are maintained in Markdown under `docs/architecture/`; the library index and individual HTML pages are generated from these sources. The fifteen accepted ADRs include concise related-decision links separate from supporting references; the four engineering standards cross-reference relevant decisions and companion guidance.
 
 To update the documentation website, install Python 3 and Pandoc (for example, `brew install pandoc` on macOS). From the repository root, after editing the Markdown, run:
 
@@ -114,7 +122,7 @@ Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/) in a browser from the mach
 | Database validation scenarios | 5 |
 | Configured standard regression executions | 131 |
 | Standard Playwright projects | 8 |
-| Independent framework regression scenarios | 2,022 (10 expected-failure safeguards, 152 evidence schema tests, 154 inventory safeguards, 315 semantic and integration safeguards, 301 capture, adapter and cloud selection safeguards, 37 aggregation safeguards, 34 inventory association safeguards, 56 controlled ingestion safeguards, 201 dashboard projection and presentation safeguards, 51 publication admission safeguards, 31 persistent history safeguards, 52 trusted publication integration safeguards, 40 response-time interval safeguards, 46 granular response-time capture safeguards, 58 coordinated regression contract safeguards, 30 coordinated regression capture and orchestration safeguards, 23 coordinated CI capture safeguards, 39 coordinated regression publication safeguards, 34 coordinated publication integration safeguards, 19 responsive site navigation safeguards, 20 historical evidence retirement safeguards, 4 capability coverage presentation safeguards, 11 portfolio interaction feedback safeguards, 15 historical trend comparison safeguards, 15 historical outcome projection safeguards, 13 historical performance projection safeguards, 17 historical dashboard integration safeguards, 44 historical trend presentation safeguards, 51 self-service execution contract safeguards, 15 targeted functional workflow safeguards, 30 self-service server security safeguards, 32 durable execution and publication correlation safeguards 40 protected console and operator interaction safeguards and 32 subsequent live-publication, historical status, console feedback, portfolio entry-point and shared console navigation safeguards) |
+| Independent framework regression scenarios | More than 2,000 (run `npm run test:framework` for the current suite) |
 | Expected executions across all execution sources | 142 (131 Playwright, 9 BrowserStack and 2 k6) |
 | Independent API performance scenarios | 2 |
 | Supported browser engines | 3 |
@@ -122,13 +130,13 @@ Open [http://127.0.0.1:8765/](http://127.0.0.1:8765/) in a browser from the mach
 
 The independent k6 performance testing layer provides two API workload scenarios, covering catalogue browsing and product details. These workloads are excluded from the functional regression and framework regression totals. The portfolio capability pages describe the scope of their test coverage separately from recorded results; the API performance and standalone database pages summarise their actual checks in plain language, with detailed assertions and limits documented below. Shared interaction styles provide neutral pressed states and hover feedback for actionable controls only, suppress the native blue tap highlight without disabling native navigation, and retain visible keyboard focus. Desktop hover rules are limited to a hover-capable primary fine pointer; static result cards do not imply interactivity.
 
-The latest safeguard-enabled standard CI regression completed with **123 conventional passes, 8 documented expected failures and zero unexpected failures** across 131 test executions, with no safeguard violations. All ten expected-failure framework safeguards available at the time of that CI execution also passed.
+The reviewed safeguard-enabled standard CI regression on 14 December 2026 completed with **123 conventional passes, 8 documented expected failures and zero unexpected failures** across 131 test executions, with no safeguard violations. All ten expected-failure framework safeguards available at the time of that CI execution also passed.
 
 All five standalone database validation scenarios have been successfully executed both locally and within the standard CI workflow. Three existing combined scenarios now incorporate direct database validation, with their expected outcomes verified locally across Chromium and WebKit. The enhanced combined suite has also achieved its expected outcomes in standard CI across all three browser engines, and the database-enabled profile persistence scenario has passed on remote Chrome in CI.
 
 Selected BrowserStack scenarios have been validated across Chrome, Edge and Firefox on Windows 11, with successful cloud execution from both a local workstation and GitHub Actions. These executions are additional to the standard regression totals.
 
-The latest reviewed performance CI validation, manually dispatched from the default branch on 17 December 2026, completed **1,200 measured HTTP requests and 6,600 response correctness checks** across two sustained workloads, with zero HTTP failures and all ten performance thresholds satisfied. Controlled threshold failure and subsequent recovery have also been verified in CI.
+A reviewed performance CI validation, manually dispatched from the default branch on 17 December 2026, completed **1,200 measured HTTP requests and 6,600 response correctness checks** across two sustained workloads, with zero HTTP failures and all ten performance thresholds satisfied. Controlled threshold failure and subsequent recovery have also been verified in CI. These are dated validation examples; consult the portfolio's [full regression results](https://andrewdobbinsqa.github.io/playwright-automation/full-regression.html), [execution trends](https://andrewdobbinsqa.github.io/playwright-automation/execution-trends.html) and individual capability pages for current published evidence.
 
 ### Key Engineering Capabilities
 
@@ -142,7 +150,11 @@ The latest reviewed performance CI validation, manually dispatched from the defa
 - **Continuous integration:** Automated functional regression, independent framework validation, on-demand API performance testing and controlled cloud browser execution through dedicated GitHub Actions workflows.
 - **Cloud execution:** On-demand remote browser testing through BrowserStack Automate and Local, reusing existing test specifications.
 - **Quality engineering:** Exploratory testing, structured defect reporting, documented expected failures, assertion-signature safeguards and independent framework regression validation.
-- **Development practices:** Issue-driven development, defined acceptance criteria and structured pull request validation.
+- **Execution evidence:** Versioned source-independent evidence, independently reconciled test inventories, verified publication and traceable historical outcomes.
+- **Coordinated regression and readiness:** Correlated functional and performance evidence with transparent, versioned readiness assessments and explicit evidence freshness.
+- **Historical trends:** Comparable execution groups, chronological chart windows and traceable observations with explicit gaps.
+- **Controlled self-service:** Authenticated owner-only dispatch of approved workflows, bounded resource usage and links to independently published evidence.
+- **Development practices:** Issue-driven development, defined acceptance criteria, versioned engineering guidance and structured pull request validation.
 
 ## Recommended Starting Points
 
@@ -150,7 +162,9 @@ The following resources provide a guided introduction to the framework's archite
 
 | Implementation | Demonstrates |
 | --- | --- |
-| [Portfolio website](https://andrewdobbinsqa.github.io/playwright-automation/) | Framework capability pages and recorded execution evidence |
+| [Portfolio website](https://andrewdobbinsqa.github.io/playwright-automation/) | Motion-graphics demonstration, capability pages and recorded evidence |
+| [Full regression results](https://andrewdobbinsqa.github.io/playwright-automation/full-regression.html) | Correlated functional and performance outcomes, readiness, provenance and historical assessments |
+| [Execution trends](https://andrewdobbinsqa.github.io/playwright-automation/execution-trends.html) | Comparable execution histories, functional outcomes and performance variation |
 | [Technical Engineering Report (PDF)](docs/technical-report.pdf) | Visual architecture, engineering decisions, technical investigations, performance testing and validated delivery outcomes |
 | [Engineering documentation](https://andrewdobbinsqa.github.io/playwright-automation/documentation.html) | Versioned engineering guidance for contributors and reviewers |
 | [Combined customer profile tests](tests/combined/customer/profile.spec.ts) | API-driven prerequisites, UI interactions and independent API and database verification |
@@ -173,6 +187,11 @@ The following resources provide a guided introduction to the framework's archite
 | [Framework regression tests](tests/framework/expected-failure.spec.ts) | Independent process-level validation of safeguard behaviour |
 | [Expected execution inventory](evidence/inventory/generate-inventory.ts) | Controlled discovery, canonical identities, capability classification and cross-source coverage expectations |
 | [Inventory integration safeguards](tests/framework/evidence/inventory-integration.spec.ts) | Validation against actual repository discovery and execution scopes |
+| [Coordinated regression runner](scripts/evidence/run-full-regression.ts) | Reserved identities, sequential independent execution and exact component reconciliation |
+| [Release readiness policy](evidence/readiness/policy.ts) | Versioned criteria and evidence freshness |
+| [Execution trend projection](evidence/trends/build-execution-trends.ts) | Comparable, separately grouped execution observations |
+| [Console execution catalogue](evidence/self-service/console-catalogue.ts) | Fixed authorised execution choices and workflow mappings |
+| [Trusted Pages workflow](.github/workflows/pages.yml) | Independent publication admission, retained history and deployment |
 | [Account lockout tests](tests/api/auth/account-lockout.spec.ts) | Stateful authentication and account state verification |
 | [Standard CI workflow](.github/workflows/playwright.yml) | Automated environment provisioning and regression execution |
 | [BrowserStack workflow](.github/workflows/browserstack.yml) | Controlled remote browser execution and resource management |
@@ -264,7 +283,12 @@ The test environment uses a pinned revision of the Sprint 5 application to provi
 | Docker Compose | Application service orchestration |
 | MariaDB | Relational database and direct application data integrity validation |
 | MariaDB Connector/Node.js (`mariadb`) | Database connectivity, connection pooling and parameterised SQL execution |
-| GitHub Actions | Continuous integration, manually initiated cloud execution and API performance testing |
+| GitHub Actions | Automated functional CI, targeted and full regression execution, cloud and API performance workflows, trusted evidence publication |
+| GitHub Pages | Public portfolio, generated engineering documentation and validated execution projections |
+| Cloudflare Workers and Access | Protected owner-only execution console and authenticated request handling |
+| Cloudflare Durable Objects with SQLite | Durable execution reservations, resource limits and status coordination |
+| GitHub App | Repository-scoped workflow dispatch and status inspection |
+| Python and Pandoc | Reproducible static engineering documentation generation |
 | BrowserStack Automate | Remote browser execution and session diagnostics |
 | BrowserStack Local | Connectivity between remote browsers and privately hosted test environments |
 | BrowserStack Node SDK | Playwright integration and remote session orchestration |
@@ -451,7 +475,7 @@ The current foundation comprises:
 
 - [TypeScript evidence types](evidence/types/) with source-specific execution and result relationships.
 - [Version 1 JSON schema](evidence/schemas/execution-evidence.v1.schema.json) and a [strict runtime validator](evidence/validation/schema-validator.ts) using Ajv. Invalid input is rejected rather than coerced, supplemented with defaults or stripped of unexpected properties.
-- [Independent evidence contract safeguards](tests/framework/evidence/) comprising 152 runtime schema regression tests and nine compile-time assertions, separate from application testing evidence.
+- [Independent evidence contract safeguards](tests/framework/evidence/) comprising runtime schema regression tests and compile-time assertions, separate from application testing evidence.
 
 Structural validation establishes whether evidence conforms to the contract; it does not establish whether the expected coverage was executed or whether the reported outcomes are semantically consistent.
 
@@ -474,7 +498,7 @@ The [inventory implementation](evidence/inventory/) establishes the expected cov
 - **Performance coverage:** The two k6 scenarios derive their expected workloads, thresholds and check names from the same definitions used during execution.
 - **Scope selection:** [Scope selection](evidence/inventory/scope-selection.ts) supports full and targeted Playwright coverage, individual BrowserStack browser/scenario combinations, and full or targeted k6 coverage. Invalid, duplicate or unmatched selections are rejected.
 
-The current locally validated inventory comprises:
+The configured execution inventory comprises:
 
 | Testing capability | Playwright | BrowserStack | k6 | Total |
 | --- | ---: | ---: | ---: | ---: |
@@ -490,7 +514,7 @@ These figures describe configured expectations, not completed executions or pass
 
 The inventory is generated in memory and snapshotted for an individual capture; its associated snapshot is persisted at capture finalisation. It is not a published evidence artefact. A dirty working tree is identified as such, but the commit SHA and dirty state do not uniquely identify uncommitted content. The revision check does not detect every possible edit within an already dirty working tree.
 
-The inventory is protected by 154 independent regression scenarios, including actual repository discovery, canonical identity checks, capability classification, source-specific inventory builders, scope selection and deterministic generation. These run as part of `npm run test:framework` without launching application tests or remote sessions.
+The inventory is protected by independent regression scenarios, including actual repository discovery, canonical identity checks, capability classification, source-specific inventory builders, scope selection and deterministic generation. These run as part of `npm run test:framework` without launching application tests or remote sessions.
 
 #### Semantic Execution Evidence Validation
 
@@ -506,9 +530,9 @@ The semantic validation phases establish:
 
 Validation stops at the first failing phase and returns structured diagnostics. Only successful structural and semantic validation returns the evidence and derived execution and capability coverage. The result does not establish the authenticity of the original execution report, release readiness or eligibility for publication. A correctly reported failed or incomplete execution can still be valid evidence.
 
-The validation layer is protected by 315 additional independent regression scenarios, including the common structural-to-semantic validation entry point. These are separate from application execution evidence and run without launching application tests or remote sessions.
+The validation layer is protected by independent regression scenarios, including the common structural-to-semantic validation entry point. These are separate from application execution evidence and run without launching application tests or remote sessions.
 
-The optional `metrics.responseTimeSeries` field extends the version-one performance evidence contract without rewriting previously admitted records. It belongs to the enclosing recorded workload and identifies the workload-tagged `http_req_duration` metric, milliseconds and the first observed workload response as its relative time origin. Intervals are contiguous half-open five-second windows, beginning at zero and ending with the last populated interval. Each contains a sample count and measured average, minimum and maximum durations; an interval containing no samples has explicitly null statistics. The representation is capped at 720 intervals and further bounded by the independently selected workload duration and graceful-stop period, including the full interval containing the configured end boundary. Semantic validation reconciles the sample counts, sample-weighted mean and extrema against the workload summary and rejects inconsistent observations. These measurements supplement rather than replace native threshold assessments. Missing interval evidence is not inferred from aggregate metrics. The same validated record and projection preserve the series, where supplied, without changing historical admission records. Raw sample tags, request details and arbitrary extra fields are not part of the interval contract. Forty independent interval evidence safeguards protect structural and semantic validation, compatibility and persistent publication.
+The optional `metrics.responseTimeSeries` field extends the version-one performance evidence contract without rewriting previously admitted records. It belongs to the enclosing recorded workload and identifies the workload-tagged `http_req_duration` metric, milliseconds and the first observed workload response as its relative time origin. Intervals are contiguous half-open five-second windows, beginning at zero and ending with the last populated interval. Each contains a sample count and measured average, minimum and maximum durations; an interval containing no samples has explicitly null statistics. The representation is capped at 720 intervals and further bounded by the independently selected workload duration and graceful-stop period, including the full interval containing the configured end boundary. Semantic validation reconciles the sample counts, sample-weighted mean and extrema against the workload summary and rejects inconsistent observations. These measurements supplement rather than replace native threshold assessments. Missing interval evidence is not inferred from aggregate metrics. The same validated record and projection preserve the series, where supplied, without changing historical admission records. Raw sample tags, request details and arbitrary extra fields are not part of the interval contract. Independent interval evidence safeguards protect structural and semantic validation, compatibility and persistent publication.
 
 #### Execution Evidence Capture and Source Adapters
 
@@ -532,7 +556,7 @@ Local integration validation on 22 December 2026 confirmed:
 
 These are local integration checks of the capture pipeline, not a new full functional or cloud regression baseline. The recorded local framework and application revisions identify their checkouts and working tree states, not proof that every running application component was built from those revisions.
 
-There are 298 additional independent capture and adapter regression scenarios, including 23 performance diagnostics safeguards. See [Capture Standardised Execution Evidence](#capture-standardised-execution-evidence) for the opt-in commands.
+Independent capture and adapter regression scenarios include performance diagnostics safeguards. See [Capture Standardised Execution Evidence](#capture-standardised-execution-evidence) for the opt-in commands.
 
 #### Persistent Execution Inventory Association
 
@@ -560,7 +584,7 @@ The [aggregation foundation](evidence/aggregation/) consumes execution documents
 - **Execution history:** Retain each execution's source, scope, provenance, timestamps, execution status and coverage. The capability index references individual executions in deterministic newest-first order; targeted runs do not replace full regression records, and local and remote evidence remain identifiable.
 - **Validation boundary:** The supplied reference inventory must match the recorded framework provenance. Matching dirty working-tree states does not establish identical contents. This in-memory foundation does not discover historical artefacts or decide which records are eligible for publication or comparison.
 
-The aggregation logic is covered by 37 additional independent framework regression scenarios. Current result selection is a separate dashboard projection; aggregation itself does not select a baseline or calculate historical trends.
+The aggregation logic is covered by independent framework regression scenarios. Current result selection is a separate dashboard projection; aggregation itself does not select a baseline or calculate historical trends.
 
 #### Controlled Evidence Ingestion and Local Aggregate Generation
 
@@ -573,7 +597,7 @@ Two distinct ingestion modes are supported:
 
 Any invalid selected record rejects the batch. The existing aggregation entry point revalidates each execution against the resulting reference inventory. A collection is limited to 100 explicitly selected executions, 16 MiB per input artefact and 64 MiB of combined input bytes. The file-reading boundary assumes a controlled repository directory; it is not an isolation mechanism for a concurrently modified hostile filesystem.
 
-The [local aggregate generator](scripts/evidence/aggregate-local.ts) writes a versioned preview JSON file under the ignored `evidence-results/aggregates/` directory without replacing earlier previews. It does not publish the data or update capability pages. The 56 additional independent ingestion safeguards cover runtime inventory validation, association and reference checks, file boundaries, multi-source aggregation and rejection of invalid batches.
+The [local aggregate generator](scripts/evidence/aggregate-local.ts) writes a versioned preview JSON file under the ignored `evidence-results/aggregates/` directory without replacing earlier previews. It does not publish the data or update capability pages. Independent ingestion safeguards cover runtime inventory validation, association and reference checks, file boundaries, multi-source aggregation and rejection of invalid batches.
 
 #### Capability Dashboard Projection and Local Preview
 
@@ -581,15 +605,15 @@ The [dashboard projection](evidence/dashboard/build-dashboard.ts) consumes valid
 
 Each history identifies the latest recorded attempt and the last complete execution independently. A definitive failure with complete evidence is eligible as the last complete execution; a newer incomplete attempt remains visible without replacing that result. Coverage always refers to the selected inventory, not the entire configured suite. The overall execution must be completed and complete before the capability result is selected as a complete baseline.
 
-All six capability pages consume the shared dashboard projection as their sole source of current execution results. A native link on each page leads to its original, manually recorded December 2026 observations in the [historical execution evidence archive](docs/historical-execution-evidence.html). The archive preserves original result cards, dates, execution links and performance interval charts/tables without inventing standardised provenance or including those observations in the dynamic projection. Its native contents links appear in a sticky sidebar on wide desktop screens and a stacked contents panel on smaller screens, retaining full-width alternating capability backgrounds. Archived latency percentile comparisons use coral dashed markers at the original recorded thresholds, and their response-time series share the 2.5-second reveal duration while preserving recorded measurements and throughput presentation. Missing or invalid dynamic evidence is reported explicitly and does not fall back to static results. The execution overview provides fixed Local and Continuous integration cards, plus a Cloud browser execution card on Standalone UI and Combined UI/API/database only. The overview cards are navigation controls that consistently show evidence availability and the latest recorded execution timestamp across scopes, without displaying pass fractions or conflating evidence availability with successful outcomes. The selected detail view identifies the last complete full regression (or full performance run) separately from targeted executions; it never promotes a targeted pass to a full regression result. Local and CI retain both scope controls even when evidence is unavailable, while cloud execution presents only targeted evidence without unnecessary scope controls. Each source opens a dedicated detail view; full and targeted evidence remain separate, and cloud execution origins remain traceable. Targeted scopes appear in a compact list with only one detail panel expanded at a time. A single scope opens automatically; multiple scopes remain collapsed until selected, consistently across local, CI and cloud execution. Lists of ten or more scopes support search by test title, specification path, project, browser, scenario or origin, and initially display up to ten matching groups with a Show more control. The dynamic detail view shows outcome counts, coverage, timestamps, repository provenance and execution history. Expandable test lists display ten tests per page, with title/file search and applicable outcome filters spanning the entire list. History is paginated at five executions per page and uses compact, independently expandable rows showing the recorded date, pass/fail counts and verified expected failure counts where applicable, with machine-readable UTC timestamps retained and the timezone available by hovering over a historical date. Incomplete or other outcomes remain visible where applicable. Compact targeted execution summaries also show verified expected failure counts where present. Expanded history rows do not repeat the verified expected failure count already displayed in their compact summary. Each expanded row retains completion and coverage details, independently expandable Execution details (provenance), and compact workload-specific historical measurements, recorded threshold requirements and assessments, including latency, request failure rate, response check pass rate, workload volume and measured throughput. No historical requirements are inferred from current configuration; missing measurements remain explicitly unrecorded and raw threshold expressions remain accessible. History counts and multiple-test counts are presented as muted right-aligned text rather than parenthesised counts; single-test details omit redundant counts. Dynamic and historical cards share a 2.5-second, viewport-triggered animation of their visible passed count and result bar, with the actual recorded outcome retained for assistive technologies. The final state is displayed without animation when reduced motion is preferred or viewport observation is unavailable. A single explicitly selected functional test displays its readable title, multiple explicitly selected tests use an expandable title list, and full or project-wide selections display capability-specific coverage summaries. The Test details disclosure inside execution provenance presents readable test titles, individual outcome summaries, canonical identities as Test ID and specification paths as Test file. When multiple tests are selected, compact unnumbered rows show the outcome beside each title with an independent disclosure for project-specific results, safely linked and deduplicated verified defect references, and test identity. A single logical test displays its details directly within Test details. Project-specific outcome rows are shown for multi-project selections, including tests associated with only one of those projects; single-project selections omit the redundant project and outcome row while retaining verified defect links and test identity. Mixed browser results remain associated with the same logical test, and verified expected failures remain distinct from unexpected failures. Multi-test lists with individual outcomes offer an accessible outcome filter; lists of ten or more logical tests also support case-insensitive search by title or specification path, independent of viewport size. Combined filtering retains all project results for matching logical tests and reports the number of matching logical tests, rather than individual executions. Missing observations are labelled Not recorded. Current and historical executions have independent controls; older identity-only projections explicitly report that individual outcomes are unavailable. Published history is reprojected from the existing validated records without recapture or a change to the evidence contract. Test and targeted execution searches share a single charcoal focus border and accessible charcoal clear control that resets filtering and returns focus to the search field. Repository revisions display a twelve-character abbreviation and working tree state; the full commit SHA can be revealed and copied. Icon-only copy actions alongside the abbreviated revision or canonical identity preserve full identifiers, show a temporary checkmark after a successful copy and offer manual selection if clipboard access is unavailable. The layout wraps identifiers on narrow screens and retains larger touch targets. Expanded repository details do not reposition the copy controls, including in execution history. Performance workloads retain individual metrics and threshold assessments. The selected performance execution presents separate responsive workload panels with measured median, p95 and p99 latency bars on a shared zero-based scale, dashed markers derived from the recorded threshold expressions, throughput and workload request volume, response check totals and expandable plain-language threshold assessments showing requirements, recorded values and outcomes; exact k6 expressions, workload metric tags and raw values remain available in a further disclosure. Request volume is compared with its configured minimum rather than an assumed requests-per-second target. Visualisations update with the selected run; missing measurements are not plotted and unrecognised threshold expressions remain as text. Metric bars animate over 2.5 seconds when visible, respecting reduced-motion preferences. Each workload now also presents a responsive response-time graph from its validated five-second mean observations, using shared zero-based axes within the selected execution, a solid line for local execution and a dashed line for CI. Independent workload-wide average and peak measurements remain distinct from the interval means. The recorded series reveal progressively over 2.5 seconds when visible, including individually expanded historical graphs, with static final measurements when reduced motion is preferred or viewport observation is unavailable. The unclipped plot is observed independently of its drawing; pending series remain visible until the reveal actually begins. Empty windows break the line and are explicitly unmeasured in the expandable accessible interval table; older summary-only evidence retains its aggregate metrics without a fabricated time series. Expanded historical executions retain their compact threshold tables, with each workload’s own recorded graph and interval data available through an independent Response times disclosure. Changing origin or scope never substitutes observations from another execution. Cross-execution trends remain a future enhancement. Capability-neutral warm stone freshness indicators with charcoal text compare newer recorded attempt timestamps against what the same browser last displayed for the same source, origin and scope; a first visit does not claim new evidence, and older snapshots do not reset the remembered timestamp. Execution overview indicators identify whether full suite, targeted or both types of evidence are new, while individual results retain their freshness indicators. Cloud execution uses a concise new evidence label because only targeted scopes are supported. Scope navigation and its default selection remain unchanged. This is a snapshot dashboard, not a real-time execution monitor.
+All six capability pages consume the shared dashboard projection as their sole source of current execution results. A native link on each page leads to its original, manually recorded December 2026 observations in the [historical execution evidence archive](docs/historical-execution-evidence.html). The archive preserves original result cards, dates, execution links and performance interval charts/tables without inventing standardised provenance or including those observations in the dynamic projection. Its native contents links appear in a sticky sidebar on wide desktop screens and a stacked contents panel on smaller screens, retaining full-width alternating capability backgrounds. Archived latency percentile comparisons use coral dashed markers at the original recorded thresholds, and their response-time series share the 2.5-second reveal duration while preserving recorded measurements and throughput presentation. Missing or invalid dynamic evidence is reported explicitly and does not fall back to static results. The execution overview provides fixed Local and Continuous integration cards, plus a Cloud browser execution card on Standalone UI and Combined UI/API/database only. The overview cards are navigation controls that consistently show evidence availability and the latest recorded execution timestamp across scopes, without displaying pass fractions or conflating evidence availability with successful outcomes. The selected detail view identifies the last complete full regression (or full performance run) separately from targeted executions; it never promotes a targeted pass to a full regression result. Local and CI retain both scope controls even when evidence is unavailable, while cloud execution presents only targeted evidence without unnecessary scope controls. Each source opens a dedicated detail view; full and targeted evidence remain separate, and cloud execution origins remain traceable. Targeted scopes appear in a compact list with only one detail panel expanded at a time. A single scope opens automatically; multiple scopes remain collapsed until selected, consistently across local, CI and cloud execution. Lists of ten or more scopes support search by test title, specification path, project, browser, scenario or origin, and initially display up to ten matching groups with a Show more control. The dynamic detail view shows outcome counts, coverage, timestamps, repository provenance and execution history. Expandable test lists display ten tests per page, with title/file search and applicable outcome filters spanning the entire list. History is paginated at five executions per page and uses compact, independently expandable rows showing the recorded date, pass/fail counts and verified expected failure counts where applicable, with machine-readable UTC timestamps retained and the timezone available by hovering over a historical date. Incomplete or other outcomes remain visible where applicable. Compact targeted execution summaries also show verified expected failure counts where present. Expanded history rows do not repeat the verified expected failure count already displayed in their compact summary. Each expanded row retains completion and coverage details, independently expandable Execution details (provenance), and compact workload-specific historical measurements, recorded threshold requirements and assessments, including latency, request failure rate, response check pass rate, workload volume and measured throughput. No historical requirements are inferred from current configuration; missing measurements remain explicitly unrecorded and raw threshold expressions remain accessible. History counts and multiple-test counts are presented as muted right-aligned text rather than parenthesised counts; single-test details omit redundant counts. Dynamic and historical cards share a 2.5-second, viewport-triggered animation of their visible passed count and result bar, with the actual recorded outcome retained for assistive technologies. The final state is displayed without animation when reduced motion is preferred or viewport observation is unavailable. A single explicitly selected functional test displays its readable title, multiple explicitly selected tests use an expandable title list, and full or project-wide selections display capability-specific coverage summaries. The Test details disclosure inside execution provenance presents readable test titles, individual outcome summaries, canonical identities as Test ID and specification paths as Test file. When multiple tests are selected, compact unnumbered rows show the outcome beside each title with an independent disclosure for project-specific results, safely linked and deduplicated verified defect references, and test identity. A single logical test displays its details directly within Test details. Project-specific outcome rows are shown for multi-project selections, including tests associated with only one of those projects; single-project selections omit the redundant project and outcome row while retaining verified defect links and test identity. Mixed browser results remain associated with the same logical test, and verified expected failures remain distinct from unexpected failures. Multi-test lists with individual outcomes offer an accessible outcome filter; lists of ten or more logical tests also support case-insensitive search by title or specification path, independent of viewport size. Combined filtering retains all project results for matching logical tests and reports the number of matching logical tests, rather than individual executions. Missing observations are labelled Not recorded. Current and historical executions have independent controls; older identity-only projections explicitly report that individual outcomes are unavailable. Published history is reprojected from the existing validated records without recapture or a change to the evidence contract. Test and targeted execution searches share a single charcoal focus border and accessible charcoal clear control that resets filtering and returns focus to the search field. Repository revisions display a twelve-character abbreviation and working tree state; the full commit SHA can be revealed and copied. Icon-only copy actions alongside the abbreviated revision or canonical identity preserve full identifiers, show a temporary checkmark after a successful copy and offer manual selection if clipboard access is unavailable. The layout wraps identifiers on narrow screens and retains larger touch targets. Expanded repository details do not reposition the copy controls, including in execution history. Performance workloads retain individual metrics and threshold assessments. The selected performance execution presents separate responsive workload panels with measured median, p95 and p99 latency bars on a shared zero-based scale, dashed markers derived from the recorded threshold expressions, throughput and workload request volume, response check totals and expandable plain-language threshold assessments showing requirements, recorded values and outcomes; exact k6 expressions, workload metric tags and raw values remain available in a further disclosure. Request volume is compared with its configured minimum rather than an assumed requests-per-second target. Visualisations update with the selected run; missing measurements are not plotted and unrecognised threshold expressions remain as text. Metric bars animate over 2.5 seconds when visible, respecting reduced-motion preferences. Each workload now also presents a responsive response-time graph from its validated five-second mean observations, using shared zero-based axes within the selected execution, a solid line for local execution and a dashed line for CI. Independent workload-wide average and peak measurements remain distinct from the interval means. The recorded series reveal progressively over 2.5 seconds when visible, including individually expanded historical graphs, with static final measurements when reduced motion is preferred or viewport observation is unavailable. The unclipped plot is observed independently of its drawing; pending series remain visible until the reveal actually begins. Empty windows break the line and are explicitly unmeasured in the expandable accessible interval table; older summary-only evidence retains its aggregate metrics without a fabricated time series. Expanded historical executions retain their compact threshold tables, with each workload’s own recorded graph and interval data available through an independent Response times disclosure. Changing origin or scope never substitutes observations from another execution. Cross-execution trends are presented separately using the validated comparable-observation projection. Capability-neutral warm stone freshness indicators with charcoal text compare newer recorded attempt timestamps against what the same browser last displayed for the same source, origin and scope; a first visit does not claim new evidence, and older snapshots do not reset the remembered timestamp. Execution overview indicators identify whether full suite, targeted or both types of evidence are new, while individual results retain their freshness indicators. Cloud execution uses a concise new evidence label because only targeted scopes are supported. Scope navigation and its default selection remain unchanged. This is a snapshot dashboard, not a real-time execution monitor.
 
 The [local dashboard preview generator](scripts/evidence/preview-dashboard.ts) revalidates explicitly selected evidence/inventory pairs through controlled ingestion, writes a private copy of the documentation site under ignored `evidence-results/dashboard-previews/`, and places only the dashboard projection in that copy. The original `docs/` tree is not modified. Local-preview data is rendered only on loopback hosts. See [Preview Dynamic Capability Pages](#preview-dynamic-capability-pages).
 
-The projection and presentation are covered by 192 independent framework regression scenarios, including projection tests and browser-independent presentation checks using a DOM double. The browser view is a presentation of the validated projection, not an independent evidence validator. Histories preserve different repository revisions and workload observations without claiming that those observations are directly comparable. Comparative trend charts are not yet derived by the current aggregate. Earlier manually recorded five-second performance time series are retained in the separate archive; newly captured validated interval observations are rendered dynamically from the selected execution.
+The projection and presentation are covered by independent framework regression scenarios, including projection tests and browser-independent presentation checks using a DOM double. The browser view is a presentation of the validated projection, not an independent evidence validator. Histories preserve different repository revisions and workload observations without claiming that those observations are directly comparable. Comparative trends are derived by a dedicated projection rather than by aggregation itself. Earlier manually recorded five-second performance time series are retained in the separate archive; newly captured validated interval observations are rendered dynamically from the selected execution.
 
 [ADR-013 — Analyse comparable historical execution evidence](docs/architecture/adr-013-historical-execution-trend-analysis.md) defines trend comparability. The [versioned trend comparison index](evidence/trends/build-trend-index.ts) validates independently supplied inventories and execution documents, grouping each capability by recorded scope and selected test identities or workload configuration, thresholds and checks. Matching recorded configurations can identify distinct local and CI series without pooling measurements or assuming identical environments or revisions. Incomplete observations remain explicit gaps; only complete, completed executions contribute to complete-run trends, including complete failures. The index retains execution and regression references, timestamps and provenance.
 
-The [functional outcome projection](evidence/trends/build-functional-trends.ts) retains native outcome counts for comparable capability executions and uses null chart values for incomplete observations rather than zeroes. The [coordinated regression trend projection](evidence/trends/build-regression-trends.ts) groups explicitly reconciled manifests by their complete reserved functional and performance selections, including absent component reservations. It retains separate functional execution and performance workload counts, distinguishes recorded outcomes from complete-run chart values, and never substitutes unrelated results. The [performance trend projection](evidence/trends/build-performance-trends.ts) retains independently reserved workload configurations, exact recorded latency and request statistics, response-check counts and threshold assessments for catalogue browsing and product details separately. Request failure and check pass ratios derive from their observed counts; unavailable values remain null rather than zero. Incomplete executions preserve recorded measurements but contribute no complete-run chart values. Within-run response-time interval samples remain with the associated execution, not the across-run history. The [versioned execution trend projection](evidence/trends/build-execution-trends.ts) combines the three projections as an additive, versioned field in the existing dashboard JSON. Both the trusted publication and private-preview paths use the same validated aggregation for current results and trends, without altering earlier dashboard semantics or evidence records. Older snapshots without trends remain compatible. The [Execution trends page](docs/execution-trends.html) provides capability, environment and comparison-scope selection, with separate workload selection for API performance. Chronological outcome and performance charts require at least two comparable complete observations, preserve gaps and use monochrome, distinct outcome patterns and latency line styles. Numeric summaries count up, stacked bars rise from their baseline and performance lines reveal chronologically using the established 2.5-second viewport-triggered animations. Axes and gap markers remain stationary, with final values visible to assistive technologies and static presentation when reduced motion is preferred or observation is unavailable. Recorded observations remain available below the charts (or without a chart when there is insufficient complete evidence), paginated at five per page with concise outcome or plotted metric summaries. Charts display the latest ten comparable observations (including evidence gaps) by default, in chronological order from left to right. Older and Newer controls browse the full retained history without changing the outcome legend or axis scales; all charts for the selected comparison share the same window. The recorded observations table remains independently paginated, with the newest observation first. Each observation links to the exact associated execution or coordinated regression, where detailed measurements and revision provenance remain available; current capability pages and full regression results provide contextual entry points. Local, CI and BrowserStack records remain independent, and manually recorded historical evidence is not included.
+The [functional outcome projection](evidence/trends/build-functional-trends.ts) retains native outcome counts for comparable capability executions and uses null chart values for incomplete observations rather than zeroes. The [coordinated regression trend projection](evidence/trends/build-regression-trends.ts) groups explicitly reconciled manifests by their complete reserved functional and performance selections, including absent component reservations. It retains separate functional execution and performance workload counts, distinguishes recorded outcomes from complete-run chart values, and never substitutes unrelated results. The [performance trend projection](evidence/trends/build-performance-trends.ts) retains independently reserved workload configurations, exact recorded latency and request statistics, response-check counts and threshold assessments for catalogue browsing and product details separately. Request failure and check pass ratios derive from their observed counts; unavailable values remain null rather than zero. Incomplete executions preserve recorded measurements but contribute no complete-run chart values. Within-run response-time interval samples remain with the associated execution, not the across-run history. The [versioned execution trend projection](evidence/trends/build-execution-trends.ts) combines the three projections as an additive, versioned field in the existing dashboard JSON. Both the trusted publication and private-preview paths use the same validated aggregation for current results and trends, without altering earlier dashboard semantics or evidence records. Older snapshots without trends remain compatible. The [Execution trends page](docs/execution-trends.html) provides capability, environment and comparison-scope selection, with separate workload selection for API performance. Chronological outcome and performance charts require at least two comparable complete observations, preserve gaps and use monochrome, distinct outcome patterns and latency line styles. Numeric summaries count up, stacked bars rise from their baseline and performance lines reveal chronologically using the established 2.5-second viewport-triggered animations. Axes and gap markers remain stationary, with final values visible to assistive technologies and static presentation when reduced motion is preferred or observation is unavailable. Recorded observations remain available below the charts (or without a chart when there is insufficient complete evidence), paginated at five per page with concise outcome or plotted metric summaries. Charts display the latest ten comparable observations (including evidence gaps) by default, in chronological order from left to right. Older and Newer controls browse the full retained history without changing the outcome legend or axis scales; all charts for the selected comparison share the same window. The recorded observations table remains independently paginated at five observations per page, with the newest observation first. Each observation links to the exact associated execution or coordinated regression, where detailed measurements and revision provenance remain available; current capability pages and full regression results provide contextual entry points. Local, CI and BrowserStack records remain independent, and manually recorded historical evidence is not included.
 
 Standard Playwright CI is configured to capture the full suite using the existing evidence reporter and the actual independently checked-out Toolshop revision. The nested application checkout is excluded from framework Git status, while its own revision and working tree state remain independently recorded. After the regression step, controlled ingestion revalidates the associated evidence and inventory using the persisted snapshot. Valid failing or incomplete evidence may be retained without overriding the regression's native failure status. Only the validated pair is uploaded in a separate run- and attempt-scoped GitHub Actions artifact with 30-day retention; the HTML report remains separate. BrowserStack CI is configured to capture its explicitly selected remote project and scenario, using the same post-execution validation and run-scoped artifact retention. k6 CI is configured to capture both workloads as one full-scope execution, retaining separate granular metric and console diagnostics alongside the independently validated evidence and inventory pair. Representative genuine CI collection has been verified through successful [Playwright](https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/51555317047), [BrowserStack](https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/51555466931) and [k6](https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/51555549616) feature-branch executions. These runs are suitable for private previews but not public dashboard evidence. Comparable historical trends are projected from validated records and presented separately from current execution results. No preview command publishes data.
 
@@ -607,7 +631,7 @@ The [Access authenticator](evidence/self-service/access-authentication.ts) valid
 
 The [GitHub App client](evidence/self-service/github-app-client.ts) signs a short-lived app JWT using an unencrypted PKCS#8 key supplied by a server secret, then requests an installation token for this repository with Actions write and Contents read permissions. It verifies the returned repository and permissions, retains the token only in server memory until near expiry, and independently revalidates each execution request before dispatch. GitHub's pinned REST API version `2026-03-10` returns the authoritative workflow run identifier; the adapter never guesses a run from a list or retries an uncertain dispatch. Run inspection validates the repository, workflow path, event, branch and run identity, and retains the attempt, revision, status and conclusion without inferring publication or test success. Errors are reduced to bounded, non-sensitive results.
 
-The 30 server security safeguards use generated RSA signing keys and mocked HTTP responses; neither live provider credentials nor network access are required. Production credentials and the Access owner identity must remain in private deployment configuration, never in the public portfolio or repository.
+The independent server security safeguards use generated RSA signing keys and mocked HTTP responses; neither live provider credentials nor network access are required. Production credentials and the Access owner identity must remain in private deployment configuration, never in the public portfolio or repository.
 
 #### Durable Execution Coordination
 
@@ -627,7 +651,7 @@ npx --no-install tsx scripts/evidence/preview-self-service.ts
 
 Open `http://127.0.0.1:8768/`. This separate loopback-only preview uses the approved catalogue, ephemeral SQLite reservations and simulated workflow observations. The simulation advances through queued, running and completed on eligible provider observations, even if a browser poll is delayed. A brief simulated submission delay also makes immediate feedback visible. It has no provider credentials or outbound dispatch, and never publishes or links fabricated evidence. Restart it to clear demonstration state. The production Worker has no preview bypass. Local simulation is not a substitute for the live authentication, execution and publication checks described below.
 
-The 32 additional durable execution and publication correlation safeguards exercise real SQLite constraints and transactions through Node.js 24, a simulated coordinator restart, bounded polling and recovery, and independently matched publication fixtures. They require no live credentials or workflow dispatch.
+Independent durable execution and publication correlation safeguards exercise real SQLite constraints and transactions through Node.js 24, a simulated coordinator restart, bounded polling and recovery, and independently matched publication fixtures. They require no live credentials or workflow dispatch.
 
 #### Operating the Protected Execution Console
 
@@ -635,8 +659,8 @@ The 32 additional durable execution and publication correlation safeguards exerc
 
 1. From the portfolio overview select **Open execution console**. The link opens the separate Cloudflare-protected origin in the same tab. Sign in with the authorised GitHub account; public visitors may explore the recorded results but are not permitted to execute tests.
 2. Select a capability, browser coverage or cloud scenario as appropriate and review the selected scope. Full regression runs the standard functional suite and both API performance workloads; cloud browser execution is separate.
-3. Select **Run execution**. The console follows the original workflow attempt automatically. Only one self-service execution can be active at a time; the disabled execution control and allowance message communicate why a new request is unavailable.
-4. When the workflow completes, the recorded evidence is independently verified and published. The console automatically checks for publication; a successful workflow does not itself establish a passing assessment. The console distinguishes publication delay from unavailable evidence and shows headline results only when matching evidence is published. **View execution results** opens the exact recorded assessment; **View workflow run** opens the original GitHub Actions run for further investigation.
+3. Select **Run execution**, review the inline confirmation, then select **Confirm and run**. The console follows the original workflow attempt automatically. Only one self-service execution can be active at a time; the disabled execution control and allowance message communicate why a new request is unavailable.
+4. After the workflow completes, eligible captured evidence is independently verified and published by the trusted Pages workflow. The console automatically checks for publication; a successful workflow does not itself establish a passing assessment. The console distinguishes publication delay from unavailable evidence and shows headline results only when matching evidence is published. For a published full regression, the console also shows its release readiness headline. The requested timestamp identifies the original request; a separately labelled completion timestamp, when available, comes from the correlated recorded evidence rather than the workflow conclusion or publication time. **View execution results** opens the exact recorded assessment; **View workflow run** opens the original GitHub Actions run for further investigation.
 5. Use recent executions to revisit a previous request, or return from the results page using browser Back. Previously published evidence is rechecked rather than presented as a newly submitted publication.
 
 The default allowance is five accepted requests per UTC day, including no more than two BrowserStack requests. The console displays the reset time in the operator's local time zone. The cloud allowance is part of, not additional to, the overall allowance. A minimum 60-second dispatch interval also applies. These limits concern this console, not direct GitHub Actions runs.
@@ -673,7 +697,7 @@ The [publication policy](evidence/publication/publication-policy.ts) separates v
 
 The [publication preparation layer](evidence/publication/prepare-publication.ts) requires reference-checked ingestion and independently supplied authority observations before producing a published-mode projection in memory. The trusted publication orchestrator must verify the repository and run identity, workflow, event, ref, commit, attempt, completed status, exact artifact identity and downloaded archive digest against independent GitHub API metadata, and independently regenerate the full reference inventory at each recorded framework revision. A local run requires explicit approval. Both origins require a known clean framework revision and a known application revision and working tree state; a known dirty application is labelled as such, rather than presented as a clean revision. This accommodates recorded Toolshop setup changes without treating the application as an exact clean checkout. Duplicate CI run attempts and batches containing any rejected selection are rejected.
 
-This policy does not authenticate an authority object by itself or acquire authoritative metadata. Those responsibilities remain with the trusted publication workflow. The 51 independent publication safeguards cover admission and reference-checked preparation, including rejection of otherwise valid PR evidence and preservation of the last complete execution alongside newer incomplete attempts.
+This policy does not authenticate an authority object by itself or acquire authoritative metadata. Those responsibilities remain with the trusted publication workflow. Independent publication safeguards cover admission and reference-checked preparation, including rejection of otherwise valid PR evidence and preservation of the last complete execution alongside newer incomplete attempts.
 
 #### Persistent Publication History
 
@@ -681,7 +705,7 @@ The [publication history layer](evidence/publication/publication-history.ts) pre
 
 The dedicated history records directory is retained on the trusted, evidence-only `execution-evidence` Git branch, outside the published site. Each execution has an immutable file. Rediscovery of the same record is idempotent and retains its original admission time; conflicting execution IDs and duplicate CI run attempts are rejected. Reopening retained receipts revalidates the evidence against its recorded reference inventory and admission observations, rather than using the current inventory or requiring a still-downloadable CI artifact. Receipt authenticity relies on the trusted archive ref and its authorised writers; an arbitrary file containing a CI authority object is not independent proof. The Pages workflow serializes its CI writers and pushes only fast-forward updates; a conflicting owner update prevents that workflow from deploying its earlier projection. Restrict archive branch writes to authorised owners and the trusted workflow and do not force-push the archive.
 
-Projection revalidates all records and retains separate histories across scopes, sources, origins and revisions. The latest attempt and last complete result remain independent. The archive supports more than the 100-record private preview limit, with explicit initial operational limits of 1,000 records and 256 MiB total, and the existing per-file size limit. When a limit is reached, publication stops without deleting history; retention policy and archive segmentation can be addressed separately if required. The public site receives only the dashboard projection, never the history records or authority receipts. Thirty-one additional safeguards cover preparation, archive integrity, replay, conflicting records, size limits, historical revisions and incomplete attempts. The trusted deployment workflow connects this persistence and projection foundation to GitHub Actions and Pages. Its genuine main-branch deployment and owner-approved local publication still require operational verification.
+Projection revalidates all records and retains separate histories across scopes, sources, origins and revisions. The latest attempt and last complete result remain independent. The archive supports more than the 100-record private preview limit, with explicit initial operational limits of 1,000 records and 256 MiB total, and the existing per-file size limit. When a limit is reached, publication stops without deleting history; retention policy and archive segmentation can be addressed separately if required. The public site receives only the dashboard projection, never the history records or authority receipts. Independent safeguards cover preparation, archive integrity, replay, conflicting records, size limits, historical revisions and incomplete attempts. The trusted deployment workflow connects this persistence and projection foundation to GitHub Actions and Pages. Main-branch deployment and explicitly approved local publication have been operationally verified; the portfolio retains independent local and CI histories.
 
 #### Trusted CI Publication and GitHub Pages Deployment
 
@@ -691,16 +715,20 @@ New eligible artifacts are downloaded using their independently observed IDs, bo
 
 The workflow automatically initialises or checks out the `execution-evidence` archive branch, stages a separate copy of the documentation, writes only the validated capability and coordinated regression projections to `execution-evidence/dashboard.json` within that site, and pushes persistent history without force before deploying. The workflow uses Actions read, contents write (for the history branch), Pages write and ID-token permissions. It does not commit generated documents to `main` or deploy raw evidence, inventory companions or admission receipts. Repository settings must allow its token to write the history branch and deploy to the existing GitHub Pages environment. A failed validation or conflicting history push prevents deployment; a successful history push followed by a failed Pages deployment can be reconciled by manually dispatching the workflow again on `main`. Every reconciliation catches up on retained, eligible artifacts; use manual dispatch if a publication job needs to be retried.
 
-The 52 independent regressions cover GitHub metadata, bounded archive extraction and CI reconciliation with controlled inputs, including dirty-framework isolation alongside unrelated valid evidence, preserved history and fail-closed conflict handling. The 34 additional coordinated publication integration safeguards exercise the distinct workflow and restricted bundle extraction, mixed-archive reconciliation, dirty-regression exclusion, reserved identity conflicts and compact projection. The [combined history projection](evidence/publication/project-combined-history.ts) adds a backwards-compatible `fullRegressions` collection grouped by origin, retaining independent latest-attempt and last-complete pointers. It projects component and capability coverage, outcome counts and provenance without duplicating individual test details, reference inventories or authority receipts. Missing components retain reserved identities and expected coverage with null outcomes. Present components also contribute their genuine individual outcomes to the existing capability histories, once per original execution; unrelated independent runs are never used to fill missing coordinated coverage. Real publication from `main` is a separate integration check; feature-branch evidence is deliberately ineligible. Existing historical cards remain available during the transition.
+Independent regressions cover GitHub metadata, bounded archive extraction and CI reconciliation with controlled inputs, including dirty-framework isolation alongside unrelated valid evidence, preserved history and fail-closed conflict handling. Coordinated publication integration safeguards exercise the distinct workflow and restricted bundle extraction, mixed-archive reconciliation, dirty-regression exclusion, reserved identity conflicts and compact projection. The [combined history projection](evidence/publication/project-combined-history.ts) adds a backwards-compatible `fullRegressions` collection grouped by origin, retaining independent latest-attempt and last-complete pointers. It projects component and capability coverage, outcome counts and provenance without duplicating individual test details, reference inventories or authority receipts. Missing components retain reserved identities and expected coverage with null outcomes. Present components also contribute their genuine individual outcomes to the existing capability histories, once per original execution; unrelated independent runs are never used to fill missing coordinated coverage. Main-branch coordinated publication has been verified in the deployed portfolio; feature-branch evidence is deliberately ineligible. Earlier manually recorded results remain available in the historical archive.
 
-The [full regression results destination](docs/full-regression.html) consumes only this compact projection. It keeps functional execution counts and k6 workload counts distinct, exposes passed, failed, verified expected failures and other observed outcomes, and differentiates missing component evidence from recorded incomplete components. Local and CI histories retain separate last-complete baselines and latest attempts, including complete failing assessments. Earlier regressions retain original identities, timestamps and provenance. Capability links identify both the regression and exact component execution; the capability page selects the matching full-scope record rather than substituting a newer independent execution. Missing or mismatched links explicitly report unavailability. Twenty-three additional dashboard safeguards exercise the overview destination, older projections, separate environments and denominators, incomplete versus missing evidence, historical disclosure, provenance, exact component links and inconsistent projections. Eight further presentation safeguards verify shared 2.5-second component animations, stable accessible totals, reduced-motion and observer fallbacks, lazy disclosures and concise timestamp labels. The full regression destination also appears in the shared site navigation, including a progressively enhanced compact menu on narrower viewports. Nineteen responsive navigation safeguards verify consistent links and current-page indicators, visible native links without enhancement, disclosure state, keyboard focus, dismissal and viewport transitions across the overview, capability and generated documentation pages.
+The [full regression results destination](docs/full-regression.html) consumes only this compact projection. It keeps functional execution counts and k6 workload counts distinct, exposes passed, failed, verified expected failures and other observed outcomes, and differentiates missing component evidence from recorded incomplete components. Local and CI histories retain separate last-complete baselines and latest attempts, including complete failing assessments. Earlier regressions retain original identities, timestamps and provenance; their expandable histories show five regressions per page, newest first. Capability links identify both the regression and exact component execution; the capability page selects the matching full-scope record rather than substituting a newer independent execution. Missing or mismatched links explicitly report unavailability. Dashboard safeguards exercise the overview destination, older projections, separate environments and denominators, incomplete versus missing evidence, historical disclosure, provenance, exact component links and inconsistent projections. Presentation safeguards verify shared 2.5-second component animations, stable accessible totals, reduced-motion and observer fallbacks, lazy disclosures and concise timestamp labels. The full regression destination also appears in the shared site navigation, including a progressively enhanced compact menu on narrower viewports. Responsive navigation safeguards verify consistent links and current-page indicators, visible native links without enhancement, disclosure state, keyboard focus, dismissal and viewport transitions across the overview, capability and generated documentation pages.
 
-[ADR-015 — Assess release readiness from coordinated regression evidence](docs/architecture/adr-015-evidence-backed-release-readiness.md) defines a versioned, rule-based assessment for the original independently validated full regression only. The additive projection records readiness and its rationale alongside the exact regression identity, completion time, capability findings and verified defect references; no score, release approval or change to the original evidence is implied. Unexpected functional failures or configured performance threshold breaches take precedence over incomplete or unverified evidence, then review findings such as expected failures, flaky tests, unexpected passes and retries. The full regression page exposes one of four headlines (Ready, Review required, Not ready or Insufficient evidence) and neutral capability labels, with supporting references and limitations. Ready indicates that the assessed regression criteria have been met, not that the release has been approved. The protected console displays only the headline from the exact published full regression, not standalone or preview results. Seven-day freshness is separate from the recorded assessment and current applicability requires the exact clean framework and application revision pair; a known dirty application is not a verified clean revision. BrowserStack remains separate. The original immutable publication records and independent admission controls are unchanged.
+#### Evidence-Backed Release Readiness
+
+[ADR-015 — Assess release readiness from coordinated regression evidence](docs/architecture/adr-015-evidence-backed-release-readiness.md) defines a versioned, rule-based assessment for the original independently validated full regression only. The additive projection records readiness and its rationale alongside the exact regression identity, completion time, capability findings and verified defect references; no score, release approval or change to the original evidence is implied. Unexpected functional failures or configured performance threshold breaches take precedence over incomplete or unverified evidence, then review findings such as expected failures, flaky tests, unexpected passes and retries. The full regression page exposes one of four headlines (Ready, Review required, Not ready or Insufficient evidence) and neutral capability labels, with supporting references and limitations. Ready indicates that the assessed regression criteria have been met, not that the release has been approved. The protected console displays only the headline from the exact published full regression, not standalone or preview results. The readiness policy is implemented in [policy.ts](evidence/readiness/policy.ts) and [assess-release-readiness.ts](evidence/readiness/assess-release-readiness.ts). Seven-day freshness is separate from the recorded assessment and current applicability requires the exact clean framework and application revision pair; a known dirty application is not a verified clean revision. BrowserStack remains separate. The original immutable publication records and independent admission controls are unchanged.
+
+A recorded CI example on 31 December 2026 illustrates the distinction: 123 of 131 functional executions passed, eight were verified expected failures associated with #12, #19 and #24, and both k6 workloads passed. The assessment was **Review required**, rather than Ready, despite zero unexpected failures. The captured framework and application revisions were both clean. [Inspect that regression and its rationale](https://andrewdobbinsqa.github.io/playwright-automation/full-regression.html?record=9cd2a709-4bdc-425d-971b-a2321714c225#evidence-heading). This is a historical example of the recorded assessment, not a claim about the current release candidate.
 
 
 #### Explicit Local Evidence Publication
 
-Local evidence is never published automatically. After the first successful main deployment establishes the archive branch, an authorised owner may clone the dedicated branch alongside the framework repository:
+Local evidence is never published automatically. An authorised owner may clone the existing, dedicated archive branch alongside the framework repository:
 
 ```bash
 git clone --single-branch --branch execution-evidence \
@@ -730,347 +758,77 @@ The command independently discovers the reference inventory and verifies the cap
 
 ### Repository Structure
 
+The following map highlights the principal implementation areas and entry points rather than enumerating every file. The repository and independently discoverable test inventory remain the authoritative sources for individual files and test identities.
+
 ```text
 playwright-automation/
 ├── .github/
+│   ├── compose/                      # Full regression application override
 │   └── workflows/
+│       ├── playwright.yml
+│       ├── targeted-functional.yml
 │       ├── browserstack.yml
-│       ├── pages.yml
 │       ├── performance.yml
-│       └── playwright.yml
-├── .vscode/
-│   └── tasks.json
-├── api/
-│   ├── assertions/
-│   │   ├── api.assertions.ts
-│   │   ├── auth.assertions.ts
-│   │   ├── product.assertions.ts
-│   │   └── user.assertions.ts
-│   ├── clients/
-│   │   ├── AuthApi.ts
-│   │   ├── ProductsApi.ts
-│   │   └── UsersApi.ts
-│   ├── types/
-│   │   ├── auth.types.ts
-│   │   ├── product.types.ts
-│   │   └── user.types.ts
-│   └── utils/
-│       └── jwt.utils.ts
-├── database/
-│   ├── clients/
-│   │   └── DatabaseClient.ts
-│   ├── config/
-│   │   └── database.config.ts
-│   └── types/
-│       ├── customer.types.ts
-│       └── product.types.ts
-├── docs/
-│   ├── architecture/
-│   │   ├── README.md
-│   │   ├── adr-001-playwright-and-typescript.html
-│   │   ├── adr-001-playwright-and-typescript.md
-│   │   ├── adr-002-modular-automation-architecture.html
-│   │   ├── adr-002-modular-automation-architecture.md
-│   │   ├── adr-003-independent-testing-layers.html
-│   │   ├── adr-003-independent-testing-layers.md
-│   │   ├── adr-004-composable-fixtures-and-isolated-test-data.html
-│   │   ├── adr-004-composable-fixtures-and-isolated-test-data.md
-│   │   ├── adr-005-reproducible-application-environment.html
-│   │   ├── adr-005-reproducible-application-environment.md
-│   │   ├── adr-006-github-actions-continuous-integration.html
-│   │   ├── adr-006-github-actions-continuous-integration.md
-│   │   ├── adr-007-browserstack-remote-browser-execution.html
-│   │   ├── adr-007-browserstack-remote-browser-execution.md
-│   │   ├── adr-008-direct-database-validation.html
-│   │   ├── adr-008-direct-database-validation.md
-│   │   ├── adr-009-expected-failure-safeguards.html
-│   │   ├── adr-009-expected-failure-safeguards.md
-│   │   ├── adr-010-independent-performance-testing.html
-│   │   ├── adr-010-independent-performance-testing.md
-│   │   ├── adr-011-standardised-execution-evidence.html
-│   │   ├── adr-011-standardised-execution-evidence.md
-│   │   ├── adr-template.md
-│   │   └── index.html
-│   ├── assets/
-│   │   ├── brand/
-│   │   │   ├── colour-strip.svg
-│   │   │   ├── favicon.svg
-│   │   │   ├── portfolio-social-preview.png
-│   │   │   └── sculpture.svg
-│   │   ├── css/
-│   │   │   ├── documentation-diagrams.css
-│   │   │   ├── documentation.css
-│   │   │   ├── execution-evidence.css
-│   │   │   ├── performance.css
-│   │   │   └── portfolio.css
-│   │   ├── diagrams/
-│   │   │   ├── ai-assisted-code-review.svg
-│   │   │   ├── ai-assisted-contributor-development.svg
-│   │   │   ├── ai-assisted-engineering-lifecycle.svg
-│   │   │   ├── ai-assisted-evidence-lifecycle.svg
-│   │   │   ├── ai-information-sharing.svg
-│   │   │   ├── failure-investigation.svg
-│   │   │   ├── homepage-test-flow.svg
-│   │   │   ├── product-search-components.svg
-│   │   │   ├── proportionate-review-validation.svg
-│   │   │   ├── pull-request-lifecycle.svg
-│   │   │   ├── temporary-customer-lifecycle.svg
-│   │   │   ├── testing-layer-selection.svg
-│   │   │   └── testing-pyramid.svg
-│   │   ├── fonts/
-│   │   │   ├── Inter-Medium.woff2
-│   │   │   ├── Inter-Regular.woff2
-│   │   │   ├── Inter-SemiBold.woff2
-│   │   │   ├── InterDisplay-SemiBold.woff2
-│   │   │   └── LICENSE.txt
-│   │   ├── icons/
-│   │   │   ├── capability-api.svg
-│   │   │   ├── capability-db.svg
-│   │   │   ├── capability-performance.svg
-│   │   │   ├── capability-ui-api-db.svg
-│   │   │   ├── capability-ui-api.svg
-│   │   │   ├── capability-ui.svg
-│   │   │   ├── docker.svg
-│   │   │   ├── github.svg
-│   │   │   ├── k6.svg
-│   │   │   ├── playwright.svg
-│   │   │   └── typescript.svg
-│   │   ├── js/
-│   │   │   ├── documentation-diagrams.js
-│   │   │   ├── execution-evidence.js
-│   │   │   ├── performance.js
-│   │   │   └── portfolio.js
-│   │   ├── technical-report-banner.png
-│   │   └── technical-report-preview.png
-│   ├── capabilities/
-│   │   ├── api-performance.html
-│   │   ├── combined-ui-api-database.html
-│   │   ├── combined-ui-api.html
-│   │   ├── standalone-api.html
-│   │   ├── standalone-database.html
-│   │   └── standalone-ui.html
-│   ├── standards/
-│   │   ├── automation-coding-standards.html
-│   │   ├── automation-coding-standards.md
-│   │   ├── contributor-onboarding-guide.html
-│   │   ├── contributor-onboarding-guide.md
-│   │   ├── pull-request-review-guidelines.html
-│   │   ├── pull-request-review-guidelines.md
-│   │   ├── responsible-ai-development-guidelines.html
-│   │   └── responsible-ai-development-guidelines.md
-│   ├── documentation.html
-│   ├── index.html
-│   ├── technical-report.html
-│   └── technical-report.pdf
-├── evidence/
-│   ├── adapters/
-│   │   ├── browserstack-results.ts
-│   │   ├── browserstack-scope.ts
-│   │   ├── functional-attempt.ts
-│   │   ├── functional-history.ts
-│   │   ├── k6-results.ts
-│   │   ├── k6-scope.ts
-│   │   ├── k6-summary.ts
-│   │   ├── playwright-results.ts
-│   │   └── playwright-scope.ts
-│   ├── aggregation/
-│   │   ├── aggregate-evidence.ts
-│   │   └── types.ts
-│   ├── capture/
-│   │   ├── artifact-file.ts
-│   │   ├── derive-completeness.ts
-│   │   ├── execution-context.ts
-│   │   ├── execution-provenance.ts
-│   │   ├── inventory-association.ts
-│   │   ├── repository-revision.ts
-│   │   └── write-evidence.ts
-│   ├── dashboard/
-│   │   └── build-dashboard.ts
-│   ├── ingestion/
-│   │   ├── ingest-evidence.ts
-│   │   └── read-artifact.ts
-│   ├── inventory/
-│   │   ├── browserstack-discovery.ts
-│   │   ├── browserstack-inventory.ts
-│   │   ├── browserstack-scenarios.ts
-│   │   ├── capability-classification.ts
-│   │   ├── generate-inventory.ts
-│   │   ├── inventory-validator.ts
-│   │   ├── performance-inventory.ts
-│   │   ├── playwright-inventory.ts
-│   │   ├── playwright-metadata.ts
-│   │   ├── scope-selection.ts
-│   │   ├── test-identity.ts
-│   │   └── types.ts
-│   ├── publication/
-│   │   ├── github-artifacts.ts
-│   │   ├── prepare-publication.ts
-│   │   ├── publication-history.ts
-│   │   ├── publication-policy.ts
-│   │   └── reconcile-ci.ts
-│   ├── schemas/
-│   │   └── execution-evidence.v1.schema.json
-│   ├── types/
-│   │   ├── capability-evidence.ts
-│   │   ├── common.ts
-│   │   ├── execution-evidence.ts
-│   │   ├── functional-result.ts
-│   │   ├── performance-result.ts
-│   │   ├── provenance.ts
-│   │   └── scope.ts
-│   └── validation/
-│       ├── evidence-validator.ts
-│       ├── execution-envelope.ts
-│       ├── functional-outcomes.ts
-│       ├── inventory-coverage.ts
-│       ├── performance-outcomes.ts
-│       ├── performance-thresholds.ts
-│       ├── provenance-validator.ts
-│       ├── schema-validator.ts
-│       ├── semantic-errors.ts
-│       └── semantic-validator.ts
-├── fixtures/
-│   ├── api.fixture.ts
-│   ├── auth.fixture.ts
-│   ├── combined.fixture.ts
-│   └── database.fixture.ts
-├── helpers/
-│   ├── assertions.ts
-│   ├── expected-failure-assessment.ts
-│   └── expected-failure.ts
-├── reporters/
-│   ├── browserstack-discovery.reporter.ts
-│   ├── execution-evidence.reporter.ts
-│   ├── expected-failure.reporter.ts
-│   └── inventory-discovery.reporter.ts
-├── pages/
-│   ├── AccountPage.ts
-│   ├── LoginPage.ts
-│   ├── ProductDetailsPage.ts
-│   ├── ProfilePage.ts
-│   └── ProductsPage.ts
+│       ├── full-regression.yml
+│       └── pages.yml
+├── .vscode/                          # Developer tasks
+├── api/                             # REST clients, types and assertions
+├── database/                        # Typed SQL clients and configuration
+├── fixtures/                        # Composable API, authentication and database fixtures
+├── helpers/                         # Assertions and expected-failure safeguards
+├── pages/                           # Page objects
+├── reporters/                       # Discovery, evidence and safeguard reporting
 ├── performance/
-│   ├── clients/
-│   │   └── ProductsClient.ts
-│   ├── config/
-│   │   ├── performance.config.ts
-│   │   ├── scenario-definitions.ts
-│   │   └── scenario-options.ts
-│   ├── evidence/
-│   │   ├── catalogue-browsing.ts
-│   │   ├── product-details.ts
-│   │   └── summary.ts
-│   ├── helpers/
-│   │   └── response-checks.ts
-│   ├── tests/
-│   │   └── api/
-│   │       ├── catalogue-browsing.ts
-│   │       └── product-details.ts
-│   └── tsconfig.json
+│   ├── clients/                     # k6 HTTP clients
+│   ├── config/                      # Workload definitions and options
+│   ├── evidence/                    # Evidence-enabled workload entry points
+│   ├── helpers/                     # Response checks
+│   └── tests/api/                   # Catalogue and product details workloads
+├── evidence/
+│   ├── adapters/                    # Playwright, BrowserStack and k6 normalisation
+│   ├── aggregation/                 # Validated execution aggregation
+│   ├── capture/                     # Provenance and associated artifacts
+│   ├── dashboard/                   # Capability and regression projections
+│   ├── ingestion/                   # Controlled artifact input
+│   ├── inventory/                   # Expected coverage and canonical identity
+│   ├── publication/                 # Admission, immutable history and reconciliation
+│   ├── readiness/                   # Versioned release readiness policy
+│   ├── regression/                  # Coordinated full regression contracts
+│   ├── schemas/                     # Versioned JSON Schema
+│   ├── self-service/                # Protected worker, catalogue and coordinator
+│   ├── trends/                      # Comparable historical observations
+│   ├── types/                       # Evidence contracts
+│   └── validation/                  # Structural and semantic validation
+├── self-service/                    # Private console assets and Worker configuration
 ├── scripts/
-│   ├── evidence/
-│   │   ├── aggregate-local.ts
-│   │   ├── approve-local-publication.ts
-│   │   ├── preview-dashboard.ts
-│   │   ├── publish-ci-dashboard.ts
-│   │   ├── run-performance.ts
-│   │   └── unpack-publication-artifact.py
+│   ├── evidence/                    # Capture, preview, publication and console build
 │   └── build_documentation.py
 ├── tests/
+│   ├── ui/
 │   ├── api/
-│   │   ├── auth/
-│   │   │   ├── login.spec.ts
-│   │   │   ├── account-lockout.spec.ts
-│   │   │   ├── profile.spec.ts
-│   │   │   ├── refresh.spec.ts
-│   │   │   └── logout.spec.ts
-│   │   └── products/
-│   │       ├── catalogue.spec.ts
-│   │       ├── filtering.spec.ts
-│   │       ├── price-filtering.spec.ts
-│   │       ├── rental-filtering.spec.ts
-│   │       ├── combined-filtering.spec.ts
-│   │       ├── sorting.spec.ts
-│   │       ├── details.spec.ts
-│   │       ├── related.spec.ts
-│   │       └── search.spec.ts
 │   ├── combined/
-│   │   ├── customer/
-│   │   │   ├── account.spec.ts
-│   │   │   └── profile.spec.ts
-│   │   └── products/
-│   │       └── details.spec.ts
 │   ├── database/
-│   │   └── products/
-│   │       └── catalogue-integrity.spec.ts
-│   ├── framework/
-│   │   ├── evidence/
-│   │   │   ├── aggregate-evidence.spec.ts
-│   │   │   ├── browserstack-adapter.spec.ts
-│   │   │   ├── browserstack-discovery.spec.ts
-│   │   │   ├── browserstack-inventory.spec.ts
-│   │   │   ├── capability-classification.spec.ts
-│   │   │   ├── capture-artifacts.spec.ts
-│   │   │   ├── browserstack-ci-selection.spec.ts
-│   │   │   ├── dashboard.spec.ts
-│   │   │   ├── execution-context.spec.ts
-│   │   │   ├── evidence-ingestion.spec.ts
-│   │   │   ├── evidence-validator.spec.ts
-│   │   │   ├── fixtures/
-│   │   │   │   ├── browserstack-evidence.ts
-│   │   │   │   ├── performance-evidence.ts
-│   │   │   │   ├── playwright-evidence.ts
-│   │   │   │   └── semantic-evidence.ts
-│   │   │   ├── functional-attempt.spec.ts
-│   │   │   ├── functional-outcomes.spec.ts
-│   │   │   ├── github-publication.spec.ts
-│   │   │   ├── inventory-association.spec.ts
-│   │   │   ├── inventory-coverage.spec.ts
-│   │   │   ├── inventory-integration.spec.ts
-│   │   │   ├── inventory-validator.spec.ts
-│   │   │   ├── k6-adapter.spec.ts
-│   │   │   ├── performance-inventory.spec.ts
-│   │   │   ├── performance-outcomes.spec.ts
-│   │   │   ├── playwright-adapter.spec.ts
-│   │   │   ├── playwright-inventory.spec.ts
-│   │   │   ├── playwright-metadata.spec.ts
-│   │   │   ├── schema-assertions.ts
-│   │   │   ├── schema-capability.spec.ts
-│   │   │   ├── schema-functional.spec.ts
-│   │   │   ├── schema-performance.spec.ts
-│   │   │   ├── schema-scope.spec.ts
-│   │   │   ├── schema-validator.spec.ts
-│   │   │   ├── scope-selection.spec.ts
-│   │   │   ├── prepare-publication.spec.ts
-│   │   │   ├── publication-archive.spec.ts
-│   │   │   ├── publication-history.spec.ts
-│   │   │   ├── publication-policy.spec.ts
-│   │   │   ├── reconcile-ci-publication.spec.ts
-│   │   │   ├── semantic-foundation.spec.ts
-│   │   │   ├── semantic-validator.spec.ts
-│   │   │   ├── test-identity.spec.ts
-│   │   │   ├── type-contract.ts
-│   │   │   └── write-evidence.spec.ts
-│   │   ├── expected-failure.spec.ts
-│   │   └── probes/
-│   │       └── expected-failure.probe.ts
-│   └── ui/
-│       ├── auth.spec.ts
-│       ├── homepage.spec.ts
-│       └── products.spec.ts
+│   └── framework/                   # Independent infrastructure and evidence safeguards
+├── docs/
+│   ├── architecture/                # ADR Markdown and generated HTML
+│   ├── standards/                   # Engineering standards and generated HTML
+│   ├── assets/                      # Shared styles, scripts, diagrams, branding and video
+│   ├── capabilities/                # Six capability pages
+│   ├── index.html                   # Portfolio overview and demonstration
+│   ├── documentation.html
+│   ├── full-regression.html
+│   ├── execution-trends.html
+│   ├── historical-execution-evidence.html
+│   ├── technical-report.html
+│   └── technical-report.pdf
+├── licenses/                        # Third-party soundtrack licensing record
 ├── .env.example
-├── .gitignore
-├── LICENSE
+├── browserstack.yml
+├── playwright*.config.ts            # Standard, evidence, cloud and framework configurations
 ├── package.json
 ├── package-lock.json
-├── browserstack.yml
-├── playwright.browserstack.config.ts
-├── playwright.browserstack-evidence.config.ts
-├── playwright.config.ts
-├── playwright.evidence.config.ts
-├── playwright.framework.config.ts
-├── playwright.framework-probe.config.ts
 ├── tsconfig.json
+├── LICENSE
 └── README.md
 ```
 
@@ -1915,7 +1673,7 @@ npm run test:performance:product-details -- \
 
 Generated performance results are excluded from version control.
 
-#### Latest Local Performance Validation
+#### Recorded Local Performance Validation
 
 On 16 December 2026, both baseline-informed workloads passed sequential execution on the locally provisioned macOS environment.
 
@@ -1988,7 +1746,7 @@ The baseline-informed threshold was restored before recovery validation. All thr
 
 On 17 December 2026, a manual workflow dispatch from `main` at commit `d61d7f4` passed TypeScript validation, both performance workloads and all ten thresholds. The performance results artifact was uploaded, Docker teardown succeeded and failure diagnostics were correctly skipped.
 
-#### Latest Reviewed CI Performance Results
+#### Recorded CI Performance Validation
 
 The post-merge manual run at commit `d61d7f4` completed both workloads successfully on 17 December 2026 ([run 49938261907](https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/49938261907)). The figures below exclude setup and warm-up requests.
 
@@ -2008,7 +1766,7 @@ The initial successful CI run also completed 600 measured requests per scenario,
 
 #### Performance Reporting and Evidence Retention
 
-The workflow uploads the separate `performance-results` artifact with the following configured outputs. The standardised evidence and inventory companion are revalidated and retained separately in a run- and attempt-scoped `k6-execution-evidence-<run-id>-<run-attempt>` artifact; neither is automatically published to GitHub Pages.
+The workflow uploads the separate `performance-results` artifact with the following configured outputs. The standardised evidence and inventory companion are revalidated and retained separately in a run- and attempt-scoped `k6-execution-evidence-<run-id>-<run-attempt>` artifact; raw diagnostics and evidence artifacts are not deployed to GitHub Pages. The separate trusted publication workflow independently admits eligible evidence and publishes its validated projection, including comparable performance trends.
 
 | File | Purpose |
 | --- | --- |
@@ -2028,7 +1786,7 @@ The evidence supports investigations into latency distributions, error rates, re
 - Warm-up reduces the influence of initial requests but does not guarantee stable latency. Application cache behaviour and other sources of tail-latency variation have not been isolated through controlled experiments.
 - The initial workloads cover first-page catalogue browsing and the product IDs discovered on that page, not the entire catalogue or a realistic mixed shopping journey.
 - The workloads do not establish saturation limits, stress or spike behaviour, prolonged stability or production capacity.
-- The current raw metrics and logs provide an evidence foundation for further analysis. Persistent historical reporting, Grafana dashboards and additional observability tooling remain planned enhancements.
+- The current raw metrics and logs provide an evidence foundation for further analysis. Comparable historical reporting is available in the [execution trends page](https://andrewdobbinsqa.github.io/playwright-automation/execution-trends.html); standalone Grafana dashboards and additional observability tooling remain possible extensions.
 
 ## Cross-Browser Testing
 
@@ -2071,7 +1829,7 @@ Standalone REST API and database tests remain runner-side and are excluded from 
 
 ### Remote Browser Matrix
 
-The active cloud configuration contains three Windows 11 projects:
+The active cloud configuration contains three Windows 11 projects. The following table records the initial integration validation, not the current execution history:
 
 | Remote platform | Project | Workstation UI | Workstation combined | CI UI | CI combined |
 | --- | --- | --- | --- | --- | --- |
@@ -2079,7 +1837,7 @@ The active cloud configuration contains three Windows 11 projects:
 | Edge / Windows 11 | `browserstack-edge-windows` | Passed | Passed | Not yet tested | Not yet tested |
 | Playwright Firefox / Windows 11 | `browserstack-firefox-windows` | Passed | Passed | Not yet tested | Not yet tested |
 
-Results refer to the selected homepage and customer profile persistence scenarios validated during integration, before direct database assertions were added, not the full regression suite. The database-enabled profile persistence scenario subsequently passed on remote Chrome in CI ([run 49342254006](https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/49342254006)). Chrome and Edge request the latest available browser version. Remote WebKit on macOS Tahoe was investigated but is excluded from the active matrix pending resolution of rendering failures.
+For subsequent authorised cloud runs, consult the Cloud browser execution views on the Standalone UI and Combined UI/API/database capability pages. Results in the table refer to the selected homepage and customer profile persistence scenarios validated during integration, before direct database assertions were added, not the full regression suite. The database-enabled profile persistence scenario subsequently passed on remote Chrome in CI ([run 49342254006](https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/49342254006)). Chrome and Edge request the latest available browser version. Remote WebKit on macOS Tahoe was investigated but is excluded from the active matrix pending resolution of rendering failures.
 
 ### BrowserStack Configuration
 
@@ -2392,9 +2150,11 @@ The checks were informed by schema inspection, seeded data exploration and Larav
 | Database test executions | 5 |
 | Total configured test executions | 131 |
 
-The configured application execution count excludes retries, the independent framework regression suite and its child probes, and the two independent k6 performance workloads. Five API scenarios and one combined scenario represent documented expected failures. The combined expected failure executes once per browser, giving eight expected failures across the complete configured suite.
+The configured application execution count excludes retries, the independent framework regression suite and its child probes, the nine targeted BrowserStack executions and the two independent k6 performance workloads. Five API scenarios and one combined scenario represent documented expected failures. The combined expected failure executes once per browser, giving eight expected failures across the complete configured suite.
 
-### Latest Local Regression
+The following local and CI validation summaries are retained as dated implementation evidence. Consult the [portfolio capability pages](https://andrewdobbinsqa.github.io/playwright-automation/) and [full regression results](https://andrewdobbinsqa.github.io/playwright-automation/full-regression.html) for the latest published assessments.
+
+### Recorded Local Regression
 
 On 16 December 2026, following implementation of the initial API performance layer, the Chromium, WebKit, API, database and combined regression projects completed 117 test executions in 14.6 seconds using five workers.
 
@@ -2409,11 +2169,11 @@ On 16 December 2026, following implementation of the initial API performance lay
 | WebKit combined | 4 |
 | **Total** | **117** |
 
-The results comprise 110 conventional passes and seven documented expected failures associated with #12, #19 and #24, with zero reported unexpected failures or skipped tests. The safeguard reporter was active, reported no violations and the process exited with code 0. Separately, all ten framework regression scenarios passed in 6.2 seconds with exit code 0. Both the Playwright and k6 TypeScript checks also passed. Firefox remains excluded locally due to host compatibility; safeguard-enabled Firefox execution has been validated in standard CI.
+The results of this recorded run comprise 110 conventional passes and seven documented expected failures associated with #12, #19 and #24, with zero reported unexpected failures or skipped tests. The safeguard reporter was active, reported no violations and the process exited with code 0. Separately, all ten framework regression scenarios passed in 6.2 seconds with exit code 0. Both the Playwright and k6 TypeScript checks also passed. Firefox remains excluded locally due to host compatibility; safeguard-enabled Firefox execution has been validated in standard CI.
 
-### Latest CI Regression
+### Recorded CI Regression
 
-The latest reviewed application regression was completed for the expected-failure safeguard enhancement on 14 December 2026 at commit `9b3a410`. All 131 configured executions achieved their expected outcomes across eight projects in 1.1 minutes using one worker. TypeScript validation passed, all ten independent framework regression scenarios passed in 9.5 seconds, and the safeguard reported no violations.
+This recorded application regression was completed for the expected-failure safeguard enhancement on 14 December 2026 at commit `9b3a410`. All 131 configured executions achieved their expected outcomes across eight projects in 1.1 minutes using one worker. TypeScript validation passed, all ten independent framework regression scenarios passed in 9.5 seconds, and the safeguard reported no violations.
 
 [View GitHub Actions regression run](https://github.com/AndrewDobbinsQA/playwright-automation/actions/runs/49385797959).
 
@@ -2454,7 +2214,18 @@ The successful regression demonstrates that standalone and combined database val
 
 ## Continuous Integration
 
-The standard regression workflow is independent of the dedicated, manually initiated [BrowserStack cloud workflow](#github-actions-cloud-execution) and [API performance workflow](#github-actions-performance-execution).
+The standard regression workflow is independent of the dedicated manual execution workflows. A successful workflow conclusion is distinct from verified evidence and does not establish release readiness.
+
+| Workflow | Trigger and scope |
+| --- | --- |
+| [Playwright Tests](.github/workflows/playwright.yml) | Push to or PR targeting `main`; full functional regression |
+| [Targeted Functional Tests](.github/workflows/targeted-functional.yml) | Manual dispatch; allowlisted capability and browser selections, including authorised console requests |
+| [BrowserStack Tests](.github/workflows/browserstack.yml) | Manual dispatch; one supported cloud browser/scenario combination |
+| [API Performance Tests](.github/workflows/performance.yml) | Manual dispatch; both independent k6 workloads in the API-only environment |
+| [Full Regression Tests](.github/workflows/full-regression.yml) | Manual dispatch; coordinated full functional suite followed by both k6 workloads |
+| [Deploy GitHub Pages](.github/workflows/pages.yml) | Relevant main pushes, supported main workflow completion or manual main dispatch; independently verified evidence admission and public deployment |
+
+Only eligible main-origin evidence enters trusted CI publication. PR validation evidence remains available as CI artifacts but is not admitted to public history. Local evidence requires separate explicit approval.
 
 The framework uses GitHub Actions to automatically execute the standard functional test suite on pushes to `main` and pull requests targeting `main`.
 
@@ -2707,7 +2478,7 @@ Each parent regression scenario launches a child Playwright process and checks i
 npm run test:framework
 ```
 
-The suite is independent of Toolshop and browser installation. Both CI workflows run it before application tests. Its ten scenarios and child probes are excluded from application coverage totals. Local validation completed all ten scenarios in 6.4 seconds with exit code 0.
+These ten process-level scenarios and their child probes form the original expected-failure safeguard suite within the broader independent framework regression suite. The standard Playwright, targeted functional, BrowserStack and coordinated full regression workflows run the framework suite before application tests. It is independent of Toolshop and browser installation and is excluded from application coverage totals. During initial safeguard validation all ten process-level scenarios passed in 6.4 seconds with exit code 0; the current suite also checks evidence, publication, readiness, console and portfolio behaviour.
 
 #### Reporting and Implementation Limitations
 
@@ -2845,37 +2616,40 @@ The framework is under active development.
 - [x] Responsive GitHub Pages portfolio with six dedicated framework capability pages and recorded execution evidence
 - [x] API performance dashboard with response times, latency percentiles, throughput and reliability comparisons
 - [x] Branded portfolio sharing preview
-- [x] ENG-001 — Automation coding standards and best practices (Version 1.1) with interactive testing-layer selection and test-data lifecycle
-- [x] ENG-002 — Pull request review guidelines (Version 1.1) with interactive review lifecycle and proportionate validation
-- [x] ENG-003 — Contributor onboarding guide (Version 1.0) with interactive testing pyramid and visual learning resources
-- [x] ENG-004 — Responsible AI-assisted development guidelines (Version 1.0) with interactive learning resources and cross-references
-- [x] Architecture decision library with ten retrospective records, reusable template and lifecycle guidance
+- [x] ENG-001 — Automation coding standards and best practices (Version 1.2) with interactive testing-layer selection and test-data lifecycle
+- [x] ENG-002 — Pull request review guidelines (Version 1.2) with interactive review lifecycle and proportionate validation
+- [x] ENG-003 — Contributor onboarding guide (Version 1.1) with interactive testing pyramid and visual learning resources
+- [x] ENG-004 — Responsible AI-assisted development guidelines (Version 1.1) with interactive learning resources and cross-references
+- [x] Architecture decision library with fifteen accepted records (ADR-001–ADR-015), related-decision cross-references, reusable template and lifecycle guidance
 - [x] ADR-011 and versioned execution evidence contract with strict schema validation and independent runtime and compile-time safeguards (local validation complete)
 - [x] Expected execution inventory across Playwright, BrowserStack and k6, canonical identities, capability classification, scope selection and controlled discovery (local validation complete)
 - [x] Integrated structural and semantic evidence validation, including independent inventory reconciliation, functional and performance outcome validation, completeness calculation and structured diagnostics
 - [x] Opt-in execution capture and source-specific adapters for Playwright, BrowserStack and k6, with validated local evidence artefacts and independent safeguards (local integration validation complete)
 - [x] Engineering documentation hub with a reusable static HTML document layout, version metadata and Markdown generation
 - [x] Controlled owner-only self-service console with live targeted functional, full regression, API performance and BrowserStack execution, independently verified evidence links and server-enforced resource limits
-- [x] Interactive diagram enhancements and cross-reference review across ENG-001, ENG-002 and ENG-003
+- [x] Interactive diagram enhancements and cross-reference review across all four engineering standards
+- [x] Trusted CI evidence collection, controlled admission, persistent immutable history, owner-approved local publication and live GitHub Pages deployment
+- [x] Dynamic reporting across all six capabilities, including actual response-time intervals, provenance and exact historical record links
+- [x] Coordinated full regression execution and reporting with separate local and CI histories (ADR-012)
+- [x] Comparable historical trend analysis with explicit incomplete-evidence gaps and exact observation links (ADR-013)
+- [x] Evidence-backed release readiness with four assessment states, verified defect references, candidate provenance and seven-day freshness (ADR-015)
+- [x] Responsive chart windows, paginated execution histories and filtered test details; consistent public and protected navigation
+- [x] Published, brand-consistent motion-graphics portfolio demonstration with deferred playback and licensing record
 
 ### Planned
 
-The following development opportunities reflect the current direction of the framework. Priorities are reviewed regularly and may evolve as new requirements, technical findings and learning opportunities emerge.
+The published portfolio's current automation and evidence scope is implemented. The following are potential future development opportunities, not outstanding requirements for the published portfolio. Priorities may evolve as new requirements, technical findings and learning opportunities emerge.
 
 #### Accessible Execution and Reporting
 
-- [ ] Complete the dynamic results foundation with CI collection and controlled publication (validated aggregation, inventory association, controlled ingestion, dashboard projection, CI capture, publication admission, persistent history and trusted publication workflow implemented; genuine main deployment validation pending)
-- [ ] Validate and publish dynamic reporting across all framework capabilities while retaining traceable execution evidence (local preview integration implemented)
-- [ ] Extend execution history and browser-local freshness indicators with comparable historical trend calculations and charts
-- [ ] Introduce a release readiness dashboard with transparent criteria, documented expected failures, unexpected failures and evidence freshness; support informed decisions rather than imply release approval
-- [ ] Validate self-service handover through practical execution and results interpretation with an explicitly authorised stakeholder (the operator guide is documented; the initial demonstration remains owner-only)
-- [ ] Publish a test execution and results guide covering available execution environments, outcome interpretation and failure investigation
+- [ ] If a future authorised stakeholder is identified, review the access model and validate practical handover and results interpretation (the deployed console deliberately remains owner-only; no public execution access is planned)
+- [ ] Extend existing contributor, execution and results guidance in response to future stakeholder needs
 
 #### Framework Development
 
 - [ ] Extend API performance coverage and explore additional load models, stress, spike and soak testing
 - [ ] Automated README metrics using the dynamic results foundation
-- [ ] Historical performance trends and observability exploration
+- [ ] Explore additional performance observability tooling beyond the implemented historical trends
 - [ ] Additional CI quality gates
 - [ ] Accessibility testing
 - [ ] Test management integration
