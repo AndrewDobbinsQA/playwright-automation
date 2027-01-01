@@ -37,7 +37,11 @@ Explain why the selected approach is appropriate.
 
 ## Supporting references
 
-- Link to relevant issues, pull requests, implementation revisions, execution evidence or related ADRs.
+- Link to relevant issues, pull requests, implementation revisions, execution evidence or supporting documentation.
+
+## Related architecture decisions
+
+- Link to relevant ADRs using their reference and concise title, in numerical order without duplicates. If no related decisions have been identified, write `None recorded.` instead of adding speculative links.
 
 <!-- Copy this template to the next numbered ADR filename; replace placeholders.
 For a retrospective record, use Record type: Retrospective and the actual recording date.

@@ -49,6 +49,9 @@ Known defects, incomplete coverage and revision uncertainty require human review
 ## Supporting references
 
 - [Release readiness assessment — Issue #95](https://github.com/AndrewDobbinsQA/playwright-automation/issues/95)
+
+## Related architecture decisions
+
 - [ADR-009 — Expected failure safeguards](adr-009-expected-failure-safeguards.md)
 - [ADR-011 — Standardised execution evidence](adr-011-standardised-execution-evidence.md)
 - [ADR-012 — Coordinated full regression execution evidence](adr-012-coordinated-full-regression.md)

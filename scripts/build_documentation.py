@@ -425,7 +425,6 @@ def article(doc):
             <span aria-hidden="true">/</span>
             <span aria-current="page">{escape(meta['Document reference'])}</span>
           </nav>
-          <p class="doc-edition">{escape(meta['Document reference'])} <span aria-hidden="true">·</span> Version {escape(meta['Version'])}</p>
           <h1>{escape(title)}.</h1>
           <p>{escape(meta['Summary'])}</p>
           <dl class="doc-metadata">
@@ -506,6 +505,7 @@ def load_decision(path):
         "Rationale",
         "Consequences",
         "Supporting references",
+        "Related architecture decisions",
     ]:
         raise ValueError(f"{path.name}: decision sections must match the ADR template.")
     return {"stem": path.stem, "title": title, "metadata": metadata, "ast": ast}
@@ -678,7 +678,6 @@ def decision_article(doc, decisions):
             <span aria-hidden="true">/</span>
             <span aria-current="page">{escape(meta['Decision reference'])}</span>
           </nav>
-          <p class="doc-edition">{escape(meta['Decision reference'])}</p>
           <h1>{escape(title)}.</h1>
           <p>{escape(meta['Summary'])}</p>
           <dl class="doc-metadata">

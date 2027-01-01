@@ -44,13 +44,12 @@
             <span aria-hidden="true">/</span>
             <span aria-current="page">ENG-003</span>
           </nav>
-          <p class="doc-edition">ENG-003 <span aria-hidden="true">·</span> Version 1.0</p>
           <h1>Contributor onboarding guide.</h1>
           <p>A practical journey from first test execution to confident contribution.</p>
           <dl class="doc-metadata">
-            <div><dt>Status</dt><dd>Initial edition</dd></div>
+            <div><dt>Status</dt><dd>Published</dd></div>
             <div><dt>Author and maintainer</dt><dd>Andrew Dobbins</dd></div>
-            <div><dt>Review date</dt><dd>20 December 2026</dd></div>
+            <div><dt>Review date</dt><dd>1 January 2027</dd></div>
             <div><dt>Audience</dt><dd>New and existing automation contributors</dd></div>
           </dl>
         </div>
@@ -74,6 +73,7 @@
           <a class="doc-source" href="https://github.com/AndrewDobbinsQA/playwright-automation/blob/main/docs/standards/contributor-onboarding-guide.md">View Markdown source</a>
         </aside>
         <article class="doc-body" aria-label="Contributor onboarding guide">
+<p>Version 1.1 adds architecture decision cross-references to support contributor learning; the existing onboarding journey remains unchanged.</p>
 <h2 id="1-purpose-and-onboarding-objectives">1. Purpose and onboarding objectives</h2>
 <p>This guide supports new contributors in becoming confident and independent users of the automation framework.</p>
 <p>It is intended for individuals with varying levels of technical experience, including software testers developing their automation skills, experienced automation engineers joining the project and developers contributing to quality engineering activities.</p>
@@ -195,6 +195,7 @@
 </tr>
 </tbody>
 </table></div>
+<p>Start with <a href="https://andrewdobbinsqa.github.io/playwright-automation/architecture/adr-003-independent-testing-layers.html">ADR-003 — Independent testing layers</a> to understand why the framework separates and combines different forms of validation. When exploring published results, <a href="https://andrewdobbinsqa.github.io/playwright-automation/architecture/adr-011-standardised-execution-evidence.html">ADR-011 — Standardised execution evidence</a> explains how the execution records are validated and what their completeness and provenance mean.</p>
 <h2 id="3-prerequisites-and-environment-setup">3. Prerequisites and environment setup</h2>
 <h3 id="31-required-tools">3.1 Required tools</h3>
 <p>The following tools support a local development environment.</p>

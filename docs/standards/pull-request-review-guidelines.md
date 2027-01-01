@@ -3,10 +3,10 @@
 | Document information | |
 | --- | --- |
 | Document reference | ENG-002 |
-| Version | 1.1 |
+| Version | 1.2 |
 | Status | Published |
 | Author and maintainer | Andrew Dobbins |
-| Review date | 21 December 2026 |
+| Review date | 1 January 2027 |
 | Audience | Automation contributors and reviewers |
 | Category | Engineering standards |
 | Summary | Guidance for effective, constructive and risk-based peer review. |
@@ -15,7 +15,7 @@ This document complements [ENG-001 — Automation coding standards and best prac
 
 New contributors can work through the practical contribution exercise and guidance on participating in peer review in [ENG-003, section 7](https://andrewdobbinsqa.github.io/playwright-automation/standards/contributor-onboarding-guide.html#7-making-your-first-contribution).
 
-Version 1.1 adds visual learning resources and cross-references. Existing review expectations remain unchanged.
+Version 1.2 adds architecture decision cross-references and clarifies the distinction between merge readiness and application release readiness. Existing review expectations remain unchanged.
 
 ## Contents
 
@@ -217,6 +217,8 @@ The local regression comprised 117 executions, with Firefox excluded because of 
 
 This demonstrates transparent communication of validation limitations without overstating local coverage.
 
+For the evidence validation and publication architecture that supports this review, see [ADR-011 — Standardised execution evidence](https://andrewdobbinsqa.github.io/playwright-automation/architecture/adr-011-standardised-execution-evidence.html).
+
 ### 5.5 Validating failure behaviour
 
 Changes affecting assertions, reporting, execution status or CI quality gates **SHOULD** include controlled negative-path validation.
@@ -377,7 +379,7 @@ When reviewing execution results, authors and reviewers **MUST** establish that:
 
 Unexpected passes should also be investigated, as they may indicate that a documented defect has been resolved or that the assumptions underlying the test have changed.
 
-The framework's expected-failure safeguards support this assessment but do not replace engineering judgement. See [ENG-001, section 7](https://andrewdobbinsqa.github.io/playwright-automation/standards/automation-coding-standards.html#7-assertions-failure-diagnostics-and-expected-failure-safeguards) for the underlying assertion, diagnostic and safeguard standards.
+The framework's expected-failure safeguards support this assessment but do not replace engineering judgement. See [ENG-001, section 7](https://andrewdobbinsqa.github.io/playwright-automation/standards/automation-coding-standards.html#7-assertions-failure-diagnostics-and-expected-failure-safeguards) for the underlying assertion, diagnostic and safeguard standards, and [ADR-009 — Expected failure safeguards](https://andrewdobbinsqa.github.io/playwright-automation/architecture/adr-009-expected-failure-safeguards.html) for the architectural rationale.
 
 ### 7.4 Resolving review findings
 
@@ -399,7 +401,7 @@ A pull request is ready to merge when:
 - Known limitations and remaining risks have been communicated.
 - Applicable independent review requirements have been satisfied.
 
-Merge readiness applies to the proposed repository changes. It does not independently establish that the application is ready for a production release.
+Merge readiness applies to the proposed repository changes. It does not independently establish that the application is ready for a production release. [ADR-015 — Evidence-backed release readiness](https://andrewdobbinsqa.github.io/playwright-automation/architecture/adr-015-evidence-backed-release-readiness.html) defines a separate assessment of coordinated regression evidence to inform release decisions, not to grant release approval.
 
 ### 7.6 Post-merge verification
 

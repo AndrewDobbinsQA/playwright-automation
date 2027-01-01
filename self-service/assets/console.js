@@ -502,7 +502,8 @@
       categories = catalogue.categories;
       mode = catalogue.mode;
       if (!['live', 'preview'].includes(mode) || !Array.isArray(categories) || !categories.length) throw Error('Catalogue unavailable');
-      setText(el.mode, mode === 'preview' ? 'Local demonstration · simulated execution' : 'Controlled self-service execution');
+      setText(el.mode, mode === 'preview' ? 'Local demonstration · simulated execution' : '');
+      el.mode.hidden = mode !== 'preview';
       fill(el.category, categories, false);
       updateSelection(true);
       restorePending();

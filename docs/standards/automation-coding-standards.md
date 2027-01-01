@@ -3,10 +3,10 @@
 | Document information | |
 | --- | --- |
 | Document reference | ENG-001 |
-| Version | 1.1 |
+| Version | 1.2 |
 | Status | Published |
 | Author and maintainer | Andrew Dobbins |
-| Review date | 21 December 2026 |
+| Review date | 1 January 2027 |
 | Audience | Automation contributors and reviewers |
 | Category | Engineering standards |
 | Summary | Guidance for reliable, readable and maintainable automation. |
@@ -15,7 +15,7 @@ The examples in this document are based on the [framework revision reviewed on 1
 
 For a practical introduction to the framework and its execution environments, start with [ENG-003 — Contributor onboarding guide](https://andrewdobbinsqa.github.io/playwright-automation/standards/contributor-onboarding-guide.html). For guidance on reviewing contributions against these standards, refer to [ENG-002 — Pull request review guidelines](https://andrewdobbinsqa.github.io/playwright-automation/standards/pull-request-review-guidelines.html).
 
-Version 1.1 adds visual learning resources and cross-references. The existing engineering expectations remain unchanged.
+Version 1.2 adds architecture decision cross-references to complement the existing learning resources and guidance. The engineering expectations remain unchanged.
 
 ## Contents
 
@@ -129,7 +129,7 @@ Use the following selection aid to explore which approach provides the evidence 
 
 ![Testing-layer selection: user-facing behaviour (UI), service behaviour (REST API), stored data (database), cross-layer checks (combined), isolated application logic (unit testing, outside current scope) and behaviour under load (API performance). Choose the simplest sufficient approach.](../assets/diagrams/testing-layer-selection.svg)
 
-For an introduction to how the layers relate to one another, see the interactive testing pyramid in [ENG-003, section 2.2](https://andrewdobbinsqa.github.io/playwright-automation/standards/contributor-onboarding-guide.html#22-understanding-the-testing-layers).
+For an introduction to how the layers relate to one another, see the interactive testing pyramid in [ENG-003, section 2.2](https://andrewdobbinsqa.github.io/playwright-automation/standards/contributor-onboarding-guide.html#22-understanding-the-testing-layers). [ADR-003 — Independent testing layers](https://andrewdobbinsqa.github.io/playwright-automation/architecture/adr-003-independent-testing-layers.html) records the architectural rationale for independent and combined execution.
 
 **Practical example — product search.**
 
@@ -364,6 +364,8 @@ The combined fixture brings together existing authentication, API and database c
 
 [View API fixture](https://github.com/AndrewDobbinsQA/playwright-automation/blob/9abeedb13db81e0cbd225d1be28cd0baa569910c/fixtures/api.fixture.ts) · [View authentication fixture](https://github.com/AndrewDobbinsQA/playwright-automation/blob/9abeedb13db81e0cbd225d1be28cd0baa569910c/fixtures/auth.fixture.ts) · [View database fixture](https://github.com/AndrewDobbinsQA/playwright-automation/blob/9abeedb13db81e0cbd225d1be28cd0baa569910c/fixtures/database.fixture.ts) · [View combined fixture](https://github.com/AndrewDobbinsQA/playwright-automation/blob/9abeedb13db81e0cbd225d1be28cd0baa569910c/fixtures/combined.fixture.ts).
 
+See [ADR-004 — Composable fixtures and isolated test data](https://andrewdobbinsqa.github.io/playwright-automation/architecture/adr-004-composable-fixtures-and-isolated-test-data.html) for the rationale behind reusable preparation and cleanup.
+
 ### 5.5 Shared helpers and assertions
 
 Contributors **SHOULD** extract genuinely reusable validation and supporting logic into clearly named functions. Shared assertions must preserve meaningful validation and actionable failure information.
@@ -566,6 +568,8 @@ The test continues to assert the correct behaviour — preserving the original h
 
 [View implementation](https://github.com/AndrewDobbinsQA/playwright-automation/blob/9abeedb13db81e0cbd225d1be28cd0baa569910c/tests/combined/customer/profile.spec.ts) · [View defect #24](https://github.com/AndrewDobbinsQA/playwright-automation/issues/24).
 
+[ADR-009 — Expected failure safeguards](https://andrewdobbinsqa.github.io/playwright-automation/architecture/adr-009-expected-failure-safeguards.html) records why defect-specific failure verification is required.
+
 ### 7.4 Safeguard enforcement
 
 Expected-failure callbacks **MUST** contain only the intended hard assertion. A hard assertion stops the current execution path when it fails; unrelated actions and checks must remain outside the callback.
@@ -673,6 +677,8 @@ Performance thresholds **MUST NOT** be relaxed simply to obtain a successful exe
 Contributors **MUST** review relevant results rather than rely solely on an overall workflow status. Results should distinguish conventional passes, accepted expected failures, unexpected failures, flaky outcomes and skipped or unexecuted scenarios.
 
 Communicate validation limitations clearly. A successful run must not be presented as evidence for scenarios or environments that were not tested. Detailed execution instructions and results interpretation guidance should be maintained separately to support technical and non-technical users.
+
+[ADR-011 — Standardised execution evidence](https://andrewdobbinsqa.github.io/playwright-automation/architecture/adr-011-standardised-execution-evidence.html) describes how the framework preserves execution provenance, verified outcomes and evidence completeness independently of workflow status.
 
 ### 8.6 Contributor validation checklist
 

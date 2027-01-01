@@ -49,3 +49,8 @@ Introduce direct MariaDB validation through a reusable database client, paramete
 - [Database testing architecture](https://github.com/AndrewDobbinsQA/playwright-automation/blob/5b7b04b/README.md#database-testing-architecture)
 - [Database client](https://github.com/AndrewDobbinsQA/playwright-automation/blob/5b7b04b/database/clients/DatabaseClient.ts)
 - [Initial database validation issue](https://github.com/AndrewDobbinsQA/playwright-automation/issues/36)
+
+## Related architecture decisions
+
+- [ADR-003 — Independent testing layers](adr-003-independent-testing-layers.md)
+- [ADR-004 — Composable fixtures and isolated test data](adr-004-composable-fixtures-and-isolated-test-data.md)

@@ -44,13 +44,12 @@
             <span aria-hidden="true">/</span>
             <span aria-current="page">ENG-004</span>
           </nav>
-          <p class="doc-edition">ENG-004 <span aria-hidden="true">·</span> Version 1.0</p>
           <h1>Responsible AI-assisted development guidelines.</h1>
           <p>Guidance for responsible, transparent and accountable AI-assisted development.</p>
           <dl class="doc-metadata">
-            <div><dt>Status</dt><dd>Initial edition</dd></div>
+            <div><dt>Status</dt><dd>Published</dd></div>
             <div><dt>Author and maintainer</dt><dd>Andrew Dobbins</dd></div>
-            <div><dt>Review date</dt><dd>21 December 2026</dd></div>
+            <div><dt>Review date</dt><dd>1 January 2027</dd></div>
             <div><dt>Audience</dt><dd>Automation contributors and reviewers</dd></div>
           </dl>
         </div>
@@ -75,6 +74,7 @@
         </aside>
         <article class="doc-body" aria-label="Responsible AI-assisted development guidelines">
 <p>This document complements <a href="https://andrewdobbinsqa.github.io/playwright-automation/standards/automation-coding-standards.html">ENG-001 — Automation coding standards and best practices</a>, <a href="https://andrewdobbinsqa.github.io/playwright-automation/standards/pull-request-review-guidelines.html">ENG-002 — Pull request review guidelines</a> and <a href="https://andrewdobbinsqa.github.io/playwright-automation/standards/contributor-onboarding-guide.html">ENG-003 — Contributor onboarding guide</a>. It uses the MUST, MUST NOT, SHOULD and MAY conventions defined in ENG-001. Practical examples illustrate how AI assistance could be used within the framework; they are not claims about historical AI usage or actual execution outcomes.</p>
+<p>Version 1.1 adds architecture decision cross-references to complement the existing validation and failure integrity guidance. Existing engineering expectations remain unchanged.</p>
 <h2 id="1-purpose-and-scope">1. Purpose and scope</h2>
 <p>AI-assisted development tools can support technical investigation, test design, implementation, review, documentation and contributor learning. Used responsibly, they can reduce repetitive work, provide alternative perspectives and help contributors explore unfamiliar technologies.</p>
 <p>These guidelines aim to realise those benefits while maintaining engineering quality, technical understanding, security and human accountability.</p>
@@ -401,6 +401,7 @@
 <p>A verified outcome is not necessarily a pass; it may establish a reproducible failure or a limitation requiring further investigation.</p>
 <p>Where appropriate, record the commit or revision, relevant environment and configuration, command or workflow run, executed scope and available reports or diagnostics. Protect sensitive information when retaining or sharing this evidence.</p>
 <p>If a contributor cannot execute part of the validation, it <strong>MUST</strong> be described as unexecuted rather than implicitly passed. AI-generated summaries should be checked against the underlying evidence before publication.</p>
+<p>See <a href="https://andrewdobbinsqa.github.io/playwright-automation/architecture/adr-011-standardised-execution-evidence.html">ADR-011 — Standardised execution evidence</a> for the framework's evidence model, provenance and publication safeguards.</p>
 <h3 id="55-preserving-failure-integrity">5.5 Preserving failure integrity</h3>
 <p>AI suggestions <strong>MUST NOT</strong> be used to conceal unexpected outcomes or manufacture passing results. In particular, do not:</p>
 <ul>
@@ -410,7 +411,7 @@
 <li>Introduce unjustified skips, fixed waits or relaxed performance thresholds.</li>
 <li>Misuse expected-failure mechanisms as a workaround for an unresolved or undocumented defect.</li>
 </ul>
-<p>Expected failures must follow the safeguards in <a href="https://andrewdobbinsqa.github.io/playwright-automation/standards/automation-coding-standards.html#7-assertions-failure-diagnostics-and-expected-failure-safeguards">ENG-001, section 7</a>. Unexpected failures, flaky outcomes and unexecuted scenarios must remain visible.</p>
+<p>Expected failures must follow the safeguards in <a href="https://andrewdobbinsqa.github.io/playwright-automation/standards/automation-coding-standards.html#7-assertions-failure-diagnostics-and-expected-failure-safeguards">ENG-001, section 7</a>. Unexpected failures, flaky outcomes and unexecuted scenarios must remain visible. <a href="https://andrewdobbinsqa.github.io/playwright-automation/architecture/adr-009-expected-failure-safeguards.html">ADR-009 — Expected failure safeguards</a> records the rationale for verifying the intended failure rather than accepting any failure.</p>
 <h3 id="56-proportionate-independent-validation">5.6 Proportionate independent validation</h3>
 <p>Review and execution should be proportionate to the risk and impact of the contribution, as defined by <a href="https://andrewdobbinsqa.github.io/playwright-automation/standards/pull-request-review-guidelines.html#5-risk-based-review-and-validation">ENG-002, section 5</a>.</p>
 <p>Consider positive and negative-path validation where appropriate. For example, a change to a failure safeguard should demonstrate both the intended successful behaviour and that the relevant incorrect or unexpected outcome is still detected. Validate affected dependencies rather than relying solely on a newly generated test.</p>

@@ -44,13 +44,12 @@
             <span aria-hidden="true">/</span>
             <span aria-current="page">ENG-002</span>
           </nav>
-          <p class="doc-edition">ENG-002 <span aria-hidden="true">·</span> Version 1.1</p>
           <h1>Pull request review guidelines.</h1>
           <p>Guidance for effective, constructive and risk-based peer review.</p>
           <dl class="doc-metadata">
             <div><dt>Status</dt><dd>Published</dd></div>
             <div><dt>Author and maintainer</dt><dd>Andrew Dobbins</dd></div>
-            <div><dt>Review date</dt><dd>21 December 2026</dd></div>
+            <div><dt>Review date</dt><dd>1 January 2027</dd></div>
             <div><dt>Audience</dt><dd>Automation contributors and reviewers</dd></div>
           </dl>
         </div>
@@ -75,7 +74,7 @@
         <article class="doc-body" aria-label="Pull request review guidelines">
 <p>This document complements <a href="https://andrewdobbinsqa.github.io/playwright-automation/standards/automation-coding-standards.html">ENG-001 — Automation coding standards and best practices</a> and uses the same MUST, MUST NOT, SHOULD and MAY conventions. Examples reference completed pull requests from the framework; sample review comments are illustrative rather than records of actual peer feedback.</p>
 <p>New contributors can work through the practical contribution exercise and guidance on participating in peer review in <a href="https://andrewdobbinsqa.github.io/playwright-automation/standards/contributor-onboarding-guide.html#7-making-your-first-contribution">ENG-003, section 7</a>.</p>
-<p>Version 1.1 adds visual learning resources and cross-references. Existing review expectations remain unchanged.</p>
+<p>Version 1.2 adds architecture decision cross-references and clarifies the distinction between merge readiness and application release readiness. Existing review expectations remain unchanged.</p>
 <h2 id="1-purpose-and-scope">1. Purpose and scope</h2>
 <p>These guidelines establish a consistent approach to reviewing changes to the automation framework, supporting technical quality, shared ownership and continuous contributor development.</p>
 <p>Pull request reviews provide an opportunity to identify defects, challenge assumptions, assess maintainability and share knowledge before changes are introduced into the main codebase.</p>
@@ -278,6 +277,7 @@
 <p><a href="https://github.com/AndrewDobbinsQA/playwright-automation/pull/44">Pull request #44 — Combined UI, API and database validation</a> distinguishes local regression coverage from standard CI coverage.</p>
 <p>The local regression comprised 117 executions, with Firefox excluded because of a documented host compatibility issue. Standard CI subsequently validated all 131 configured executions, including Firefox.</p>
 <p>This demonstrates transparent communication of validation limitations without overstating local coverage.</p>
+<p>For the evidence validation and publication architecture that supports this review, see <a href="https://andrewdobbinsqa.github.io/playwright-automation/architecture/adr-011-standardised-execution-evidence.html">ADR-011 — Standardised execution evidence</a>.</p>
 <h3 id="55-validating-failure-behaviour">5.5 Validating failure behaviour</h3>
 <p>Changes affecting assertions, reporting, execution status or CI quality gates <strong>SHOULD</strong> include controlled negative-path validation.</p>
 <p>The objective is to establish that the framework correctly identifies and communicates failures, rather than merely demonstrating successful execution.</p>
@@ -424,7 +424,7 @@
 <li>Relevant defect references and supporting evidence remain available.</li>
 </ul>
 <p>Unexpected passes should also be investigated, as they may indicate that a documented defect has been resolved or that the assumptions underlying the test have changed.</p>
-<p>The framework's expected-failure safeguards support this assessment but do not replace engineering judgement. See <a href="https://andrewdobbinsqa.github.io/playwright-automation/standards/automation-coding-standards.html#7-assertions-failure-diagnostics-and-expected-failure-safeguards">ENG-001, section 7</a> for the underlying assertion, diagnostic and safeguard standards.</p>
+<p>The framework's expected-failure safeguards support this assessment but do not replace engineering judgement. See <a href="https://andrewdobbinsqa.github.io/playwright-automation/standards/automation-coding-standards.html#7-assertions-failure-diagnostics-and-expected-failure-safeguards">ENG-001, section 7</a> for the underlying assertion, diagnostic and safeguard standards, and <a href="https://andrewdobbinsqa.github.io/playwright-automation/architecture/adr-009-expected-failure-safeguards.html">ADR-009 — Expected failure safeguards</a> for the architectural rationale.</p>
 <h3 id="74-resolving-review-findings">7.4 Resolving review findings</h3>
 <p>Blocking review findings <strong>MUST</strong> be resolved before merging.</p>
 <p>Where a change is made in response to feedback, the relevant implementation and validation evidence should be reassessed. Further review may be required where the revised implementation materially changes the previously assessed risk.</p>
@@ -440,7 +440,7 @@
 <li>Known limitations and remaining risks have been communicated.</li>
 <li>Applicable independent review requirements have been satisfied.</li>
 </ul>
-<p>Merge readiness applies to the proposed repository changes. It does not independently establish that the application is ready for a production release.</p>
+<p>Merge readiness applies to the proposed repository changes. It does not independently establish that the application is ready for a production release. <a href="https://andrewdobbinsqa.github.io/playwright-automation/architecture/adr-015-evidence-backed-release-readiness.html">ADR-015 — Evidence-backed release readiness</a> defines a separate assessment of coordinated regression evidence to inform release decisions, not to grant release approval.</p>
 <h3 id="76-post-merge-verification">7.6 Post-merge verification</h3>
 <p>Where merging introduces changes to published documentation, execution infrastructure or delivery processes, appropriate post-merge verification <strong>SHOULD</strong> be performed.</p>
 <p>Follow-up validation activities should be identified explicitly so that incomplete work is not represented as completed.</p>
