@@ -1182,6 +1182,12 @@ summary:active {
     background: var(--colour-stone);
   }
 
+  a.demonstration-play[href]:hover {
+    background: #283439;
+    color: var(--colour-white);
+    text-decoration: none;
+  }
+
   summary:hover {
     color: var(--colour-muted);
   }
@@ -1313,12 +1319,6 @@ summary:active {
   border-bottom: 10px solid transparent;
   border-left: 15px solid currentColor;
   margin-inline-start: 3px;
-}
-
-@media (hover: hover) {
-  .demonstration-play:hover {
-    background: #283439;
-  }
 }
 
 /* Accessible text alternative without visible layout impact. */
