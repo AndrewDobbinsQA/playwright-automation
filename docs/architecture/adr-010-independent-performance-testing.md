@@ -51,3 +51,9 @@ Adopt Grafana k6 as an independent API performance testing capability, with dedi
 - [API performance testing architecture](https://github.com/AndrewDobbinsQA/playwright-automation/blob/5b7b04b/README.md#api-performance-testing-architecture)
 - [API performance testing](https://github.com/AndrewDobbinsQA/playwright-automation/blob/5b7b04b/README.md#api-performance-testing)
 - [API performance dashboard](https://andrewdobbinsqa.github.io/playwright-automation/capabilities/api-performance.html)
+
+## Related architecture decisions
+
+- [ADR-012 — Coordinated full regression execution evidence](adr-012-coordinated-full-regression.md)
+- [ADR-013 — Historical execution trend analysis](adr-013-historical-execution-trend-analysis.md)
+- [ADR-015 — Evidence-backed release readiness](adr-015-evidence-backed-release-readiness.md)

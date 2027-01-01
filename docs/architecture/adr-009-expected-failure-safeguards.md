@@ -51,3 +51,8 @@ Implement a reusable expected-failure helper and custom reporter that validate d
 - [Independent framework regression testing](https://github.com/AndrewDobbinsQA/playwright-automation/blob/5b7b04b/README.md#independent-framework-regression-testing)
 - [Expected-failure helper](https://github.com/AndrewDobbinsQA/playwright-automation/blob/5b7b04b/helpers/expected-failure.ts)
 - [Example tracked defect — profile house number](https://github.com/AndrewDobbinsQA/playwright-automation/issues/24)
+
+## Related architecture decisions
+
+- [ADR-011 — Standardised execution evidence](adr-011-standardised-execution-evidence.md)
+- [ADR-015 — Evidence-backed release readiness](adr-015-evidence-backed-release-readiness.md)

@@ -49,3 +49,8 @@ Run the Toolshop application using Docker Compose, with a pinned upstream applic
 - [Test environment](https://github.com/AndrewDobbinsQA/playwright-automation/blob/5b7b04b/README.md#test-environment)
 - [Application provisioning](https://github.com/AndrewDobbinsQA/playwright-automation/blob/5b7b04b/README.md#application-provisioning)
 - [Regression workflow](https://github.com/AndrewDobbinsQA/playwright-automation/blob/5b7b04b/.github/workflows/playwright.yml)
+
+## Related architecture decisions
+
+- [ADR-006 — GitHub Actions continuous integration](adr-006-github-actions-continuous-integration.md)
+- [ADR-015 — Evidence-backed release readiness](adr-015-evidence-backed-release-readiness.md)

@@ -50,11 +50,15 @@ A constrained console makes automation approachable without weakening existing v
 ## Supporting references
 
 - [Controlled self-service test execution — Issue #94](https://github.com/AndrewDobbinsQA/playwright-automation/issues/94)
-- [ADR-006 — Continuous integration](adr-006-github-actions-continuous-integration.md)
-- [ADR-009 — Expected failure safeguards](adr-009-expected-failure-safeguards.md)
-- [ADR-011 — Standardised execution evidence](adr-011-standardised-execution-evidence.md)
-- [ADR-012 — Coordinated full regression execution evidence](adr-012-coordinated-full-regression.md)
-- [ADR-013 — Historical execution trends](adr-013-historical-execution-trend-analysis.md)
 - [Cloudflare Access for Workers](https://developers.cloudflare.com/workers/configuration/cloudflare-access/)
 - [GitHub App installation authentication](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app)
 - [GitHub Actions workflow dispatch API](https://docs.github.com/en/rest/actions/workflows?apiVersion=2026-03-10#create-a-workflow-dispatch-event)
+
+## Related architecture decisions
+
+- [ADR-006 — GitHub Actions continuous integration](adr-006-github-actions-continuous-integration.md)
+- [ADR-009 — Expected failure safeguards](adr-009-expected-failure-safeguards.md)
+- [ADR-011 — Standardised execution evidence](adr-011-standardised-execution-evidence.md)
+- [ADR-012 — Coordinated full regression execution evidence](adr-012-coordinated-full-regression.md)
+- [ADR-013 — Historical execution trend analysis](adr-013-historical-execution-trend-analysis.md)
+- [ADR-015 — Evidence-backed release readiness](adr-015-evidence-backed-release-readiness.md)

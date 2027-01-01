@@ -115,13 +115,6 @@
 
 .doc-article-hero h1 {
     max-width: 24ch;
-    margin-top: 16px;
-}
-
-.doc-article-hero .doc-edition {
-    margin-top: 24px;
-    font-size: 0.9rem;
-    font-weight: 600;
 }
 
 .doc-metadata {

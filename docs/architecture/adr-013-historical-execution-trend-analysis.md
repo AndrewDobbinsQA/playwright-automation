@@ -52,7 +52,11 @@ A derived projection makes retained evidence useful for quality engineering and 
 ## Supporting references
 
 - [Historical execution trend analysis — Issue #93](https://github.com/AndrewDobbinsQA/playwright-automation/issues/93)
+
+## Related architecture decisions
+
 - [ADR-009 — Expected failure safeguards](adr-009-expected-failure-safeguards.md)
 - [ADR-010 — Independent performance testing](adr-010-independent-performance-testing.md)
 - [ADR-011 — Standardised execution evidence](adr-011-standardised-execution-evidence.md)
 - [ADR-012 — Coordinated full regression execution evidence](adr-012-coordinated-full-regression.md)
+- [ADR-015 — Evidence-backed release readiness](adr-015-evidence-backed-release-readiness.md)

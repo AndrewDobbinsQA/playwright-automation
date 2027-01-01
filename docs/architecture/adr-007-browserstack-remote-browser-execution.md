@@ -49,3 +49,8 @@ Integrate BrowserStack Automate using its Node.js SDK and BrowserStack Local, wi
 
 - [BrowserStack cloud execution](https://github.com/AndrewDobbinsQA/playwright-automation/blob/5b7b04b/README.md#browserstack-cloud-execution)
 - [Known limitations](https://github.com/AndrewDobbinsQA/playwright-automation/blob/5b7b04b/README.md#known-limitations)
+
+## Related architecture decisions
+
+- [ADR-011 — Standardised execution evidence](adr-011-standardised-execution-evidence.md)
+- [ADR-014 — Controlled self-service execution](adr-014-controlled-self-service-execution.md)

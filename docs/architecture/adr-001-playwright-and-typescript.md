@@ -47,3 +47,8 @@ Selenium represented an alternative based on previous commercial automation expe
 - [Framework technology stack](https://github.com/AndrewDobbinsQA/playwright-automation/blob/5b7b04b/README.md#technology-stack)
 - [Playwright configuration](https://github.com/AndrewDobbinsQA/playwright-automation/blob/5b7b04b/playwright.config.ts)
 - [Project dependencies](https://github.com/AndrewDobbinsQA/playwright-automation/blob/5b7b04b/package.json)
+
+## Related architecture decisions
+
+- [ADR-002 — Modular automation architecture](adr-002-modular-automation-architecture.md)
+- [ADR-004 — Composable fixtures and isolated test data](adr-004-composable-fixtures-and-isolated-test-data.md)

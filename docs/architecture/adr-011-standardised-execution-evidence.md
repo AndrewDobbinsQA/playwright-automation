@@ -58,8 +58,15 @@ Decouple evidence collection and publication from its presentation within the po
 ## Supporting references
 
 - [Dynamic execution evidence — Issue #84](https://github.com/AndrewDobbinsQA/playwright-automation/issues/84)
+
+## Related architecture decisions
+
 - [ADR-003 — Independent testing layers](adr-003-independent-testing-layers.md)
 - [ADR-006 — GitHub Actions continuous integration](adr-006-github-actions-continuous-integration.md)
 - [ADR-007 — BrowserStack remote browser execution](adr-007-browserstack-remote-browser-execution.md)
 - [ADR-009 — Expected failure safeguards](adr-009-expected-failure-safeguards.md)
 - [ADR-010 — Independent performance testing](adr-010-independent-performance-testing.md)
+- [ADR-012 — Coordinated full regression execution evidence](adr-012-coordinated-full-regression.md)
+- [ADR-013 — Historical execution trend analysis](adr-013-historical-execution-trend-analysis.md)
+- [ADR-014 — Controlled self-service execution](adr-014-controlled-self-service-execution.md)
+- [ADR-015 — Evidence-backed release readiness](adr-015-evidence-backed-release-readiness.md)

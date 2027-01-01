@@ -3,13 +3,15 @@
 | Document information | |
 | --- | --- |
 | Document reference | ENG-003 |
-| Version | 1.0 |
-| Status | Initial edition |
+| Version | 1.1 |
+| Status | Published |
 | Author and maintainer | Andrew Dobbins |
-| Review date | 20 December 2026 |
+| Review date | 1 January 2027 |
 | Audience | New and existing automation contributors |
 | Category | Engineering standards |
 | Summary | A practical journey from first test execution to confident contribution. |
+
+Version 1.1 adds architecture decision cross-references to support contributor learning; the existing onboarding journey remains unchanged.
 
 ## Contents
 
@@ -92,6 +94,8 @@ Local execution provides a useful starting point for learning and experimentatio
 | [ENG-002](https://andrewdobbinsqa.github.io/playwright-automation/standards/pull-request-review-guidelines.html) | Prepare and participate in pull request reviews |
 | [ENG-004](https://andrewdobbinsqa.github.io/playwright-automation/standards/responsible-ai-development-guidelines.html) | Use AI assistance responsibly when learning, developing and validating contributions |
 | [Architecture decision records](https://andrewdobbinsqa.github.io/playwright-automation/architecture/) | Understand the rationale and trade-offs behind important framework decisions |
+
+Start with [ADR-003 — Independent testing layers](https://andrewdobbinsqa.github.io/playwright-automation/architecture/adr-003-independent-testing-layers.html) to understand why the framework separates and combines different forms of validation. When exploring published results, [ADR-011 — Standardised execution evidence](https://andrewdobbinsqa.github.io/playwright-automation/architecture/adr-011-standardised-execution-evidence.html) explains how the execution records are validated and what their completeness and provenance mean.
 
 ## 3. Prerequisites and environment setup
 

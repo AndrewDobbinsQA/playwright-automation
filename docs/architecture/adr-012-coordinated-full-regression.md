@@ -49,8 +49,14 @@ Explicit correlation enables meaningful cross-capability assessment while preser
 ## Supporting references
 
 - [Full regression results — Issue #90](https://github.com/AndrewDobbinsQA/playwright-automation/issues/90)
+
+## Related architecture decisions
+
 - [ADR-003 — Independent testing layers](adr-003-independent-testing-layers.md)
 - [ADR-006 — GitHub Actions continuous integration](adr-006-github-actions-continuous-integration.md)
 - [ADR-009 — Expected failure safeguards](adr-009-expected-failure-safeguards.md)
 - [ADR-010 — Independent performance testing](adr-010-independent-performance-testing.md)
 - [ADR-011 — Standardised execution evidence](adr-011-standardised-execution-evidence.md)
+- [ADR-013 — Historical execution trend analysis](adr-013-historical-execution-trend-analysis.md)
+- [ADR-014 — Controlled self-service execution](adr-014-controlled-self-service-execution.md)
+- [ADR-015 — Evidence-backed release readiness](adr-015-evidence-backed-release-readiness.md)

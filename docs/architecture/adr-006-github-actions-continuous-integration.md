@@ -48,3 +48,9 @@ Use GitHub Actions to execute standard functional regression automatically on pu
 
 - [Continuous integration](https://github.com/AndrewDobbinsQA/playwright-automation/blob/5b7b04b/README.md#continuous-integration)
 - [Playwright workflow](https://github.com/AndrewDobbinsQA/playwright-automation/blob/5b7b04b/.github/workflows/playwright.yml)
+
+## Related architecture decisions
+
+- [ADR-011 — Standardised execution evidence](adr-011-standardised-execution-evidence.md)
+- [ADR-012 — Coordinated full regression execution evidence](adr-012-coordinated-full-regression.md)
+- [ADR-014 — Controlled self-service execution](adr-014-controlled-self-service-execution.md)

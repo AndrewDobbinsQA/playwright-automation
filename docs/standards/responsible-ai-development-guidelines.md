@@ -3,15 +3,17 @@
 | Document information | |
 | --- | --- |
 | Document reference | ENG-004 |
-| Version | 1.0 |
-| Status | Initial edition |
+| Version | 1.1 |
+| Status | Published |
 | Author and maintainer | Andrew Dobbins |
-| Review date | 21 December 2026 |
+| Review date | 1 January 2027 |
 | Audience | Automation contributors and reviewers |
 | Category | Engineering standards |
 | Summary | Guidance for responsible, transparent and accountable AI-assisted development. |
 
 This document complements [ENG-001 — Automation coding standards and best practices](https://andrewdobbinsqa.github.io/playwright-automation/standards/automation-coding-standards.html), [ENG-002 — Pull request review guidelines](https://andrewdobbinsqa.github.io/playwright-automation/standards/pull-request-review-guidelines.html) and [ENG-003 — Contributor onboarding guide](https://andrewdobbinsqa.github.io/playwright-automation/standards/contributor-onboarding-guide.html). It uses the MUST, MUST NOT, SHOULD and MAY conventions defined in ENG-001. Practical examples illustrate how AI assistance could be used within the framework; they are not claims about historical AI usage or actual execution outcomes.
+
+Version 1.1 adds architecture decision cross-references to complement the existing validation and failure integrity guidance. Existing engineering expectations remain unchanged.
 
 ## Contents
 
@@ -204,6 +206,8 @@ Where appropriate, record the commit or revision, relevant environment and confi
 
 If a contributor cannot execute part of the validation, it **MUST** be described as unexecuted rather than implicitly passed. AI-generated summaries should be checked against the underlying evidence before publication.
 
+See [ADR-011 — Standardised execution evidence](https://andrewdobbinsqa.github.io/playwright-automation/architecture/adr-011-standardised-execution-evidence.html) for the framework's evidence model, provenance and publication safeguards.
+
 ### 5.5 Preserving failure integrity
 
 AI suggestions **MUST NOT** be used to conceal unexpected outcomes or manufacture passing results. In particular, do not:
@@ -214,7 +218,7 @@ AI suggestions **MUST NOT** be used to conceal unexpected outcomes or manufactur
 - Introduce unjustified skips, fixed waits or relaxed performance thresholds.
 - Misuse expected-failure mechanisms as a workaround for an unresolved or undocumented defect.
 
-Expected failures must follow the safeguards in [ENG-001, section 7](https://andrewdobbinsqa.github.io/playwright-automation/standards/automation-coding-standards.html#7-assertions-failure-diagnostics-and-expected-failure-safeguards). Unexpected failures, flaky outcomes and unexecuted scenarios must remain visible.
+Expected failures must follow the safeguards in [ENG-001, section 7](https://andrewdobbinsqa.github.io/playwright-automation/standards/automation-coding-standards.html#7-assertions-failure-diagnostics-and-expected-failure-safeguards). Unexpected failures, flaky outcomes and unexecuted scenarios must remain visible. [ADR-009 — Expected failure safeguards](https://andrewdobbinsqa.github.io/playwright-automation/architecture/adr-009-expected-failure-safeguards.html) records the rationale for verifying the intended failure rather than accepting any failure.
 
 ### 5.6 Proportionate independent validation
 

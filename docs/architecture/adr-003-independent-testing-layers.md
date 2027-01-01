@@ -48,3 +48,9 @@ Establish independently executable UI, REST API and database testing layers, sup
 
 - [Playwright project configuration](https://github.com/AndrewDobbinsQA/playwright-automation/blob/5b7b04b/playwright.config.ts)
 - [ENG-001 — Risk-based test design and testing-layer selection](https://andrewdobbinsqa.github.io/playwright-automation/standards/automation-coding-standards.html#3-risk-based-test-design-and-testing-layer-selection)
+
+## Related architecture decisions
+
+- [ADR-008 — Direct database validation](adr-008-direct-database-validation.md)
+- [ADR-010 — Independent performance testing](adr-010-independent-performance-testing.md)
+- [ADR-012 — Coordinated full regression execution evidence](adr-012-coordinated-full-regression.md)

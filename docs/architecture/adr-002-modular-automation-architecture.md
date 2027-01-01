@@ -45,3 +45,8 @@ Separate test specifications, page objects, API clients, fixtures, typed models 
 
 - [Framework architecture](https://github.com/AndrewDobbinsQA/playwright-automation/blob/5b7b04b/README.md#framework-architecture)
 - [ENG-001 — Reusability and abstraction](https://andrewdobbinsqa.github.io/playwright-automation/standards/automation-coding-standards.html#5-reusability-and-abstraction)
+
+## Related architecture decisions
+
+- [ADR-004 — Composable fixtures and isolated test data](adr-004-composable-fixtures-and-isolated-test-data.md)
+- [ADR-008 — Direct database validation](adr-008-direct-database-validation.md)

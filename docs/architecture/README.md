@@ -16,6 +16,7 @@ Use the [ADR template](https://github.com/AndrewDobbinsQA/playwright-automation/
 - Record the date the ADR is written, its author and whether it is retrospective or prospective. A retrospective record documents an existing decision; its recording date does not imply the original decision was made on that date.
 - Where historical evidence is incomplete, distinguish alternatives for comparison from options actually evaluated. Do not infer undocumented historical motivations, dates or validation results.
 - Link to relevant issues, pull requests, implementation revisions, evidence and supporting documentation. Prefer identifiable revisions when citing historical implementation evidence.
+- List links to other ADRs under a separate **Related architecture decisions** section, using their reference and concise title in numerical order without duplicates. Related decisions may precede or follow the recorded decision; a link to a subsequent decision does not imply that its capabilities existed when the original decision was recorded. Preserve the original decision and supporting evidence.
 
 ### Decision lifecycle
 
