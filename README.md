@@ -13,7 +13,7 @@
 ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?style=flat&logo=githubactions&logoColor=white)
 ![BrowserStack](https://raw.githubusercontent.com/AndrewDobbinsQA/AndrewDobbinsQA/main/assets/badges/browserstack.svg)
 
-[![View technical report – Test automation & quality engineering](docs/assets/technical-report-banner.png)](https://andrewdobbinsqa.github.io/playwright-automation/technical-report.html)
+[![View portfolio – Test automation & quality engineering](docs/assets/portfolio-banner.png)](https://andrewdobbinsqa.github.io/playwright-automation/)
 
 ## Contents
 
